@@ -241,15 +241,16 @@ export class Crowd {
           if (f > -0.1 && Math.abs(ben) < 0.62) a.push = clamp((a.push || 0) + m * a.hand * dt * 1.7, -0.75, 1.6);
           if (d2 < 0.24) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.49 - d, 1.4 * dt), sx = d > 0.05 ? dx / d : -uz * m, sz = d > 0.05 ? dz / d : ux * m; a.x += sx * k - uz * 0.6 * dt * m; a.z += sz * k + ux * 0.6 * dt * m; hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); }
         }
-        // người đang ngồi, đang đứng bán: vòng qua họ. Trừ lúc chính mình đang ngồi xuống hay vừa đứng dậy ở cái bàn ấy
-        if (pd < 70 && a.mov && !a.sat && !ghe && !toi && !(a.len > 0 && (a.len -= dt)) && !(T && T.dir > 0 && T.s < 1.6)) {
+        // người đang ngồi, đang đứng bán: vòng qua họ. Chỉ trừ lúc đã sát cái ghế của mình (55 cm); ghế phía trong thì vòng quanh người ngồi ngoài mà vào, mà ra
+        if (pd < 70 && a.mov && !a.sat && !(ghe && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 0.3) && !toi && !(a.len > 0 && (a.len -= dt))) {
           let cham = false; if (a.ne > 0) { a.ne -= dt; a.push = Math.max(-1.7, (a.push || 0) - dt * 1.5); }
           for (const f of this.folk) {
-            const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3) continue;
+            const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3 || (f.pid && f.pid === a.pid)) continue;
             const ben = dz * tx - dx * tz, m = a.ne > 0 ? -a.hand : ben >= 0 ? 1 : -1; // mình đang lệch về bên nào của họ thì lách tiếp về bên ấy; đã kẹt giữa hai người thì chọn hẳn phía lòng đường
             if (-(dx * tx + dz * tz) > 0.05) a.push = clamp((a.push || 0) + m * a.hand * dt * 1.4, -0.6, 1.5);
             if (d2 < 0.2) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.447 - d, Math.max(1.6, v) * dt), sx = d > 0.05 ? dx / d : -tz * m, sz = d > 0.05 ? dz / d : tx * m, r = 0.7 * dt * m; a.x += sx * k - tz * r; a.z += sz * k + tx * r; cham = true; } // chạm vai: vừa giãn ra vừa trượt ngang qua
           }
+          if (cham) for (const f of this.folk) { const d2 = (a.x - f.x) ** 2 + (a.z - f.z) ** 2; if (d2 < 0.12 && d2 < (X0 - f.x) ** 2 + (Z0 - f.z) ** 2) { a.x = X0; a.z = Z0; break; } } // người này đẩy ra thì lại dồn vào lưng người kia: thôi đứng yên, đừng len vào giữa
           if (cham) { hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); if (hop < 0.3 * dt) { a.ket = (a.ket || 0) + dt; if (a.ket > 0.7 && !(a.ne > 0)) a.ne = 2.5; if (a.ket > 7) { a.ket = 0; a.len = 1.2; } } } else if (a.ket) a.ket = Math.max(0, a.ket - dt); // hai người ngồi chặn hai bên thì vòng ra ngoài mâm; vòng mãi không được mới len qua, đừng giậm chân một chỗ
         }
         { const D = Math.hypot(a.x - X0, a.z - Z0), m = 3.7 * dt; if (D > m && D < 0.6) { a.x = X0 + ((a.x - X0) * m) / D; a.z = Z0 + ((a.z - Z0) * m) / D; } } // vừa chạy vừa bị xô ngang cũng không nhanh quá sức người

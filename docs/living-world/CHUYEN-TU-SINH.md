@@ -1,6 +1,6 @@
 # Chuyện tự sinh
 
-Ba chuyện dưới đây không ai viết sẵn. Người chơi đứng yên trên vỉa hè, máy chạy ba giờ phố, rồi bài kiểm lần ngược sổ sự kiện (`sim.bus`) xem việc nào sinh ra việc nào. Chỉ kể điều sổ có ghi; `#n` là số thứ tự sự kiện, `→` là quan hệ nguyên nhân mà chính game ghi lại (`from`).
+Bốn chuyện dưới đây không ai viết sẵn. Người chơi đứng yên trên vỉa hè, máy chạy ba giờ phố, rồi bài kiểm lần ngược sổ sự kiện (`sim.bus`) xem việc nào sinh ra việc nào. Chỉ kể điều sổ có ghi; `#n` là số thứ tự sự kiện, `→` là quan hệ nguyên nhân mà chính game ghi lại (`from`).
 
 Chạy lại:
 
@@ -10,9 +10,14 @@ node tools/exp_eh.mjs h --goc=1 --so=/tmp/so.json    # chuyện 1, Tạ Hiện
 node tools/exp_eh.mjs h --goc=0 --so=/tmp/so.json    # chuyện 2 và 3, phố cổ buổi sáng
 ```
 
-Bài kiểm ghim số ngẫu nhiên và đồng hồ nên cùng một bản dựng thì ra đúng những sự kiện này. So "vân tay" in ở mỗi góc: Tạ Hiện `jrmzel`, phố cổ `q1u82m` (đã chạy hai lượt, ra y hệt). Vân tay khác nghĩa là mã game đã đổi, số thứ tự dưới đây không còn khớp. Toàn bộ sự kiện nằm trong tệp `--so`, tên có thêm đuôi `_h`.
+Bài kiểm ghim số ngẫu nhiên và đồng hồ nên cùng một bản dựng thì ra đúng những sự kiện này. So "vân tay" in ở mỗi góc; vân tay khác nghĩa là mã game đã đổi, số thứ tự dưới đây không còn khớp. Toàn bộ sự kiện nằm trong tệp `--so`, tên có thêm đuôi `_h`.
 
-Lúc ghi (22/12, bản 0c27751) game còn lỗi `bake.ranges` làm vòng lặp ném lỗi; bài kiểm vá tạm chỗ ấy rồi chạy tiếp, nên người chơi thật ở bản đó sẽ thấy hình đứng lại thay vì thấy hết chuyện.
+| Chuyện | Bản dựng | Vân tay |
+|---|---|---|
+| 1, 2, 3 | 0c27751 (giữa chừng, 22/12) | Tạ Hiện `jrmzel`, phố cổ `q1u82m` |
+| 4 | ba0b56e (bản chốt của đợt này, 22/12) | Tạ Hiện `1ncb4be` |
+
+Bản 0c27751 còn mấy lỗi nay đã sửa: vòng lặp ném lỗi ở `bake.ranges` (bài kiểm vá tạm rồi chạy tiếp), và xe đứng bấm còi mãi vì vướng vật nhỏ.
 
 ## 1. Cái ghế nhựa ở Tạ Hiện
 
@@ -24,7 +29,7 @@ Hệ đi qua: xe → đồ vật → người → dọn dẹp, rồi lại xe �
 - 20:22, `#14 → #80 coi_xe`: gần hai giờ sau, một xe khác (xe:920) đi tới đúng chỗ ấy, vướng một cái bát, bấm còi. Sổ vẫn lần được tiếng còi về cú quẹt lúc 18:36.
 - `#81 → #82 can_nhan`: nó bấm tiếp vào chị Giang 31 tuổi đang đứng trước mũi. Chị càu nhàu. Rồi `#84 → #85` và `#86 → #87` y như vậy.
 
-Phần cuối buồn cười theo kiểu không định trước: chiếc xe ấy vướng một ống đũa và đứng nguyên đó bấm còi tới 20:59, tất cả 55 tiếng. Đó là lỗi của game (xe không biết gạt vật nhỏ), không phải chuyện hay; ghi lại để ai sửa thì biết sau khi sửa đoạn đuôi này sẽ mất.
+Phần cuối buồn cười theo kiểu không định trước: chiếc xe ấy vướng một ống đũa và đứng nguyên đó bấm còi tới 20:59, tất cả 55 tiếng. Đó là lỗi của game (xe không biết gạt vật nhỏ), không phải chuyện hay. Lỗi ấy đã sửa, nên bản bây giờ không còn đoạn đuôi này.
 
 ## 2. Đứng dậy vội
 
@@ -47,7 +52,20 @@ Hệ đi qua: trời → chim → người. Góc `--goc=0`, thứ Sáu, 8:34 t�
 - 8:48, `#480 → #557 mua`: những hạt đầu tiên. 28 người che đầu, từ bé Hân 8 tuổi tới ông Khang 82 tuổi.
 - 8:52, `#557 → #581 mua`: mưa ập xuống. 8:53, `#557 → #592 sam`: sấm.
 
-## Đọc thêm từ cùng một lượt chạy
+## 4. Gió vào phố bia trước mưa
+
+Hệ đi qua: xe → đồ vật → người → dọn dẹp → tin đồn, rồi trời → đồ vật → người. Góc `--goc=1`, thứ Sáu, 18:37 tới 19:51.
+
+- 18:37, `#33 va → #34 do`: một chiếc xe quệt đổ cái ghế. Anh Huy 38 tuổi bán hàng giật mình; anh Nam 36 tuổi với chị Dung 42 tuổi né sang bên; ông Mão và bà Nhàn, cùng 76 tuổi, dừng lại xem.
+- `#34 → #36 tu_tap`: bốn người xúm quanh cái ghế. Chi, cô sinh viên 20 tuổi, cau mặt nhìn. 18:39, chị Ngân 30 tuổi ra dựng ghế lên. Chuyện thành ba tin truyền miệng, Chi và chị Dung là người thấy tận mắt.
+- 19:29: trời đã kéo mây, gió bắt đầu lùa. Trong bốn phút phố, mười cái ghế và một cái bàn ngã, lăn dọc hai bên hè.
+- 19:32: người ta ra nhặt. Mười một phút sau đó sổ ghi mười chín lượt, mười lăm lượt là của bốn người: anh Phong thợ, chị Yến, anh Trung văn phòng và Kenji, ông khách 35 tuổi. Nhặt chưa xong thì gió lại hất thêm.
+- 19:40, `#177 mua → #178 chuyen`: hạt mưa đầu tiên. Anh Hưng 43 tuổi chủ quán gọi với ra nhờ người bê ghế. Đoạn này là một tình huống có viết sẵn, nhưng nó chỉ mở ra vì mưa tới đúng lúc quán còn bày ngoài hè.
+- 19:43 mưa ập xuống, 19:45 sấm. 19:51, chị Yến dựng cái ghế cuối cùng.
+
+Một chỗ chưa tới: sổ ghi "trời" làm đổ ghế nhưng không nối các việc ấy với cơn dông (`mua_sap`), nên lần ngược từ cái ghế thì chỉ dừng ở gió.
+
+## Đọc thêm từ lượt chạy của bản 0c27751
 
 | Góc | Giờ | Việc | Việc do việc khác sinh ra | Chuỗi từ ba mắt, qua ít nhất hai hệ |
 | --- | --- | --- | --- | --- |
