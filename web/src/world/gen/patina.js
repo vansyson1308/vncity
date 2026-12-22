@@ -5,6 +5,7 @@ import { MAT } from '../../core/geo.js';
 import { CURB, ZONE, zoneAt, isSolemn, ST } from '../data.js';
 import { L, closeHour } from '../layers.js';
 import { CELL, partUV, signUV, vertOf, PAL } from '../signs.js';
+import { STALL } from '../../story/frames.js';
 import { wareOf, isTrade, seal, face } from './wares.js';
 
 const LIMIT = 66500, SHARE = 9000; // trần tam giác của cả ô gần, và phần thêm tối đa của tệp này
@@ -28,7 +29,8 @@ function houseNumber(rd, f) { const r = rd.r, p = r.p; let best = 1e9, s = 0, si
 export function frontHistory(ctx, env) {
   const { near: g, X0, Z0, bld, lamps } = env, shade = env.extra.shade, tris = () => g.idx.length / 3, t0 = tris(), room = () => { const t = tris(); return t < LIMIT && t - t0 < SHARE; };
   const D = Math.min(1, 70 / Math.max(1, bld.fronts.length)), list = [];
-  for (const f of bld.fronts) { const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2; if (isSolemn(mx, mz)) continue; const open = f.shop && f.sign && (f.gnd === L.SHOP || f.gnd === L.SHOP + 2 || f.gnd === L.SHOP + 3); list.push({ f, mx, mz, open, pri: open && isTrade(f.sign) ? hash(f.seed, 201) * 0.5 : 0.5 + hash(f.seed, 201) }); }
+  // bỏ qua khu trang nghiêm, và chỗ quán của bà ở Hàng Bè (ròng rọc, dây phơi ảnh) để nguyên cho truyện
+  for (const f of bld.fronts) { const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2; if (isSolemn(mx, mz) || (mx - STALL.x) ** 2 + (mz - STALL.z) ** 2 < 20) continue; const open = f.shop && f.sign && (f.gnd === L.SHOP || f.gnd === L.SHOP + 2 || f.gnd === L.SHOP + 3); list.push({ f, mx, mz, open, pri: open && isTrade(f.sign) ? hash(f.seed, 201) * 0.5 : 0.5 + hash(f.seed, 201) }); }
   list.sort((a, b) => a.pri - b.pri);
   for (const { f, mx, mz, open } of list) {
     if (!room()) break;
@@ -36,7 +38,8 @@ export function frontHistory(ctx, env) {
     g.push().move(mx - X0, CURB, mz - Z0).rotY(Math.atan2(f.nx, f.nz));
     // ----- hàng bày trước cửa -----
     const ware = open ? wareOf(f.sign) : null, bikes = env.bikeAt.has(f), life = !(hash(s, 11) < 0.42), kind = f.flag & 15; // life: gen/life.js có thể đã bày bàn ghế, chậu cây ở mép phải
-    if (ware && pave > 1.2 && bw > 1.8 && (isTrade(f.sign) || hash(s, 202) < 0.25 + 0.5 * D)) {
+    const clear = (q) => { for (const k of [-e, 0, e]) if (env.onRoad(mx + f.nz * k + f.nx * q, mz - f.nx * k + f.nz * q, 0.1)) return false; return true; }; // nhà góc phố, nhà chéo: cả ba điểm mép hàng phải còn trên hè
+    if (ware && pave > 1.2 && bw > 1.8 && clear(1) && (isTrade(f.sign) || hash(s, 202) < 0.25 + 0.5 * D)) {
       const n0 = g.count, eat = kind === 2 || kind === 3, out = bikes ? (pave > 3 ? 0.55 : 0.36) : eat ? 0.45 : Math.min(1, pave - 0.75), x1 = life ? e - 0.72 : e - 0.12; ware(g, { e, fh, s, out, x1 }); seal(g, n0, f.flag >> 4);
       if (isTrade(f.sign)) shade.push(mx + f.nx * out * 0.5, CURB, mz + f.nz * out * 0.5, Math.atan2(f.nx, f.nz), e * 0.95, out * 0.75);
     }
@@ -49,7 +52,7 @@ export function frontHistory(ctx, env) {
       const w = 0.45 + hash(s, 210) * 0.4, z = pave - 0.03, z1 = z + 0.42, steel = hash(s, 211) < 0.45, y = -CURB + 0.012; steel ? g.rgb(0.2, 0.19, 0.18).gloss(0.25).mat(MAT.rust) : g.rgb(0.34, 0.33, 0.3).mat(MAT.concrete); g.quad([-w, y, z1], [w, y, z1], [w, 0.006, z], [-w, 0.006, z]).tri3([w, y, z1], [w, y, z], [w, 0.006, z]).tri3([-w, y, z], [-w, y, z1], [-w, 0.006, z]).gloss(0).mat();
     }
     // ----- chủ nhà tự lát lại đoạn hè trước cửa -----
-    if (pave > 1.6 && pave < 7 && f.style !== ST.FRENCH && hash(s, 212) < 0.13) { const k = hash(s, 213), z = Math.min(pave - 0.42, 3.2), a = e - 0.04; k < 0.45 ? g.rgb(0.36, 0.15, 0.09).mat(MAT.pave) : k < 0.75 ? g.rgb(0.4, 0.38, 0.33).mat(MAT.pave) : g.rgb(0.33, 0.32, 0.3).mat(MAT.concrete); g.quad([-a, 0.014, z], [a, 0.014, z], [a, 0.014, 0], [-a, 0.014, 0]).mat(); }
+    if (pave > 1.6 && pave < 7 && f.style !== ST.FRENCH && hash(s, 212) < 0.13 && clear(Math.min(pave - 0.42, 3.2))) { const k = hash(s, 213), z = Math.min(pave - 0.42, 3.2), a = e - 0.04; k < 0.45 ? g.rgb(0.36, 0.15, 0.09).mat(MAT.pave) : k < 0.75 ? g.rgb(0.4, 0.38, 0.33).mat(MAT.pave) : g.rgb(0.33, 0.32, 0.3).mat(MAT.concrete); g.quad([-a, 0.014, z], [a, 0.014, z], [a, 0.014, 0], [-a, 0.014, 0]).mat(); }
     if (f.style !== ST.TUBE && f.style !== ST.FRENCH && f.style !== ST.APART) { g.pop(); continue; }
     // ----- trên cao -----
     const top = f.floors, H = f.h;

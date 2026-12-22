@@ -56,7 +56,7 @@ export const SIGN_KIND = SIGNS.map((q) => (q ? +(Object.keys(KIND_OF).find((k) =
 // Phố nghề: tên đường OSM → các biển đặc trưng (chiếm khoảng hai phần ba số cửa hàng trên phố đó).
 const T = (...a) => a.map(idx);
 export const TRADES = {
-  'Phố Hàng Bạc': T('VÀNG BẠC', 'VÀNG BẠC', 'DU LỊCH', 'KHÁCH SẠN'), 'Phố Hàng Mã': T('VÀNG MÃ', 'ĐỒ CHƠI', 'ĐỒ CHƠI', 'HƯƠNG · NẾN'), 'Phố Hàng Đào': T('LỤA TƠ TẰM', 'QUẦN ÁO', 'VẢI', 'ĐỒNG HỒ'),
+  'Phố Hàng Bạc': T('VÀNG BẠC', 'VÀNG BẠC', 'VÀNG BẠC', 'DU LỊCH', 'KHÁCH SẠN'), 'Phố Hàng Mã': T('VÀNG MÃ', 'ĐỒ CHƠI', 'ĐỒ CHƠI', 'HƯƠNG · NẾN'), 'Phố Hàng Đào': T('LỤA TƠ TẰM', 'QUẦN ÁO', 'VẢI', 'ĐỒNG HỒ'),
   'Phố Hàng Ngang': T('QUẦN ÁO', 'VẢI', 'LỤA TƠ TẰM'), 'Phố Hàng Gai': T('LỤA TƠ TẰM', 'TRANH THÊU', 'MAY ĐO'), 'Phố Hàng Thiếc': T('ĐỒ THIẾC', 'ĐỒ THIẾC', 'KIM KHÍ'),
   'Phố Lãn Ông': T('THUỐC BẮC', 'THUỐC BẮC'), 'Phố Thuốc Bắc': T('KIM KHÍ', 'THUỐC BẮC', 'KIM KHÍ'), 'Phố Hàng Đường': T('Ô MAI', 'BÁNH KẸO', 'Ô MAI'), 'Phố Hàng Buồm': T('BÁNH KẸO', 'BÁNH KẸO', 'KHÁCH SẠN'),
   'Phố Hàng Chiếu': T('CHIẾU CÓI', 'TRE NỨA', 'CHIẾU CÓI'), 'Phố Hàng Quạt': T('ĐỒ ĐỒNG', 'VÀNG MÃ', 'HƯƠNG · NẾN'), 'Phố Hàng Dầu': T('GIÀY DÉP', 'GIÀY DÉP'), 'Phố Tạ Hiện': T('BIA HƠI', 'BIA HƠI', 'LẨU · NƯỚNG'),
