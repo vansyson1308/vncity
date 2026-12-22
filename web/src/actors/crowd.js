@@ -201,7 +201,7 @@ export class Crowd {
       const y = this.nav.groundY(a.x, a.z, a.gy); a.y = y;
       frames(a, R, d2 > 900, F); a.thua = d2 > (a.thua ? 900 : 1156); (a.thua ? L : B).put(a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); if (d2 > 9025) continue;
       let k = -1; const wear = (name, hue, ep = 0) => { if (k < 0) { k = ng++; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2, ep); };
-      const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0, hat ? 1 : 0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) wear(it[0], it[1]);
+      const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0, hat ? 1 : 0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) if (it[0] !== 'khautrang' || a.role === 1 || !SITTING.has(a.c)) wear(it[0], it[1]); // ngồi uống nước thì bỏ khẩu trang
       if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
     }
     B.end(); E.end(); if (L !== B) L.end();
