@@ -43,7 +43,7 @@ vec3 roadway(vec3 c, vec2 p, float edge, vec3 n, vec3 n2, vec3 n3) {
   float d = (1.0 - edge) * ${EDGE.toFixed(1)};
   c = mix(c, c * vec3(1.16, 1.06, 0.88), smoothstep(1.4, 0.3, d) * (0.35 + 0.65 * n2.r)); // bụi đất dồn vào mép
   ${rich ? `if (d > 0.28 && d < 1.5) { vec2 o = p * 1.15, oi = floor(o); float oh = hash12(oi + 3.0); if (oh > 0.62) { float r = 0.07 + 0.26 * fract(oh * 37.0), od = length(fract(o) - 0.5 - (vec2(fract(oh * 91.0), fract(oh * 53.0)) - 0.5) * 0.45) + (n2.g - 0.5) * 0.16; c *= 1.0 - 0.42 * fract(oh * 17.0) * smoothstep(r, r * 0.35, od) * smoothstep(1.5, 1.2, d); } }` : ''}
-  float gut = smoothstep(0.34, 0.3, d); c = mix(c, vec3(0.185, 0.178, 0.16) * (0.65 + 0.7 * n2.r) * (0.75 + c.g * 2.5), gut * 0.85); // rãnh bê tông bẩn
+  float gut = smoothstep(0.34, 0.3, d); c = mix(c, vec3(0.25, 0.24, 0.215) * (0.65 + 0.7 * n2.r) * (0.75 + c.g * 2.5), gut * 0.85); // rãnh bê tông bẩn
   c *= 1.0 - 0.62 * smoothstep(0.13, 0.0, d); // đường nước đen sát chân bó vỉa
   return c; }
 vec3 roadDecal(float gl, vec3 road, vec2 uv, float age, vec3 n2) {
