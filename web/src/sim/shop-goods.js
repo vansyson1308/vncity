@@ -50,7 +50,7 @@ export const STOCK = {
   trada: { da: { cap: 96, ngay: 158, nhip: 'nuoc', tiet: 'da', ve: [5.8, 16.8] }, keo: { cap: 36, ngay: 24, nhip: 'nuoc', tiet: 'kho', ve: [5.8] }, huong: { cap: 26, ngay: 17, nhip: 'nuoc', tiet: 'kho', ve: [5.8] } },
   an: { pho: { cap: 70, ngay: 118, nhip: 'bua', tiet: 'nong', ve: [5.8, 10.4, 16.8] }, bun_rieu: { cap: 48, ngay: 92, nhip: 'bua', tiet: 'nong', ve: [5.8, 10.4, 16.8] }, xoi: { cap: 52, ngay: 96, nhip: 'bua', tiet: 'kho', ve: [5.8, 16.8] }, banh_mi: { cap: 50, ngay: 84, nhip: 'bua', tiet: 'kho', ve: [5.8, 10.4, 16.8] }, bun_cha: { cap: 50, ngay: 104, nhip: 'bua', tiet: 'kho', ve: [5.8, 10.4, 16.8] }, da: { cap: 90, ngay: 60, nhip: 'bua', tiet: 'da', ve: [5.8, 16.8] } },
   caphe: { da: { cap: 210, ngay: 120, nhip: 'nuoc', tiet: 'da', ve: [6.8] }, huong: { cap: 30, ngay: 14, nhip: 'nuoc', tiet: 'kho', ve: [6.8] } },
-  bia: { bom: { cap: 170, ngay: 176, nhip: 'dem', tiet: 'da', ve: [16.6] }, lac: { cap: 40, ngay: 32, nhip: 'dem', tiet: 'kho', ve: [16.6] }, nem: { cap: 26, ngay: 25, nhip: 'dem', tiet: 'kho', ve: [16.6] } },
+  bia: { da: { cap: 80, ngay: 60, nhip: 'dem', tiet: 'da', ve: [16.6] }, bom: { cap: 170, ngay: 176, nhip: 'dem', tiet: 'da', ve: [16.6] }, lac: { cap: 40, ngay: 32, nhip: 'dem', tiet: 'kho', ve: [16.6] }, nem: { cap: 26, ngay: 25, nhip: 'dem', tiet: 'kho', ve: [16.6] } },
   taphoa: { nuoc: { cap: 60, ngay: 42, nhip: 'nuoc', tiet: 'da', ve: [8.3] }, bim: { cap: 40, ngay: 20, nhip: 'nuoc', tiet: 'kho', ve: [8.3] }, o: { cap: 6, ngay: 1.3, nhip: 'nuoc', tiet: 'mua', ve: [8.3] }, ao_mua: { cap: 16, ngay: 3, nhip: 'nuoc', tiet: 'mua', ve: [8.3] } },
   vai: { qua: { cap: 14, ngay: 5, nhip: 'nuoc', tiet: 'kho', ve: [8] }, qua2: { cap: 14, ngay: 6, nhip: 'nuoc', tiet: 'kho', ve: [8] } },
 };
