@@ -44,7 +44,8 @@ export function bakePose(gltf, clip, time, extraPose) {
       void restY;
       if (body && lum < 0.06 && sat < 0.03 && _v.y > head[1] - 0.72) col.push(0.75, 0.75, 0.75, 0.5); else col.push(r, g, b, 0);
     }
-    const I = geo.index.array; for (let i = 0; i < I.length; i++) idx.push(I[i] + base);
+    // người lái đội mũ bảo hiểm: bỏ túm tóc buộc sau gáy (thẻ tóc vốn cắt theo alpha, nướng vào màu đỉnh thì thành mảnh đen rách). Toạ độ gốc của mô hình: z lên, y ra sau gáy
+    const I = geo.index.array, duoi = (k) => !body && P.getY(k) > 0.128 && P.getZ(k) < 0.76; for (let i = 0; i < I.length; i += 3) if (!(duoi(I[i]) || duoi(I[i + 1]) || duoi(I[i + 2]))) idx.push(I[i] + base, I[i + 1] + base, I[i + 2] + base);
   }
   // pháp tuyến mượt tính lại từ lưới đã uốn
   const nrm = new Float32Array(pos.length);

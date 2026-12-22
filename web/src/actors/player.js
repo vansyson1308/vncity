@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, wrapAngle, lerp } from '../core/util.js';
 import { CURB } from '../world/data.js';
 import { G } from '../core/geo.js';
-import { motorbike } from '../models/vehicles.js';
+import { xeMinh } from '../models/xe-minh.js';
 import { propGeometry } from '../world/materials.js';
 import { litMaterial } from '../engine/fields.js';
 import { bakePose, appendBaked } from './humans.js';
@@ -31,7 +31,7 @@ const SIT_POSE = [['Bip01_L_Thigh', 1.62], ['Bip01_R_Thigh', 1.54], ['Bip01_L_Ca
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _v = new THREE.Vector3();
 
 export class Player {
-  constructor(scene, nav, gltf, mats, guestGltf) {
+  constructor(scene, nav, gltf, mats, guestGltf, light = false) { // light: máy yếu, xe dựng ít mảnh hơn
     this.nav = nav; this.scene = scene;
     this.pos = { x: 0, z: 0 }; this.y = CURB; this.yaw = 0; this.speed = 0; this.vx = 0; this.vz = 0;
     this.mode = 'walk'; this.lean = 0; this.steer = 0; this.wobble = 0; this.bump = 0; this.passenger = false;
@@ -48,8 +48,8 @@ export class Player {
     this.w = { idle: 1, walk: 0, jog: 0, run: 0 };
 
     // xe của Minh: xe số đỏ
-    const g = tintMasked(motorbike(new G(), 'wave', 1), [0.62, 0.03, 0.03]);
-    this.rig = new BikeRig(propGeometry(g.pack()), mats.propSolid); this.bike = this.rig.mesh; // bốn khớp: thân, tay lái, hai bánh
+    const xm = xeMinh(light ? 0 : 1), g = tintMasked(xm.g, [0.62, 0.03, 0.03]);
+    this.rig = new BikeRig(propGeometry(g.pack()), mats.propSolid, xm.joint); this.bike = this.rig.mesh; // bốn khớp: thân, tay lái, hai bánh
     scene.add(this.bike);
     this.bikePos = { x: 0, z: 0, yaw: 0 };
     // khách ngồi yên sau: người mẫu nướng sẵn ở tư thế ngồi ôm eo, đội mũ bảo hiểm, gắn vào xe nên nghiêng theo xe.
@@ -180,7 +180,7 @@ export class Player {
     this.y = damp(this.y, gy, 20, dt);
     this.lean = damp(this.lean, clamp(leanFor(v, curv), -0.66, 0.66), 12, dt); // dương: nghiêng sang phải
     this.rig.pose(R.t, this.barAngle(v, curv), !!this.passenger); this.bump = this.rig.seat(-0.3); this.pitch = Math.atan(this.slope) + this.rig.th; // chúi, ngóc đầu là do phuộc nén chứ không vẽ thêm
-    this.wobble *= Math.exp(-dt * 2.6);
+    this.rig.roll(v * dt); this.wobble *= Math.exp(-dt * 2.6);
   }
   // góc bẻ tay lái nhìn thấy: chạy chậm thì bẻ thật, chạy nhanh gần như thẳng; đuôi văng thì tay tự bẻ ngược lại
   barAngle(v, curv) { const k = clamp(Math.abs(v) / 2.5, 0, 1), still = this.steer * 0.42; return clamp(still * (1 - k) + Math.atan(curv * BIKE.wheelbase) * k - this.ride.s.beta * 0.9 + this.wobble * Math.sin(performance.now() * 0.021) * 0.25, -0.6, 0.6); }

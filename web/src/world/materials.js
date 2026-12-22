@@ -109,7 +109,9 @@ export function buildMaterials(renderer, quality, atlas) {
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${opts.cut ? `
           if (uCut.w > 0.0) { vec3 ab = uCut.xyz - cameraPosition; float ct = dot(vWPos - cameraPosition, ab) / dot(ab, ab);
             if (ct > 0.04 && ct < 0.88) { float cd = length(vWPos - (cameraPosition + ab * ct));
-              if (1.0 - smoothstep(uCut.w * 0.5, uCut.w, cd) > hash12(gl_FragCoord.xy) * 0.94 + 0.03) discard; } }` : ''}`)
+              float over = smoothstep(3.6, 2.9, length(vWPos - cameraPosition)) * smoothstep(-0.35, -0.05, vWPos.y - cameraPosition.y) * step(0.3, abs(vWN.y)); // mái hiên ngay trên máy quay: bỏ hẳn, kẻo thành mảng đen lỗ chỗ che nửa khung
+              if (max(over * 1.05, 1.0 - smoothstep(uCut.w * 0.5, uCut.w, cd)) > hash12(gl_FragCoord.xy) * 0.94 + 0.03) discard; }
+            else if (smoothstep(3.6, 2.9, length(vWPos - cameraPosition)) * smoothstep(-0.35, -0.05, vWPos.y - cameraPosition.y) * step(0.3, abs(vWN.y)) * 1.05 > hash12(gl_FragCoord.xy) * 0.94 + 0.03) discard; }` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${det ? '\n{ float mid = floor(vFx.w * 15.9375 + 0.5); if (mid > 0.5) diffuseColor.rgb = detailColor(mid, diffuseColor.rgb, vOPos, normalize(vON), uNoise); }' : ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${opts.leaf ? '' : `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * (${opts.alwaysGlow ? '1.0' : 'uLit'}) * 3.2;`}${opts.flood ? `\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.56) * uLit * ${opts.lake ? 'uLake * ' : ''}${opts.flood.toFixed(2)} * (1.0 - 0.45 * smoothstep(2.0, 30.0, vWPos.y)) * (0.75 + 0.25 * abs(normalize(vWN).y));` : ''}${opts.leaf ? `
           { // nắng xuyên lá: ngược nắng thì lá sáng vàng xanh, trong lòng tán thì tối

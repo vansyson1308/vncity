@@ -47,11 +47,11 @@ vec3 applyHaze(vec3 c, vec3 wp) {
 `;
 
 const KEYS = [ // theo góc cao mặt trời (độ)
-  { el: -18, zen: 0x05070f, hor: 0x1a1d2a, sun: 0x000000, si: 0, hemi: 0x3e4c7c, hg: 0x2e2722, hi: 0.8, fog: 0x15171f, exp: 1.5 },
-  { el: -8, zen: 0x0a1430, hor: 0x2b3048, sun: 0x000000, si: 0, hemi: 0x4a60a0, hg: 0x3a322e, hi: 0.95, fog: 0x20253a, exp: 1.45 },
+  { el: -18, zen: 0x05070f, hor: 0x1a1d2a, sun: 0x000000, si: 0, hemi: 0x3e4c7c, hg: 0x3a322c, hi: 1.15, fog: 0x15171f, exp: 1.6 },
+  { el: -8, zen: 0x0a1430, hor: 0x2b3048, sun: 0x000000, si: 0, hemi: 0x4a60a0, hg: 0x443a34, hi: 1.25, fog: 0x20253a, exp: 1.52 },
   { el: -3.5, zen: 0x16357a, hor: 0x75708e, sun: 0x000000, si: 0, hemi: 0x6480cc, hg: 0x524a58, hi: 1.25, fog: 0x4f587c, exp: 1.32 }, // giờ xanh
-  { el: -0.5, zen: 0x33568c, hor: 0xe89a6a, sun: 0xff6a2c, si: 0.8, hemi: 0x8494c0, hg: 0x7c665a, hi: 1.45, fog: 0xa08a8c, exp: 1.16 },
-  { el: 4, zen: 0x4a70a8, hor: 0xe99a58, sun: 0xff8a38, si: 4.4, hemi: 0xb4b4bc, hg: 0xbc936a, hi: 1.75, fog: 0xd8ae84, exp: 1.16 },
+  { el: -0.5, zen: 0x33568c, hor: 0xe89a6a, sun: 0xff6a2c, si: 0.8, hemi: 0x8494c0, hg: 0x7c665a, hi: 1.55, fog: 0xa08a8c, exp: 1.26 },
+  { el: 4, zen: 0x4a70a8, hor: 0xe99a58, sun: 0xff8a38, si: 4.4, hemi: 0xb4b4bc, hg: 0xbc936a, hi: 1.85, fog: 0xd8ae84, exp: 1.22 },
   { el: 14, zen: 0x4f7fbc, hor: 0xe0b078, sun: 0xffb668, si: 5.0, hemi: 0xc4c6c8, hg: 0xbea07a, hi: 1.7, fog: 0xdcc6a2, exp: 1.04 },
   { el: 30, zen: 0x6596cc, hor: 0xdcdfd8, sun: 0xffe8c6, si: 4.5, hemi: 0xc8d6e2, hg: 0xb6a88c, hi: 1.45, fog: 0xccd0cc, exp: 0.88 },
   { el: 65, zen: 0x5c94d0, hor: 0xd8e0de, sun: 0xfff4e0, si: 4.6, hemi: 0xd0deea, hg: 0xbaae94, hi: 1.5, fog: 0xccd4d4, exp: 0.84 },

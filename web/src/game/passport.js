@@ -62,7 +62,7 @@ export class Passport {
     this.pending = null;
     for (const it of this.items) {
       if (this.visited.has(it.id)) continue;
-      const d = Math.hypot(it.x - px, it.z - pz); if (d > it.radius) continue;
+      const d = Math.hypot(it.x - px, it.z - pz); if (!(d <= it.radius)) continue; // viết ngược để toạ độ hỏng (NaN) không đóng dấu cả cuốn
       if (it.kind === 'food' && it.price) { this.pending = it; continue; }
       this.stamp(it);
     }

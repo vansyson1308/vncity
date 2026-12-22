@@ -16,12 +16,12 @@ function jointOf(x, y, z) {
   if (x > 0.32 && y > 0.8 && (a < 0.135 || y > 0.95)) return 1; if (x > 0.32 && a < 0.1 && (Math.hypot(x - FX, y - FY) < 0.31 || y > 0.5)) return 2; return 0;
 }
 export class BikeRig {
-  constructor(geo, mat) {
-    const P = geo.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = jointOf(P.getX(i), P.getY(i), P.getZ(i)); sw[i * 4] = 1; }
+  constructor(geo, mat, joint = null) { // joint: khớp của từng đỉnh (models/xe-minh.js); không có thì đoán theo chỗ
+    const P = geo.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = joint ? joint[i] : jointOf(P.getX(i), P.getY(i), P.getZ(i)); sw[i * 4] = 1; }
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    const mk = () => new THREE.Bone(); this.body = mk(); this.neck = mk(); this.fork = mk(); this.rear = mk(); this.body.add(this.neck); this.neck.add(this.fork);
+    const mk = () => new THREE.Bone(); this.body = mk(); this.neck = mk(); this.fork = mk(); this.rear = mk(); this.front = mk(); this.body.add(this.neck); this.neck.add(this.fork); this.fork.add(this.front); // front: bánh trước quay trong phuộc
     this.mesh = new THREE.SkinnedMesh(geo, mat); this.mesh.add(this.body, this.rear); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.mesh.rotation.order = 'YXZ';
-    this.neck.position.set(NECK[0], NECK[1], 0); this.fork.position.set(FX - NECK[0], FY - NECK[1], 0); this.rear.position.set(WHEEL.r, FY, 0); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton([this.body, this.neck, this.fork, this.rear]));
+    this.neck.position.set(NECK[0], NECK[1], 0); this.fork.position.set(FX - NECK[0], FY - NECK[1], 0); this.rear.position.set(WHEEL.r, FY, 0); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton([this.body, this.neck, this.fork, this.rear, this.front]));
   }
   // t: giảm xóc (bike-dyn.js), bar: góc bẻ tay lái (rad, dương là sang phải), pax: có khách
   pose(t, bar, pax) {
@@ -30,6 +30,7 @@ export class BikeRig {
     this.neck.quaternion.setFromAxisAngle(AX, -bar); const slide = clamp(t.yf - (y + th * (FX - x0)), -0.07, 0.07) / AX.y; this.fork.position.set(FX - NECK[0] + AX.x * slide, FY - NECK[1] + AX.y * slide, 0); this.rear.position.y = FY + clamp(t.yr, -0.06, 0.06);
     this.x0 = x0; this.th = th; this.y = y;
   }
+  roll(d) { this.front.rotation.z -= d / WHEEL.R; this.rear.rotation.z -= d / WHEEL.R; if (Math.abs(this.rear.rotation.z) > 628) this.front.rotation.z = this.rear.rotation.z %= Math.PI * 2; } // xe đi d mét thì bánh quay bấy nhiêu
   seat(x) { return this.y + this.th * (x - this.x0); } // yên ở hoành độ x đang cao lên bao nhiêu
 }
 // ----- chân người lái: tư thế ngồi là gốc, k = 0..1 duỗi một chân xuống đường. side: 1 phải, -1 trái -----

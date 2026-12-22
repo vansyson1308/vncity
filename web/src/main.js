@@ -89,9 +89,9 @@ async function boot() {
   for (const d of siteDecks(sites)) nav.addDeck(d);
   const landmarks = await buildLandmarks(scene, sites, mats, nav, world);
 
-  const player = new Player(scene, nav, humanGltf, mats, humanLod);
+  const player = new Player(scene, nav, humanGltf, mats, humanLod, quality.name === 'low');
   const cam = new FollowCamera(camera, nav);
-  const traffic = new Traffic(scene, world, nav, mats, humanFar, quality);
+  const traffic = new Traffic(scene, world, nav, mats, humanFar, quality); cam.xe = traffic.agents;
   const crowd = new Crowd(scene, world, nav, humanLod, quality, mats, humanGltf, humanFar); crowd.chunks = chunks; player.sitDrop = crowd.bake.drops.sit;
   const train = new Train(scene, world, mats, quality.shadow > 0); traffic.train = crowd.train = train;
   const passport = new Passport(scene, nav, places);
@@ -321,8 +321,10 @@ async function boot() {
     blobs.update(player, traffic, crowd, camera.position, chunks);
     pools.update(skyU.uLit.value, R.r.domElement.height * 0.9); weather.splash.material.uniforms.uPx.value = R.r.domElement.height * 0.9;
     // mắt quen dần: từ quảng trường nắng rẽ vào ngõ râm thì vài giây sau mới nhìn rõ, và ngược lại
-    if ((G.encT = (G.encT || 0) - dt) <= 0) { G.encT = 0.5; G.enc = fields.enclosure(player.pos.x, player.pos.z); G.roof = fields.shelter(player.pos.x, player.pos.z); }
-    G.eye = (G.eye ?? 1) + ((1 + (G.enc || 0) * 0.3 * (1 - sky.night) - weather.flash * 0.1) - (G.eye ?? 1)) * (1 - Math.exp(-dt * 0.9));
+    if ((G.encT = (G.encT || 0) - dt) <= 0) { G.encT = 0.5; G.enc = fields.enclosure(player.pos.x, player.pos.z); G.roof = fields.shelter(player.pos.x, player.pos.z);
+      let s = 0; for (let k = 0; k < 8; k++) { const r = 2 + k * 2.2, a = cam.yaw + Math.PI + (k & 1 ? 0.35 : -0.35); s += fields.sunAt(player.pos.x + Math.sin(a) * r, player.pos.z + Math.cos(a) * r, sky.lightDir); } G.ram = 1 - s / 8; } // phần đất trước mặt đang nằm trong bóng râm
+    const mo = Math.min(1.55, 1 + ((G.enc || 0) * 0.3 + (G.ram || 0) * 0.32) * (1 - sky.night)); // mắt mở to dần trong bóng râm
+    G.eye = (G.eye ?? 1) + ((mo - weather.flash * 0.1) - (G.eye ?? 1)) * (1 - Math.exp(-dt * 0.9));
     if (chunks.occDirty) { chunks.occDirty = false; fields.dirty = true; }
     if (!window.__norender) fields.update(dt, player.pos.x, player.pos.z, sky.hours, traffic.agents, player);
 
@@ -354,10 +356,9 @@ async function boot() {
       if (!G.photo && !G.pure) minimap.draw(player, cam.yaw, sugs, player.mode === 'bike');
       hud.update(dt);
       const moved = Math.hypot(player.pos.x - wasX, player.pos.z - wasZ) / Math.max(dt, 1e-3);
-      audio.update(dt, { riding: player.mode === 'bike', speed: player.speed, throttle: input.move.y, full: !!input.run, brake: player.mode === 'bike' ? player.braking || 0 : 0, hours: sky.hours, agentsNear: traffic.countNear(player.pos.x, player.pos.z, 30), night: sky.night, green: G.green || 0, calm: (G.green || 0) > 0.4 && moved < 4, rain: weather.v.rain, wind: weather.v.wind, wet: weather.wet, roof: G.roof || 0, enc: G.enc || 0, folk: G.folkN || 0, folkPan: G.folkP || 0, vendor: G.vendor, train: train.active ? { d: train.near, pan: pan(train.nx, train.nz) } : null });
-      if ((G.earT = (G.earT || 0) - dt) <= 0) { // tai nghe gì quanh mình: bàn trà rì rầm phía nào, gánh hàng rong đang ở đâu
-        G.earT = 0.4; let n = 0, sx2 = 0, sz2 = 0; for (const f of crowd.folk) { const d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); if (d < 16) { const w = 1 / (1 + d * 0.25); n += w * 1.6; sx2 += f.x * w; sz2 += f.z * w; } } G.folkN = n; G.folkP = n ? pan(sx2 * 1.6 / n, sz2 * 1.6 / n) : 0;
-        let bd = 45, bv = null; for (const q of crowd.people) if (q.vendor) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < bd) { bd = d; bv = q; } } G.vendor = bv ? { d: bd, pan: pan(bv.x, bv.z) } : null; }
+      audio.update(dt, { riding: player.mode === 'bike', speed: player.speed, throttle: input.move.y, full: !!input.run, brake: player.mode === 'bike' ? player.braking || 0 : 0, hours: sky.hours, agentsNear: traffic.countNear(player.pos.x, player.pos.z, 30), night: sky.night, green: G.green || 0, calm: (G.green || 0) > 0.4 && moved < 4, rain: weather.v.rain, wind: weather.v.wind, wet: weather.wet, roof: G.roof || 0, enc: G.enc || 0, train: train.active ? { d: train.near, pan: pan(train.nx, train.nz) } : null });
+      if ((G.earT = (G.earT || 0) - dt) <= 0) { // phụ đề cần biết gánh hàng rong nào đang ở gần (ui/shell.js)
+        G.earT = 0.4; let bd = 45, bv = null; for (const q of crowd.people) if (q.vendor) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < bd) { bd = d; bv = q; } } G.vendor = bv ? { d: bd, pan: pan(bv.x, bv.z) } : null; }
       if (!G.greenT || G.t - G.greenT > 1.5) { G.greenT = G.t; G.green = nav.isWater(player.pos.x + 25, player.pos.z) || nav.isWater(player.pos.x - 25, player.pos.z) || nav.isWater(player.pos.x, player.pos.z + 25) || nav.isWater(player.pos.x, player.pos.z - 25) ? 0.8 : 0.2; }
     }
     input.endFrame();

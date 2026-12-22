@@ -74,6 +74,7 @@ export class Fields {
       }
       for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 0.9 : 0.6, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
       if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 0.8, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
+      if (player && player.mode !== 'bike') this.put(player.pos.x, player.pos.z, 6.5, 0, KIND[1], 0.16, false); // đi bộ khuya: một quầng rất nhẹ quanh chân, mắt người quen tối thấy được, màn hình thì không
       this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
       this.lc.value.set(cx, cz, 1 / LIGHT_SPAN, 0); r.setRenderTarget(this.light); r.render(this.ls, this.cam0); this.dark = false;
     } else if (!this.dark) { this.dark = true; r.setRenderTarget(this.light); r.clear(); }
@@ -96,6 +97,11 @@ export class Fields {
   shelter(x, z) {
     const C = this.cpu; if (!C) return 0; const N = C.n, u = Math.floor(((x - C.x) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z - C.z) / OCC_SPAN + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) return 0;
     const o = (v * N + u) * 4; return (C.d[o] / 255) * HMAX > 2 ? (C.d[o + 1] > 128 ? 0.55 : 1) : 0;
+  }
+  // Nắng có rọi tới điểm (x, z) ở độ cao 1 m không (0..1): lần ngược về phía mặt trời trên bản đồ độ cao.
+  sunAt(x, z, L) {
+    const C = this.cpu; if (!C || L.y < 0.04) return 0; const N = C.n, l = Math.hypot(L.x, L.z) || 1e-3, k = L.y / l;
+    for (let s = 1.5; s < 46; s *= 1.28) { const h = 1 + s * k; if (h > HMAX) break; const u = Math.floor(((x + (L.x / l) * s - C.x) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z + (L.z / l) * s - C.z) / OCC_SPAN + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) break; if ((C.d[(v * N + u) * 4] / 255) * HMAX > h) return 0; } return 1;
   }
   // Tỉ lệ bầu trời bị che quanh một điểm (0 quảng trường, 1 ngõ hẹp dưới tán cây): cho mắt quen sáng tối và âm thanh vọng trong ngõ.
   enclosure(x, z) { let s = 0; for (let i = 0; i < 12; i++) { const a = i * 0.5236, r = i & 1 ? 3 : 7; s += this.shelter(x + Math.cos(a) * r, z + Math.sin(a) * r); } return s / 12; }
@@ -121,7 +127,7 @@ vec3 fieldLight(vec3 p, vec3 n) {
 float fieldAO(vec3 p, vec3 n) {
   vec4 o = occAt(p.xz + n.xz * 0.8); float h = max(p.y, 0.0);
   float a = 1.0 - 0.72 * o.b * exp(-h * 0.16); a *= 1.0 - (0.42 * o.g + 0.5 * o.a) * smoothstep(4.6, 1.5, h);
-  return a;
+  return 0.26 + 0.74 * a; // chỗ kín nhất vẫn còn ánh sáng dội qua lại giữa các bức tường; thiếu phần này thì gầm mái hiên đen như mực
 }`;
 
 // Gắn hai trường và sương vào một shader Lambert đã có varying vWPos, vWN và đã chèn SKY_GLSL + FIELD_GLSL.

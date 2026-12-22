@@ -51,6 +51,8 @@ export class FollowCamera {
       const hit = this.nav.raycast(tx, tz, ox / ol, oz / ol, ol + 0.5, ty, (dy * want3) / ol);
       if (hit < ol + 0.5) d = Math.max(0.05, ((hit - 0.35) / ol) * want3);
     }
+    // Ô tô, xe buýt đứng giữa ống kính và mình: tiến lại gần mình cho khỏi thành một mảng sơn choán khung hình. Xe đi ngang vụt tới nên lùi tiến có nhịp, không giật.
+    const o = flat > 0.02 ? this.behindCar(tx, ty, tz, dx * d + rx * sideW, dy * d, dz * d + rz * sideW) : 1; this.shy = damp(this.shy ?? 1, o, o < (this.shy ?? 1) ? 6 : 2, dt); if (d * this.shy < d - 0.02) d = Math.max(1.3, d * this.shy);
     this.cur = d < this.cur ? d : damp(this.cur, d, 5, dt);
     const c = this.cam, side = sideW * Math.min(1, this.cur / Math.max(0.5, want3));
     const P = this._p || (this._p = { x: 0, z: 0 });
@@ -68,6 +70,14 @@ export class FollowCamera {
     if (this.close < 0.5) c.lookAt(tx - dx * 4, ty - dy * 4 + 0.1, tz - dz * 4); else c.lookAt(tx + rx * side, ty + 0.1, tz + rz * side);
     if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
       const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
+  }
+  // phần đoạn thẳng từ đầu nhân vật tới máy (0..1) còn thoáng, tính theo hộp của ô tô (nới 0,45 m) ở quanh đó
+  behindCar(x, y, z, vx, vy, vz) {
+    let t = 1; for (const a of this.xe || []) {
+      if (a.type < 3 || Math.abs(a.x - x) > 14 || Math.abs(a.z - z) > 14) continue; const bus = a.type === 5, hl = (bus ? 4.5 : 2.2) + 0.45, hw = (bus ? 1.2 : 0.9) + 0.45, top = (a.y || 0) + (bus ? 3.1 : 1.55) + 0.3, s = Math.sin(a.yaw), c = Math.cos(a.yaw), px = x - a.x, pz = z - a.z;
+      let t0 = 0, t1 = 1; for (const [p, v, h] of [[px * s + pz * c, vx * s + vz * c, hl], [px * c - pz * s, vx * c - vz * s, hw], [y - top + 5, vy, 5]]) { if (Math.abs(v) < 1e-5) { if (Math.abs(p) > h) { t0 = 2; break; } continue; } const u = (-h - p) / v, w = (h - p) / v; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); }
+      if (t0 < t1 && t0 > 0) t = Math.min(t, t0); }
+    return t;
   }
   // nhịp bước: -1..1, tắt dần khi đứng lại
   step(dt, player) { const w = player.mode === 'walk' ? clamp(player.speed / 1.6, 0, 1.3) : 0; this.bob = damp(this.bob, w, 6, dt); return -Math.cos(player.stepPhase * Math.PI * 2) * this.bob; }

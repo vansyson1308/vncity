@@ -1,6 +1,7 @@
 // Danh mục mô hình cho xưởng vẽ (/dev/studio.html, tools/studio.mjs) và trình xem cũ (/dev/model.html).
 // Không phụ thuộc three.js hay trình duyệt: tools/studio.mjs nạp tệp này trong Node để soát lỗi.
 import { motorbike, car, bus, cyclo } from '../src/models/vehicles.js';
+import { xeMinh } from '../src/models/xe-minh.js';
 import { tree, streetLamp, parkLamp } from '../src/models/street.js';
 import { FESTIVAL } from '../src/models/festival.js';
 import { SITES } from '../src/world/landmarks/sites.js';
@@ -8,6 +9,7 @@ import { MAT } from '../src/core/geo.js';
 
 export const REGISTRY = {
   bike: (g) => { g.push().move(-1.2, 0, 0); motorbike(g, 'wave', 1); g.pop().push().move(1.2, 0, 0); motorbike(g, 'scooter', 1); g.pop().push().move(0, 0, 1.4); motorbike(g, 'cub', 0); g.pop(); },
+  minh: (g) => g.add(xeMinh(1).g, [0.62, 0.03, 0.03]), // xe của người chơi
   car: (g) => { g.push().move(0, 0, -1.4); car(g, false); g.pop().push().move(0, 0, 1.4); car(g, true); g.pop(); },
   bus: (g) => bus(g), cyclo: (g) => cyclo(g),
   trees: (g, { lf }) => { ['xacu', 'sau', 'bang', 'banglang', 'phuong', 'lieu', 'hoasua', 'sua', 'ban', 'locvung'].forEach((k, i) => { tree(g, i * 9 - 27, 0, 100 + i * 7, k, 0, 0, lf); tree(g, i * 9 - 27, 14, 100 + i * 7, k, 1); }); },
@@ -28,7 +30,7 @@ export const REGISTRY = {
   },
 };
 // ngân sách tam giác cho từng loại (công trình mặc định 8.000)
-export const BUDGET = { bike: 6000, car: 3000, bus: 2500, cyclo: 2500, trees: 56000, lamps: 1500, mats: 2000, hoi: 10000 };
+export const BUDGET = { bike: 6000, minh: 16000, car: 3000, bus: 2500, cyclo: 2500, trees: 56000, lamps: 1500, mats: 2000, hoi: 10000 };
 export const LANDMARKS = [...new Set(SITES.map((s) => s.id))];
 export const ALL = [...LANDMARKS.map((id) => 'lm:' + id), ...Object.keys(REGISTRY)];
 
