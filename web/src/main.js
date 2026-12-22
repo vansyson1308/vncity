@@ -347,7 +347,7 @@ async function boot() {
         if (fares.state === 'ride') sugs = sugs.filter((q) => !(Math.hypot(q.x - fares.dest.place.x, q.z - fares.dest.place.z) < 1)); // điểm trả khách trùng địa danh gợi ý: chỉ giữ một ô
         if (fares.state === 'ride') sugs = [{ x: fares.dest.x, z: fares.dest.z, d: fares.left || 0, icon: '🏁', name: fares.dest.place.name, kind: 'fare', color: '#3ae07a', big: true }, ...sugs.slice(0, 2)];
         else if (fares.state === 'offer') sugs = [...sugs.slice(0, 2), { x: fares.cust.x, z: fares.cust.z, d: Math.hypot(fares.cust.x - player.pos.x, fares.cust.z - player.pos.z), icon: '🙋', name: both('fare_wait'), kind: 'fare', color: '#ffd23a', big: true }];
-        sugs = story.ride ? story.ridePin() : [...story.pins(), ...sugs].slice(0, 3); // chở bà thì cất hết gợi ý khác, nghe bà thôi
+        sugs = story.ride ? story.ridePin() : [...story.pins(), ...sim.by.talk.pins(), ...sugs].slice(0, 3); // chở bà thì cất hết gợi ý khác, nghe bà thôi
         $('b-env').classList.toggle('hidden', !story.active); { const n = story.open().length; $('env-n').textContent = n || ''; }
         if (season.hoasua > 0.3 && sky.night > 0.4 && player.mode === 'walk' && /Quán Thánh|Nguyễn Du|Quang Trung|Thụy Khuê/.test($('street').textContent) && flag('g_scent')) hud.toast(T('scent'), 5, '', '🌼');
         const rd = nav.nearestRoad(player.pos.x, player.pos.z, 14); hud.setStreet(rd && rd.r.name >= 0 ? world.names[rd.r.name] : '');

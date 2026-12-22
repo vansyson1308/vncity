@@ -10,15 +10,16 @@ import { MON } from './names.js';
 import { bio, kin } from './bio.js';
 import { plan, shift } from './plan.js';
 
+const QUE = { nd: ['Quê Nam Định.', 'From Nam Định.'], na: ['Quê Nghệ An.', 'From Nghệ An.'], sg: ['Người Sài Gòn ra.', 'Up from Saigon.'], hn: ['Người Hà Nội.', 'Born in Hanoi.'] };
 export const MINH = { ...MINH0, who: 'minh' };
 const QUAN = { an: 'hang_an', caphe: 'hang_an', bia: 'hang_an', trada: 'hang_nuoc', vai: 'vai', suaxe: 'sua_xe', taphoa: 'tap_hoa', cattoc: 'cat_toc' };
 const NGHE = { sinhvien: 'sv', vanphong: 'cong_so', noitro: 'noi_tro', huutri: 'huu', hangrong: 'hang_rong', baove: 'bao_ve', quetrac: 'quet_rac', bocvac: 'cuu_van', hocsinh: 'hoc_sinh', buonban: 'buon_ban', khach: 'khach' };
 const VIEC = { coi: 'coi', bat_nuoc: 'nuoc', suyt: 'suyt', giup: 'giup', tra_do: 'tra', chup: 'chup', va: 'va', do: 'do' }; // loại sự kiện → nhãn của câu
 const NHO = { coi: 'coi', bat_nuoc: 'nuoc', giup: 'giup', chup: 'chup' }; // điều nhớ mà ngân hàng câu có nhãn mem
 // Câu trong ngân hàng khẳng định điều mô phỏng không kiểm được (đi về, có khách, cho đồ, hẹn cũ, nợ cũ): không dùng ở đây.
-const CAM = new Set('chao_12 chao_22 chao_25 chao_26 chao_14 chao_17 chao_33 dap_11 dap_14 dap_17 dap_18 dap_24 viec_05 viec_31 viec_48 viec_65 bye_01 bye_04 bye_06 bye_07 bye_08 bye_09 bye_10 bye_16 bye_17 bye_20 bye_21 than_16 than_21 nho_01 nho_04 nho_10 nho_12 nho_18 nho_19 moi_04 moi_12 moi_16 moi_17 moi_22 moi_24 treu_01 treu_05 treu_07 treu_08 treu_09 treu_13 treu_17 que_01 que_07 que_18 be_05 be_09 be_13 be_18 be_22 tay_02 tay_04 tay_09 tay_12 tay_13 camon_02 camon_09 camon_13 camon_14'.split(' '));
+const CAM = new Set('chao_12 chao_22 chao_25 chao_26 chao_14 chao_17 chao_33 dap_11 dap_14 dap_17 dap_18 dap_24 viec_05 viec_31 viec_48 viec_65 bye_01 bye_04 bye_06 bye_07 bye_08 bye_09 bye_10 bye_16 bye_17 bye_20 bye_21 than_16 than_21 nho_01 nho_04 nho_10 nho_12 nho_18 nho_19 moi_04 moi_12 moi_16 moi_17 moi_22 moi_24 treu_01 treu_05 treu_07 treu_08 treu_09 treu_13 treu_17 que_01 que_07 que_18 be_05 be_09 be_13 be_18 be_22 tay_02 tay_04 tay_09 tay_12 tay_13 coi_01 coi_24 nuoc_05 nuoc_14 camon_02 camon_08 camon_09 camon_13 camon_14'.split(' '));
 // câu chào có hỏi lại: Minh được một nút để đáp
-const HOI = { chao_02: 'm_quanh', chao_16: 'm_quanh', chao_27: 'm_quanh', chao_28: 'm_quanh', chao_30: 'm_doikhach', chao_29: 'm_doikhach', chao_03: 'm_an', chao_13: 'm_an', chao_05: 'm_cuoc', 'bark_chao#2': 'm_quanh', 'vang_tuoi#1': 'm_quanh', 'vang_tuoi#2': 'm_quanh', 'nho_noi#1': 'm_quanh' };
+const HOI = { chao_02: 'm_quanh', chao_16: 'm_quanh', chao_27: 'm_quanh', chao_28: 'm_quanh', chao_30: 'm_doikhach', chao_29: 'm_doikhach', chao_03: 'm_an', chao_13: 'm_an', chao_05: 'm_cuoc', 'bark_chao#2': 'm_quanh', 'vang_tuoi#1': 'm_quanh', 'vang_tuoi#2': 'm_quanh', 'nho_noi#1': 'm_quanh', 'chao#4': 'm_doikhach', 'chao#5': 'm_quanh', 'chao#10': 'm_quanh', 'chao#12': 'm_quanh' };
 // khoe con thì phải đúng đứa con: nhãn cần thêm
 const CAN = { khoe_01: 'trai_lon', khoe_03: 'gai_lon', khoe_07: 'con_xa', khoe_10: 'con_lon', khoe_11: 'trai_be', khoe_13: 'trai_be', khoe_14: 'gai_be', khoe_15: 'trai_be', khoe_16: 'con_lon', khoe_18: 'gai_lon', khoe_20: 'con_lon', khoe_12: 'gai_xa', than_10: 'vo', than_12: 'co_tien_le', than_22: 'con_nho' };
 const KHOE = { khoe_01: 'trai', khoe_03: 'gai', khoe_04: 'con', khoe_05: 'con', khoe_07: 'con', khoe_10: 'con', khoe_11: 'trai', khoe_12: 'gai', khoe_13: 'trai', khoe_14: 'gai', khoe_15: 'trai', khoe_16: 'con', khoe_18: 'gai', khoe_20: 'con' };
@@ -36,19 +37,20 @@ export const tenPho = (s) => (s ? [s.replace(/^(Phố|Đường|Ngõ|Ngách|Qu�
 
 // ----- con người, nhìn từ phía lời nói -----
 // Con cái: đứa ở cùng nhà là người thật trong mô phỏng (kin), đứa lớn ở xa thì suy tất định từ mã. Trả về [{ fem, age, b?, xa? }]
+export const laDan = (b) => b.id[0] === 'd' && !b.id.endsWith(':m'); // dân ở hẳn quanh đây, có lịch và có nhà; đuôi :m là người đi cùng, chỉ có trong lúc ấy
 export function conCai(b) {
-  const out = kin(b.id).filter((k) => k.la === 'con').map((k) => { const q = bio(k.id); return { fem: q.fem, age: q.age, b: q }; }), r = (k) => hash(b.s, k);
-  if (b.id[0] === 'd') { if (b.age >= 50 && !b.foreign) for (let i = out.length; i < b.con; i++) out.push({ fem: r(192 + i) < 0.5, age: Math.max(19, b.age - 25 - ((r(196 + i) * 6) | 0) - i * 2), xa: true }); }
+  const dan = laDan(b), out = (dan ? kin(b.id) : []).filter((k) => k.la === 'con').map((k) => { const q = bio(k.id); return { fem: q.fem, age: q.age, b: q }; }), r = (k) => hash(b.s, k);
+  if (dan) { if (b.age >= 50 && !b.foreign) for (let i = out.length; i < b.con; i++) out.push({ fem: r(192 + i) < 0.5, age: Math.max(19, b.age - 25 - ((r(196 + i) * 6) | 0) - i * 2), xa: true }); }
   else for (let i = 0; i < b.con; i++) { const age = b.age - 25 - ((r(196 + i) * 7) | 0) - i * 3; if (age > 0) out.push({ fem: r(192 + i) < 0.5, age, xa: age > 21 && r(200 + i) < 0.5 }); }
   return out;
 }
 export function nguoi(b, quan = null) {
-  const t = b.tinh, trait = [], has = [], r = (k) => hash(b.s, k), K = b.kid ? [] : conCai(b), ho = b.kid ? [] : kin(b.id);
+  const t = b.tinh, trait = [], has = [], r = (k) => hash(b.s, k), K = b.kid ? [] : conCai(b), ho = b.kid || !laDan(b) ? [] : kin(b.id);
   if (t.coi > 0.6) trait.push('noi_nhieu'); if (t.coi < 0.34) trait.push('it_noi'); if (t.to > 0.6) trait.push('to_mo'); if (t.nong > 0.56) trait.push('kho_tinh'); if (t.nhat > 0.52) trait.push('hay_lo'); if (t.tot > 0.68) trait.push('hien'); if (t.tot < 0.46) trait.push('chat_che');
   if (b.old && b.que === 'hn' && r(190) < 0.45) trait.push('lich'); if (r(191) < 0.3) trait.push('hom');
-  if (b.id[0] === 'd' ? ho.some((k) => k.la === 'vochong') : b.vo) has.push(b.fem ? 'chong' : 'vo');
+  if (laDan(b) ? ho.some((k) => k.la === 'vochong') : b.vo) has.push(b.fem ? 'chong' : 'vo');
   if (K.length) has.push('con'); for (const k of K) { const lon = k.age >= 20, be = k.age <= 15; has.push(k.fem ? 'con_gai' : 'con_trai'); if (lon) has.push('con_lon', k.fem ? 'gai_lon' : 'trai_lon'); if (be) has.push(k.fem ? 'gai_be' : 'trai_be'); if (k.age <= 11) has.push('con_nho'); if (k.xa) has.push('con_xa', k.fem ? 'gai_xa' : 'trai_xa'); if (!k.fem && k.age >= 28 && k.b === undefined && r(195) < 0.5) has.push('con_dau'); }
-  if (ho.some((k) => k.la === 'chau') || (b.id[0] !== 'd' && b.age > 57 && has.includes('con_lon') && r(194) < 0.7)) has.push('chau');
+  if (ho.some((k) => k.la === 'chau') || (!laDan(b) && b.age > 57 && has.includes('con_lon') && r(194) < 0.7)) has.push('chau');
   const job = QUAN[quan] || NGHE[b.job] || b.job; if (quan || b.job === 'hangrong') has.push('co_tien_le');
   return { id: b.id, who: b.foreign ? 'tay' : b.age < 12 ? 'be' : 'npc', age: b.age, sex: b.fem ? 'nu' : 'nam', org: b.que, name: b.name, job, trait, has, con: K };
 }
@@ -59,9 +61,9 @@ export const tamTrang = (m) => { const v = (m && m.v) || 0, a = (m && m.a) || 0;
 // L: { act: [câu] }. Lọc theo nhãn, bỏ câu cần biến mà không có, bỏ câu cả phố vừa nói, rồi bốc có trọng số: câu càng đúng cảnh càng hay trúng. v: biến thêm, mỗi biến là chữ hoặc [vi, en]
 export function chon(L, act, a, b, c, r) {
   const p = c.pair || xung(a, b, c), d = p.rel === 'duoi', V = { me: p.me, you: p.you, a: [d ? ' ạ' : '', ''], u: [u(p, a), 'Yes'], food: c.mon ? [c.mon.vi, c.mon.en] : null, ...c.v }, st = { ...a, ...c, to: b.who || 'npc', toAge: b.age, toJob: b.job, rel: p.rel, food: c.mon ? c.mon.loai : undefined };
-  const L0 = L[act]; if (!L0) return null; let s = 0; const ok = [], w = [];
-  for (const o of L0) { if ((c.dung && c.dung.has(o.id)) || (o.can && !(a.has && a.has.includes(o.can))) || !khop(o.if, st) || o.bien.some((k) => V[k] === null || V[k] === undefined)) continue; const k = diem(o.if) ** 1.3; ok.push(o); w.push(k); s += k; }
-  if (!ok.length) return c.dung ? chon(L, act, a, b, { ...c, dung: null }, r) : null;
+  const L0 = L[act]; if (!L0) return null; let s = 0, cu = null, luc = Infinity; const ok = [], w = [];
+  for (const o of L0) { if ((c.cam && c.cam.has(o.id)) || (o.can && !(a.has && a.has.includes(o.can))) || !khop(o.if, st) || o.bien.some((k) => V[k] === null || V[k] === undefined)) continue; if (c.dung && c.dung.has(o.id)) { const t = c.dung.luc(o.id); if (t < luc) { luc = t; cu = o; } continue; } const k = diem(o.if) ** 1.3 / (1 + 0.5 * (c.dung ? c.dung.dem(o.id) : 0)); ok.push(o); w.push(k); s += k; }
+  if (!ok.length) { if (!cu) return null; ok.push(cu); w.push(1); s = 1; } // cạn câu mới thì lấy câu lâu chưa nghe nhất
   let t = r() * s, i = 0; while (i < ok.length - 1 && (t -= w[i]) > 0) i++; const o = ok[i], vi = {}, en = {}; for (const k in V) { const x = V[k]; if (Array.isArray(x)) { vi[k] = x[0]; en[k] = x[1]; } else vi[k] = en[k] = x; } if (c.nho) c.nho(o.id);
   return { id: o.id, act, line: [giong(dien(o.vi, vi), (c.fam || 0) >= 1 && a.who !== 'minh' ? a.org : 'hn'), dien(o.en, en)], p };
 }
@@ -71,7 +73,7 @@ const NGHE_Q = new Set(['viec', 'moi']); // câu nghề: chỉ ai đang làm ngh
 
 export class Chat {
   // env: { clock, mem, life, r?: hàm ngẫu nhiên, seat(a): ghế { h0, h1, role }, venue(a): quán đang đứng trông hoặc ngồi, guide(x, z, từ mã): địa danh, been(id): đã tới chưa, place(id), rides(), heard(pid), saw(pid, giây): sự kiện vừa thấy [{ type, who, to, play }], face(): hướng nhìn, me(): { x, z }, called: người ta bảo }
-  constructor(env) { this.env = env; env.seat ||= (a) => this.cho(a).seat; env.venue ||= (a) => this.cho(a).v; this.ghe = new WeakMap(); this.clock = env.clock; this.mem = env.mem; this.life = env.life; let z = 7919; this.r = env.r || (() => { z = Math.imul(z ^ (z >>> 15), 2246822519) + 0x6d2b79f5; return (((z ^ (z >>> 13)) >>> 0) % 1000003) / 1000003; }); this.L = xepCau(REPLIES); this.so = new Map(); this.noi = new Map(); this.dung = { has: (id) => { const t = this.noi.get(id); return t !== undefined && this.clock.play - t < 600; } }; this.nho = (id) => { this.noi.delete(id); this.noi.set(id, this.clock.play); if (this.noi.size > 260) this.noi.delete(this.noi.keys().next().value); }; }
+  constructor(env) { this.env = env; env.seat ||= (a) => this.cho(a).seat; env.venue ||= (a) => this.cho(a).v; this.ghe = new WeakMap(); this.clock = env.clock; this.mem = env.mem; this.life = env.life; let z = 7919; this.r = env.r || (() => { z = Math.imul(z ^ (z >>> 15), 2246822519) + 0x6d2b79f5; return (((z ^ (z >>> 13)) >>> 0) % 1000003) / 1000003; }); this.L = xepCau(REPLIES); this.so = new Map(); this.noi = new Map(); this.dung = { has: (id) => { const t = this.noi.get(id); return t !== undefined && this.clock.play - t < 600; }, luc: (id) => this.noi.get(id) ?? -1, dem: (id) => this.lan.get(id) || 0 }; this.lan = new Map(); this.nho = (id) => { this.lan.set(id, (this.lan.get(id) || 0) + 1); this.noi.delete(id); this.noi.set(id, this.clock.play); if (this.noi.size > 260) this.noi.delete(this.noi.keys().next().value); }; }
   // ngân hàng câu theo cảnh, nạp sau: [[mã, vi, en, điều kiện?]]
   bank(rows) { const more = xepCau(rows.filter(([id]) => !CAM.has(id)).map(([id, vi, en, c]) => ({ id, act: id.replace(/_\d+$/, ''), vi, en, if: { who: ['npc'], age: [16, 99], to: ['minh', 'npc'], ...c } }))); for (const k in more) this.L[k] = [...(this.L[k] || []), ...more[k]]; this.full = true; }
 
@@ -80,7 +82,7 @@ export class Chat {
   cho(a) { let q = this.ghe.get(a); if (q) return q; q = { v: null, seat: null }; const near = this.life.venueAt(a.x, a.z, 6); if (near) { q.v = Math.hypot(near.x - a.x, near.z - a.z) < 3.4 ? near : null; for (const c of this.life.chunks.values()) if (c.venues) for (const v of c.venues) if (Math.abs(v.x - a.x) + Math.abs(v.z - a.z) < 9) for (const s of v.seats) if ((s.x - a.x) ** 2 + (s.z - a.z) ** 2 < 0.04) { q.v = v; q.seat = s; } } this.ghe.set(a, q); return q; }
   street(x, z) { const s = this.life.walk.snap(x, z, 26); return s && s.path.r.name >= 0 ? this.life.world.names[s.path.r.name] : null; }
   noiCua(v) { if (!v || !VENUE[v.kind] || v.kind === 'cua' || v.kind === 'nha') return null; const p = tenPho(this.street(v.x, v.z)), V = VENUE[v.kind]; return p ? [`${V.vi} ${p[0]}`, `the ${V.en} on ${p[1]}`] : [V.vi, `the ${V.en}`]; }
-  person(a) { const v = a.seat ? this.env.venue(a) : null, b = a.b; return nguoi(b, a.role === 1 ? 'trada' : a.role === 3 && v ? v.kind : null); }
+  person(a) { const v = a.seat ? this.env.venue(a) : null, P = nguoi(a.b, a.role === 1 ? 'trada' : a.role === 3 && v ? v.kind : null); if (a.mate && a.mate.kid) { const k = a.mate.b; P.con = [{ fem: k.fem, age: k.age, b: k }]; P.has = ['con', k.fem ? 'con_gai' : 'con_trai', k.fem ? 'gai_be' : 'trai_be', ...(k.age <= 11 ? ['con_nho'] : [])]; } if (P.job === 'hang_rong' && !a.vendor) P.job = 'buon_ban'; return P; }
   mon(P) { const K = P.job === 'hang_an' ? 'bat' : P.job === 'hang_rong' ? 'qua' : null; if (!K) return null; const L = MON[K], m = L[(hash(bio(P.id).s, 77) * L.length) | 0]; return { loai: K, vi: m[0], en: m[1] }; }
   // người nhà đang làm gì lúc này, theo đúng lịch của người ấy
   dang(q) { const { h, day, dow } = this.clock, L = plan(q, day, dow), cur = L.find((t) => h >= t.h0 && h < t.h1); if (cur) return DANG[cur.act] || null; const di = L.find((t) => (t.act === 'lam' || t.act === 'hoc') && h >= t.h1), ve = L.some((t) => (t.act === 've' || t.act === 'tanhoc') && h >= t.h0); if (di && !ve) return h < 18 ? DANG[di.act === 'hoc' ? 'truong' : 'cholam'] : null; return h > 22.5 || h < 5.3 ? DANG.ngu : DANG.nha; }
@@ -100,7 +102,7 @@ export class Chat {
     if (T.sit || (T.to && T.to.sit)) { const w = this.life.venueAt(T.to.x, T.to.z); V.noi = this.noiCua(w); return ['lam_ngoi', V, []]; }
     if (T.dir < 0) return [this.L[`ve_${T.act}`] ? `ve_${T.act}` : 've_', V, []]; if (T.wait > 1 && T.s > 3) return ['den', V, []]; return [this.L[`lam_${T.act}`] ? `lam_${T.act}` : 'lam_viec', V, T.to && T.to.cua ? ['cua'] : []];
   }
-  viec(a) { const T = a.trip || (a.mate && a.mate.trip); return T ? (T.dir < 0 ? DI.ve : DI[T.act] || DI.viec) : null; }
+  viec(a) { const T = a.trip || (a.mate && a.mate.trip); return T && T.dir > 0 && T.wait > 1 && T.s > 3 && !['ban', 'quet'].includes(T.act) ? null : T ? (T.dir < 0 ? DI.ve : DI[T.act] || DI.viec) : null; }
   // lối đi thật tới một địa danh, tính trên đồ thị vỉa hè; hướng trái phải so với hướng Minh đang nhìn. Trả về { dir, text: [vi, en], canh, names }
   loi(from, face, to) {
     const goal = to.s ? { x: to.s[0], z: to.s[1] } : to, R = this.life.legsOf(from, goal, 1900), dx = goal.x - from.x, dz = goal.z - from.z, W = this.life.walk, wrap = (t) => Math.atan2(Math.sin(t), Math.cos(t)); let ang = Math.atan2(dx, dz); const names = this.life.world.names, o = [0, 0, 0, 0], turns = [], used = [];
@@ -108,7 +110,7 @@ export class Chat {
     const rel = wrap(ang - face), dir = Math.abs(rel) < 0.75 ? 'thang' : Math.abs(rel) > 2.3 ? 'sau' : rel > 0 ? 'trai' : 'phai', len = R ? R.len : Math.hypot(dx, dz), vi = [{ thang: 'cứ đi thẳng', sau: 'quay lại đằng sau', trai: 'đi về bên trái', phai: 'đi về bên phải' }[dir]], en = [{ thang: 'go straight on', sau: 'turn back the way you came', trai: 'head off to the left', phai: 'head off to the right' }[dir]];
     for (const [q, t] of turns.slice(0, 2)) { const n = tenPho(q); vi.push(t ? `${vi.length > 1 ? 'rồi rẽ' : 'gặp'} ${vi.length > 1 ? (t > 0 ? 'trái' : 'phải') + ' vào ' + n[0] : n[0] + ' thì rẽ ' + (t > 0 ? 'trái' : 'phải')}` : `${vi.length > 1 ? 'rồi ' : ''}đi tiếp sang ${n[0]}`); en.push(t ? `${en.length > 1 ? 'then ' : ''}${t > 0 ? 'left' : 'right'} onto ${n[1]}` : `${en.length > 1 ? 'then ' : ''}on into ${n[1]}`); }
     if (turns.length > 2) { vi.push('rồi hỏi tiếp'); en.push('then ask again'); } else if (!turns.length) { const m = Math.max(50, Math.round(len / 50) * 50); vi.push(m < 1000 ? `độ ${m} mét` : `độ ${soChu(Math.round(m / 1000))} cây`); en.push(m < 1000 ? `about ${m} metres` : `about ${Math.round(m / 1000)} km`); }
-    return { dir, text: [vi.join(', '), en.join(', ')], canh: len < 160 ? ['gan'] : len > 750 ? ['xa'] : [], len, names: used };
+    return { dir, text: [vi.join(', '), en.join(', ')], canh: [...(turns.length <= 2 ? ['du'] : []), ...(dir === 'sau' ? ['nguoc'] : []), ...(len < 160 ? ['gan'] : len > 750 ? ['xa'] : [])], len, names: used };
   }
   dirOf(from, face, to) { const t = Math.atan2(to.x - from.x, to.z - from.z) - face, rel = Math.atan2(Math.sin(t), Math.cos(t)); return Math.abs(rel) < 0.75 ? 'thang' : Math.abs(rel) > 2.3 ? 'sau' : rel > 0 ? 'trai' : 'phai'; }
 
@@ -119,14 +121,14 @@ export class Chat {
   pair(P, fam, E, c) { if (E && E.pair && E.pair[0] === fam && fam > 0) { const [, me, you, rel, t] = E.pair; return { me, you, rel, bac: t, lech: false }; } const p = xung(P, MINH, { fam, role: c.role, mood: fam ? undefined : c.mood }); if (E && c.mood !== 'buc') { if (E.pair && E.pair[0] < fam && (E.pair[1] !== p.me || E.pair[2] !== p.you)) c.doi = true; E.pair = [fam, p.me, p.you, p.rel, p.bac]; } return p; }
 
   // tình huống chung của một người lúc này
-  base(a, P, fam) { const C = this.clock, role = fam === 0 && (a.role === 1 || a.role === 3 || a.vendor) ? 'ban' : undefined; return { fam, role, h: C.h, th: Math.min(12, Math.floor(C.month) + 1), wx: troi(C), mood: tamTrang(a.mood), mem: [], canh: [], mon: this.mon(P), dung: this.dung, nho: this.nho }; }
+  base(a, P, fam) { const C = this.clock, role = fam === 0 && (a.role === 1 || a.role === 3 || a.vendor) ? 'ban' : undefined; return { fam, role, h: C.h, th: Math.min(12, Math.floor(C.month) + 1), wx: troi(C), mood: tamTrang(a.mood), mem: [], canh: a.seat ? ['ngoi'] : ['di'], mon: this.mon(P), dung: this.dung, nho: this.nho }; }
   // điều người này nhớ về Minh: [{ f, tone, tag }], đậm trước. Điều nghe kể về người khác thì không tính là chuyện của Minh
   nhoVe(id) { const r = this.mem.get(id), out = []; if (!r) return out; for (const f of r.facts) { const tone = this.mem.tone(f), who = f.x && typeof f.x === 'object' ? f.x.who : null; if (!tone || (who && who !== 'minh') || (typeof f.x === 'string' && /^[dqvs]:/.test(f.x))) continue; if (VIEC[f.k] || f.k === 'hoi_duong') out.push({ f, tone, tag: f.k === 'hoi_duong' ? 'hoi_duong' : VIEC[f.k] }); } return out.sort((p, q) => this.mem.weight(q.f) - this.mem.weight(p.f)); }
 
   // ----- một cuộc nói chuyện -----
   open(a) {
     const b = a.b, id = b.id, P = this.person(a), lv0 = this.fam(id), C = this.clock; let E = this.so.get(id) || null; const la = !E; if (!E) E = { id, d0: C.day, d: C.day, n: 0, nay: 0, ke: [], x: a.x, z: a.z, h: C.h }; const vang = !la && C.day - E.d >= 3, moi = E.d !== C.day; if (moi) E.nay = 0;
-    const c = { a, b, P, E, fam: lv0, n: 0, used: new Set(), src: [], end: false, me: null, line: null, picks: [], cho: null, hon: null, base: this.base(a, P, lv0) }; c.pair = this.pair(P, lv0, E, c.base); c.base.pair = c.pair; c.mp = xung(MINH, P, { fam: lv0 });
+    const c = { a, b, P, E, fam: lv0, n: 0, used: new Set(), da: new Set(), src: [], end: false, me: null, line: null, picks: [], cho: null, hon: null, base: this.base(a, P, lv0) }; c.pair = this.pair(P, lv0, E, c.base); c.base.pair = c.pair; c.mp = xung(MINH, P, { fam: lv0 });
     c.max = clamp(Math.round(1.6 + b.tinh.coi * 2.6 + (lv0 >= 1 ? 0.8 : 0) - b.tinh.voi * 0.8), 2, 5); const T = a.trip, day = C.day; c.voi = !a.seat && T && T.dir > 0 && ((T.act === 'lam' && b.tinh.voi > 0.5) || (T.act === 'hoc' && C.h > 6.9) || (T.act === 'don' && b.tinh.voi > 0.35)) && lv0 < 3; c.uot = C.rain > 0.35 && !a.seat && !a.vendor && !(a.umbAt < 0.9);
     if (P.who === 'tay' || P.who === 'be') c.max = Math.min(c.max, 3); if (c.voi || c.uot) c.max = 1; const tl = E.nay; E.nay++; if (la || moi) E.n++;
     c.me = this.minh(c, 'm_chao'); this.open1(c, { la, moi, vang, tl }); E.d = day; E.h = C.h; E.act = a.act || (a.seat ? 'seat' : null); this.next(c); return c;
@@ -167,12 +169,14 @@ export class Chat {
   }
   thay(id) { const L = this.env.saw ? this.env.saw(id, 200) : []; for (const e of L) { const k = { va: 'va', do: 'do', bat_nuoc: 'nuoc', giup: 'giup', tu_tap: 'tu_tap', tau: 'tau', het_hang: 'het_hang' }[e.type]; if (k && e.to !== id && e.who !== id && e.who !== 'minh') return [`thay_${k}`, e.type]; } return null; }
   goiTen(P, x) { return nhac(P, MINH, { age: x.age, sex: x.fem ? 'nu' : 'nam', org: x.que, name: x.name }); }
-  ten(g) { return [g.name.vi, g.name.en || g.name.vi]; }
+  ten(g) { // tên trên thẻ hộ chiếu nói ra miệng: bỏ ngoặc, chữ chung viết thường, món ăn thì thành "hàng", "quán"
+    const cat = (s) => s.replace(/ \(.*\)| - .*/g, ''), vi = cat(g.name.vi), en = cat(g.name.en || g.name.vi), ha = (s) => s[0].toLowerCase() + s.slice(1); if (g.kind === 'food') return [`${/^(Cà phê|Bún|Phở|Chả)/.test(vi) ? 'quán' : 'hàng'} ${ha(vi)}`, `the ${ha(en)}${/ on /.test(en) ? '' : ' place'}`]; return [/^(Phố|Cầu|Chợ|Đền|Chùa|Hồ|Con|Bãi|Bảo tàng|Di tích|Quảng trường|Ga|Nhà|Bưu điện|Lăng|Phủ|Cột cờ) /.test(vi) ? ha(vi) : vi, en];
+  }
 
   say(c, act, extra = {}, src = null) {
     const E = c.E, v = { ...(extra.v || {}) }; for (const k in v) if (Array.isArray(v[k]) && v[k][0].includes('{me}')) v[k] = [v[k][0].replaceAll('{me}', c.pair.me), v[k][1]]; if (NGHE_Q.has(act) && !(c.a.role === 1 || c.a.role === 3 || c.a.vendor || c.a.act === 'quet')) return null;
-    const told = (id) => E && E.ke.includes(id), g = { ...c.base, ...extra, v, dung: { has: (id) => told(id) || this.dung.has(id) } }; let L = this.L; if (extra.only) { L = { [act]: (this.L[act] || []).filter((o) => extra.only.includes(o.id)) }; if (!L[act].length) return null; }
-    const o = chon(L, act, c.P, MINH, g, this.r); if (!o) return null; c.line = o.line; c.lid = o.id; c.n++; c.src.push(src || [act]); if (E) { E.ke.push(o.id); if (E.ke.length > 14) E.ke.shift(); } if (HOI[o.id]) c.cho = HOI[o.id]; return o;
+    const told = (id) => E && E.ke.includes(id), g = { ...c.base, ...extra, v, cam: c.da, dung: { has: (id) => told(id) || this.dung.has(id), luc: this.dung.luc, dem: this.dung.dem } }; let L = this.L; if (extra.only) { L = { [act]: (this.L[act] || []).filter((o) => extra.only.includes(o.id)) }; if (!L[act].length) return null; }
+    const o = chon(L, act, c.P, MINH, g, this.r); if (!o) return null; c.line = o.line; c.lid = o.id; c.da.add(o.id); c.n++; c.src.push(src || [act]); if (E) { E.ke.push(o.id); if (E.ke.length > 14) E.ke.shift(); } if (HOI[o.id]) c.cho = HOI[o.id]; return o;
   }
   minh(c, act, extra = {}) { const o = chon(this.L, act, MINH, c.P, { ...c.base, mood: 'thuong', pair: c.mp, ...extra }, this.r); return o ? o.line : null; }
 
@@ -189,7 +193,7 @@ export class Chat {
         if (P.who === 'npc' && fam >= 1 && !E.ten) add('m_ten', 4);
         if (fam >= 1 && E.con && E.con[1] < C.day) { const k = this.conCua(c, E.con[0]); if (k) add('m_con', 3.6, { v: { con: k.minh } }); }
         if (E.noi && E.noi[1] < C.day && C.day - E.noi[1] < 5 && DI[E.noi[0]]) add('m_noi', 3, { v: { viec: DI[E.noi[0]] } });
-        if (P.who === 'npc' && fam >= 1) add('m_chuyen', 2.4); const q = this.canKhen(a, P); add(q, 1.3); if (c.base.mood === 'buc' || c.base.mood === 'buon') add('m_sao', 4); else if (P.who === 'npc') add('m_troi', 1.1);
+        if (P.who === 'npc' && fam >= 1) add('m_chuyen', 2.4); const q = this.canKhen(a, P); add(q, 1.3); if (c.base.mood === 'buc' || c.base.mood === 'buon') { if (!/^buc_[^#]/.test(c.lid)) add('m_sao', 4); } else if (P.who === 'npc') add('m_troi', 1.1);
         if ((fam >= 1 || c.n >= 2) && P.who === 'npc') { if (this.mai(a)) add('m_mai', 2); if (this.lat(a)) add('m_lat', 1.2); }
       }
     }
@@ -208,7 +212,7 @@ export class Chat {
     const S = (act, extra, src) => this.say(c, act, extra, src);
     switch (id) {
       case 'm_lam': case 'm_tay_lam': { const [act, v, canh] = this.lam(a, P); const nghe = (a.role === 1 || a.role === 3 || a.vendor || a.act === 'quet') && this.r() < 0.4 && S('viec', {}, ['nghe', P.job]); if (!nghe && !S(act, { v, canh }, ['trip', a.act || 'seat', act])) S('dung', {}, ['trip']); const T = a.trip; if (T && ['cho', 'an', 'tra'].includes(T.act)) E.noi = [T.act, C.day]; break; }
-      case 'm_duong': { const g = c.g; c.hoiduong = true; if (g && !this.biet(P, g)) { S('duong_khong', {}, ['khong']); break; } const w = this.loi(this.env.me(), this.env.face(), g); c.chi = { g, ...w }; if (P.trait.includes('noi_nhieu') && this.r() < 0.35 && S('duong', { only: ['duong_24'], v: { place: this.ten(g) } })) c.line = [`${c.line[0]} ${hoa(w.text[0])}.`, `${c.line[1]} ${hoa(w.text[1])}.`]; else S('duong_loi', { v: { place: this.ten(g), duong: w.text }, canh: w.canh }, ['duong', g.id, w.dir]); this.mem.learn(P.id, 'hoi_duong', { w: 0.7, x: g.id }); E.toi = null; if (this.env.onGuide) this.env.onGuide(g, P); break; }
+      case 'm_duong': { const g = c.g; c.hoiduong = true; if (g && !this.biet(P, g)) { S('duong_khong', {}, ['khong']); break; } const w = this.loi(this.env.me(), this.env.face(), g); c.chi = { g, ...w }; if (P.trait.includes('noi_nhieu') && !this.dung.has('duong_24') && this.r() < 0.35 && S('duong', { only: ['duong_24'], v: { place: this.ten(g) } })) c.line = [`${c.line[0]} ${hoa(w.text[0])}.`, `${c.line[1]} ${hoa(w.text[1])}.`]; else S('duong_loi', { v: { place: this.ten(g), duong: w.text }, canh: w.canh }, ['duong', g.id, w.dir]); this.mem.learn(P.id, 'hoi_duong', { w: 0.7, x: g.id }); E.toi = null; if (this.env.onGuide) this.env.onGuide(g, P); break; }
       case 'm_toi': E.toi = c.toi; S('toi_roi', {}, ['fact', 'hoi_duong']); break;
       case 'm_chuatoi': S('chua_toi', {}, ['fact', 'hoi_duong']); { const g = this.env.place(c.toi); if (g && this.env.onGuide) this.env.onGuide(g, P); } break;
       case 'm_xinloi': S('tha'); c.hon = null; this.mem.like(P.id, 0.2); { const r = this.mem.get(P.id); if (r) for (const f of r.facts) if (['coi', 'bat_nuoc', 'suyt', 'va'].includes(f.k)) f.w *= 0.45; } if (this.env.onSorry) this.env.onSorry(a); break;
@@ -220,7 +224,7 @@ export class Chat {
       case 'm_troi': S('troi', {}, ['troi']) || S('nghe'); break;
       case 'm_sao': { const e = (this.env.saw ? this.env.saw(P.id, 240) : []).find((q) => this.L[`buc_${VIEC[q.type]}`]); if (e) { if (e.who === 'minh') c.hon = 'loi'; S(`buc_${VIEC[e.type]}${e.who === 'minh' ? '_minh' : ''}`, {}, ['event', e.type]); } else S('buc_', {}, ['mood']); break; }
       case 'm_con': { const q = this.conCua(c, E.con[0]), d = q && q.b && this.dang(q.b); E.con[1] = C.day; if (d) S('con', { v: { con: q.me, dang: d } }, ['kin', q.b.id]); else S(!q.b && P.has.includes('con_xa') ? 'con_xa' : 'nha', {}, ['kin']); break; }
-      case 'm_chuyen': { const kid = P.con.find((q) => q.b), d = kid && !E.con && this.dang(kid.b); if (d) { const q = this.conCua(c, kid.b.id); if (S('con_ke', { v: { con: q.me, con2: [q.me[0], `${kid.fem ? 'daughter' : 'son'} ${q.me[1]}`], dang: d, tuoi: [soChu(kid.age), `${kid.age}`] } }, ['kin', kid.b.id])) { E.con = [kid.b.id, C.day]; break; } } const o = (P.has.includes('con') && !E.con && this.r() < 0.6 && S('khoe', {}, ['nha'])) || (this.r() < 0.35 && P.org !== 'tay' && S('que', {}, ['que'])) || S('than', {}, ['than']) || S('troi', {}, ['troi']); if (o && KHOE[o.id] && !E.con) E.con = [KHOE[o.id], C.day]; break; }
+      case 'm_chuyen': { const kid = P.con.find((q) => q.b), d = kid && !E.con && this.dang(kid.b); if (d) { const q = this.conCua(c, kid.b.id); if (S('con_ke', { v: { con: q.me, con2: [q.me[0], `${kid.fem ? 'daughter' : 'son'} ${q.me[1]}`], dang: d, tuoi: [soChu(kid.age), `${kid.age}`] } }, ['kin', kid.b.id])) { E.con = [kid.b.id, C.day]; break; } } const o = (P.has.includes('con') && !E.con && this.r() < 0.6 && S('khoe', {}, ['nha'])) || (this.r() < 0.35 && P.org !== 'tay' && S('que', {}, ['que'])) || S('than', {}, ['than']) || S('troi', {}, ['troi']); if (o && o.act === 'que') E.que = 1; if (o && KHOE[o.id] && !E.con) E.con = [KHOE[o.id], C.day]; break; }
       case 'm_noi': { const k = E.noi[0]; E.noi = null; S(this.L[`noi_${k}`] ? `noi_${k}` : 'noi_', {}, ['noi', k]); break; }
       case 'm_mai': { const m = this.mai(a); if (m === 'nghi') S('mai_nghi', {}, ['mai', 'nghi']); else if (m === 'qua') S('mai_qua', {}, ['mai', 'qua']); else if (m.seat) { S('mai_co', { v: { gio: gio(m.h) } }, ['mai', m.h]); E.hen = [C.day + 1, (m.h + m.h1) / 2]; } else { S('mai_di', { v: { gio: gio(m.h), viec: DI[m.act] } }, ['mai', m.h]); E.hen = [C.day + 1, m.h]; } break; }
       case 'm_lat': { const m = this.lat(a); if (m === 'ranh' || !m) S('ranh', {}, ['lat']); else S('chieu', { v: { gio: gio(m.h), viec: DI[m.act] } }, ['lat', m.h]); break; }
@@ -234,29 +238,44 @@ export class Chat {
   biet(P, g) { if (P.who !== 'npc' || P.job === 'khach') return false; if (P.id[0] === 'v') return P.org === 'hn'; return P.org === 'hn' || hash(bio(P.id).s, g.x | 0) < 0.72; }
   bye(c) {
     const { a, P } = c; c.end = true; c.picks = []; if (P.who === 'tay') { this.say(c, 'tay_bye'); return; } if (P.who === 'be') { this.say(c, a.seat || a.mate ? 'bye_dung' : 'bye_di', { v: { viec: this.viec(a) } }, ['trip', a.act]); return; }
-    if (a.seat) { this.say(c, this.r() < 0.45 && this.full ? 'bye' : 'bye_ngoi', { canh: this.dangNgoi(a) ? ['ngoi'] : [] }, ['bye']) || this.say(c, 'bye_dung'); return; } const w = this.viec(a); if (!w || !this.say(c, 'bye_di', { v: { viec: w } }, ['trip', a.act])) this.say(c, 'bye_dung');
+    if (a.seat) { this.say(c, this.full && this.r() < 0.4 && !this.dung.has('bye_02') ? 'bye' : 'bye_ngoi', { canh: this.dangNgoi(a) ? ['ngoi'] : [] }, ['bye']) || this.say(c, 'bye_dung'); return; } const w = this.viec(a); if (!w || !this.say(c, 'bye_di', { v: { viec: w } }, ['trip', a.act])) this.say(c, 'bye_dung');
   }
 
   // ----- buông lời: một câu một người nói bâng quơ, hoặc phản ứng với việc vừa xảy ra -----
   bark(a, act, extra = {}) { if (!a.b) return null; const P = this.person(a), fam = this.fam(a.b.id), E = this.so.get(a.b.id), base = this.base(a, P, fam); if (P.who === 'tay' && !['coi', 'nuoc', 'chup'].includes(extra.ev)) return null; const pair = this.pair(P, fam, E ? { pair: E.pair } : null, base); if (NGHE_Q.has(act) && !(a.role === 1 || a.role === 3 || a.vendor)) return null; const o = chon(this.L, P.who === 'tay' ? 'tay' : act, P, MINH, { ...base, pair, ...extra }, this.r); if (extra.ev && o && P.who === 'tay' && !this.L.tay.find((q) => q.id === o.id).if.ev) return null; return o && o.line; }
   // hai người nói chuyện với nhau: vài câu có thật (trời, điều cùng thấy, tin nghe được). Trả về [[ai, câu]]
   cap(A, B) {
-    const P = this.person(A), Q = this.person(B); if (P.who !== 'npc' || Q.who !== 'npc') return null; const vc = A.mate === B || B.mate === A, fam = vc ? 3 : 2, out = [], w = (a, b, body, act, extra) => { const o = chon(this.L, act, a, b, { ...this.base(body, a, fam), role: undefined, ...extra }, this.r); if (o) out.push([body, o.line, o.id]); return o; };
+    const P = this.person(A), Q = this.person(B); if (P.who !== 'npc' || Q.who !== 'npc') return null; const vc = A.mate === B || B.mate === A, fam = vc ? 3 : 2, out = [], w = (a, b, body, act, extra) => { const o = chon(this.L, act, a, b, { ...this.base(body, a, fam), role: undefined, canh: [this.dangNgoi(body) ? 'uong' : ''], ...extra }, this.r); if (o) out.push([body, o.line, o.id]); return o; };
     const t = this.thay(P.id); if (t && this.r() < 0.7) { w(P, Q, A, t[0], {}); const cung = (this.env.saw ? this.env.saw(Q.id, 200) : []).some((e) => e.type === t[1]); w(Q, P, B, cung ? 'phu_thay' : 'phu_khong', {}); return out; }
     const H = this.env.heard ? this.env.heard(P.id) : null, tin = H && H.find((q) => (q.src || q.tu) && q.to && q.to !== Q.id && q.to !== P.id && /^[dqvs]:/.test(q.src || q.tu) && /^[dqvs]:/.test(q.to) && ['giup', 'nuoc', 'tra'].includes(VIEC[q.k || q.type])); if (tin) { const nm = (id) => { const x = bio(id); return nhac(P, Q, { age: x.age, sex: x.fem ? 'nu' : 'nam', org: x.que, name: x.name }); }; if (w(P, Q, A, 'ke_nguoi', { canh: [VIEC[tin.k || tin.type]], v: { ai: nm(tin.src || tin.tu), ai2: nm(tin.to) } })) { w(Q, P, B, 'phu', {}); return out; } }
     if (this.r() < 0.6 || !w(P, Q, A, 'than', {})) w(P, Q, A, 'troi', {}); if (!out.length) return null; w(Q, P, B, 'phu', {}); if (this.r() < 0.55) { const n = out.length; w(Q, P, B, this.r() < 0.5 ? 'than' : 'troi', {}); if (out.length > n) w(P, Q, A, 'phu', {}); } return out;
   }
 
+  // ----- cho sổ người quen: hay gặp lúc nào, mai có ra không, nhớ gì về nhau -----
+  hay(E) {
+    const b = bio(E.id), { h, day, dow } = this.clock, k = E.id[0], out = { luc: null, mai: null, gio: E.h };
+    if (E.s) { const [role, h0, h1] = E.s, S = [0, 1, 2, 3, 4, 5, 6].map((i) => shift(b, day + i, role, h0, h1)).filter(Boolean), m = shift(b, day + 1, role, h0, h1), n = shift(b, day, role, h0, h1); if (S.length) { const a = S.reduce((t, q) => t + q[0], 0) / S.length, c = S.reduce((t, q) => t + q[1], 0) / S.length; out.luc = [`thường ngồi đấy từ ${gio(a)[0]} đến ${gio(c)[0]}`, `usually there from ${gio(a)[1]} to ${gio(c)[1]}`]; out.gio = (a + c) / 2; } out.mai = n && h < n[1] - 0.5 ? (h > n[0] ? ['đang ở đấy', 'there right now'] : [`hôm nay ra lúc ${gio(n[0])[0]}`, `in today from ${gio(n[0])[1]}`]) : m ? [`mai ra lúc ${gio(m[0])[0]}`, `in tomorrow from ${gio(m[0])[1]}`] : ['mai nghỉ', 'off tomorrow']; return out; }
+    if (k === 'q') { out.luc = [`ngày nào tầm ${gio(E.h)[0]} cũng qua đấy`, `passes by every day around ${gio(E.h)[1]}`]; return out; }
+    if (k !== 'd' || E.id.endsWith(':m') || !E.act || !DI[E.act]) return out; let n = 0, s = 0, mai = null, nay = null; for (let i = 0; i < 7; i++) { const t = plan(b, day + i, (dow + i) % 7).filter((q) => q.act === E.act).sort((p, q) => Math.abs(p.h0 - E.h) - Math.abs(q.h0 - E.h))[0]; if (!t) continue; n++; s += t.h0; if (i === 0) nay = t; if (i === 1) mai = t; }
+    if (n) { const a = gio(s / n); out.gio = s / n; out.luc = n >= 6 ? [`ngày nào tầm ${a[0]} cũng ${DI[E.act][0]}`, `${DI[E.act][1]} around ${a[1]}, every day`] : [`hay ${DI[E.act][0]} tầm ${a[0]}, tuần độ ${soChu(n)} hôm`, `${DI[E.act][1]} around ${a[1]}, ${n} ${n > 1 ? 'days' : 'day'} a week or so`]; } out.mai = nay && nay.h0 > h + 0.2 ? [`hôm nay lúc ${gio(nay.h0)[0]}`, `today at ${gio(nay.h0)[1]}`] : mai ? [`mai lúc ${gio(mai.h0)[0]}`, `tomorrow at ${gio(mai.h0)[1]}`] : null; return out;
+  }
+  nhoGi(E) {
+    const out = [], b = bio(E.id), T = { giup: { ro: ['Nhớ lần Minh đỡ một tay.', 'Remembers Minh lending a hand.'], mang: ['Nhớ mang máng là Minh có giúp.', 'Half remembers some help from Minh.'], ke: ['Nghe người ta kể Minh hay giúp.', 'Has heard that Minh helps people.'] }, tra: { ro: ['Nhớ Minh đã trả lại đồ.', 'Remembers Minh bringing back what was lost.'], ke: ['Nghe kể chuyện Minh trả đồ.', 'Heard about Minh returning something.'] }, nuoc: { ro: ['Chưa quên lần bị Minh té nước.', 'Hasn’t forgotten being splashed by Minh.'], mang: ['Hình như có lần bị té nước.', 'Thinks Minh may have splashed them once.'] }, coi: { ro: ['Nhớ cái còi xe của Minh.', 'Remembers Minh’s horn.'] }, suyt: { ro: ['Nhớ lần Minh lướt sát quá.', 'Remembers Minh riding too close.'] }, chup: { ro: ['Biết Minh có chụp ảnh mình.', 'Knows Minh took their picture.'] } };
+    for (const q of this.nhoVe(E.id)) { if (q.tag === 'hoi_duong') { const g = this.env.place(q.f.x); if (g) { const n = this.ten(g); out.push([`Đã chỉ đường ra ${n[0]}.`, `Gave directions to ${n[1]}.`]); } continue; } const t = T[q.tag] && T[q.tag][q.tone]; if (t) out.push(t); }
+    if (E.con) { const k = E.con[0]; if (CON[k]) out.push(k === 'con' ? ['Có kể chuyện con cái.', 'Talks about the kids.'] : [`Có ${CON[k][0]}.`, `Has a ${CON[k][1].replace('your ', '')}.`]); else { const q = bio(k), n = q.age < 13 && q.goi ? q.goi : q.name; out.push([`Có ${q.fem ? 'con gái' : 'con trai'} tên ${n}, ${soChu(q.age)} tuổi.`, `Has a ${q.fem ? 'daughter' : 'son'} called ${n}, ${q.age}.`]); } }
+    if (E.que && QUE[b.que]) out.push(QUE[b.que]); if (E.biet) out.push(['Biết tên Minh.', 'Knows Minh by name.']); return out;
+  }
+
   // ----- gọi người ấy là gì -----
   // chưa biết tên: gọi theo cái nhìn thấy được (tuổi, việc đang làm, phố). Biết rồi: vai kèm tên. Trả về [vi, en]
   label(a, P = this.person(a), pho = false) {
-    const E = this.so.get(P.id), p = pho ? tenPho(this.street(a.x, a.z)) : null, tail = p ? [` ${p[0]}`, ` on ${p[1]}`] : ['', '']; if (E && E.ten) { const n = P.who === 'tay' ? P.name : nhac(MINH, MINH, P); return [hoa(n), hoa(n)]; }
+    const E = this.so.get(P.id), p = pho ? tenPho(this.street(a.x, a.z)) : null, tail = p ? [` ${p[0]}`, ` on ${p[1]}`] : ['', '']; if (E && E.ten) { const n = P.who === 'tay' || Math.abs(P.age - MINH.age) < 3 ? P.name : nhac(MINH, MINH, P); return [hoa(n), hoa(n)]; }
     return nhin(P, a, a.seat ? this.env.venue(a) : null).map((s, i) => s + tail[i]);
   }
 }
 // tả một người lạ bằng cái nhìn thấy: "bà hàng nước", "chú sửa xe", "cô gái đang đi bộ", "ông khách Tây"
 export function nhin(P, a, v) {
-  const nu = P.sex === 'nu', A = P.age, vai = A < 13 ? (nu ? 'cô bé' : 'cậu bé') : A < 18 ? (nu ? 'cô học trò' : 'cậu học trò') : A < 30 ? (nu ? 'cô gái' : 'cậu thanh niên') : A < 42 ? (nu ? 'chị' : 'anh') : A < 50 ? (nu ? 'cô' : 'chú') : A < 60 ? (nu ? 'cô' : 'bác') : A < 80 ? (nu ? 'bà' : 'ông') : 'cụ', eng = A < 13 ? (nu ? 'little girl' : 'little boy') : A < 18 ? (nu ? 'schoolgirl' : 'schoolboy') : A < 30 ? (nu ? 'young woman' : 'young man') : A < 60 ? (nu ? 'woman' : 'man') : nu ? 'old lady' : 'old man', nghe = A < 30 ? (nu ? 'cô' : 'anh') : vai;
+  const nu = P.sex === 'nu', A = P.age, vai = A < 13 ? (nu ? 'cô bé' : 'cậu bé') : A < 18 ? (nu ? 'cô học trò' : 'cậu học trò') : A < 30 ? (nu ? 'cô gái' : 'cậu thanh niên') : xung(MINH, P, { fam: 1 }).you, eng = A < 13 ? (nu ? 'little girl' : 'little boy') : A < 18 ? (nu ? 'schoolgirl' : 'schoolboy') : A < 30 ? (nu ? 'young woman' : 'young man') : A < 60 ? (nu ? 'woman' : 'man') : nu ? 'old lady' : 'old man', nghe = A < 30 ? (nu ? 'cô' : 'anh') : vai;
   if (P.who === 'tay') return [`${nu ? 'chị' : 'anh'} khách Tây`, `${nu ? 'woman' : 'man'} from abroad`]; const k = v && v.kind;
   if (a.role === 1) return [`${nghe} hàng nước`, 'tea seller']; if (a.role === 3) { const T = { an: ['bán hàng ăn', 'food stall keeper'], caphe: ['hàng cà phê', 'café keeper'], bia: ['quán bia', 'bia hơi keeper'], suaxe: ['sửa xe', 'bike mender'], cattoc: ['cắt tóc', 'pavement barber'], vai: ['hàng vải', 'fabric seller'], taphoa: ['tạp hoá', 'corner shopkeeper'], long: ['hàng đèn lồng', 'lantern seller'], trada: ['hàng nước', 'tea seller'] }[k] || ['trông cửa hàng', 'shopkeeper']; return [`${nghe} ${T[0]}`, T[1]]; }
   if (a.vendor) return [`${nghe} hàng rong`, 'street vendor']; if (a.act === 'quet') return [`${nghe} quét phố`, 'street sweeper'];
