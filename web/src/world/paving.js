@@ -38,12 +38,12 @@ vec3 pavement(vec3 grain, vec2 p, float kind, float pick, vec4 oc, vec3 n, vec3 
   c = mix(c, c * vec3(0.6, 0.66, 0.45), clamp(oc.b * 1.2 + oc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, n2.r) * 0.6); // rêu, nước ố chân tường
   return c; }
 vec3 roadway(vec3 c, vec2 p, float edge, vec3 n, vec3 n2, vec3 n3) {
-  c *= mix(vec3(1.02, 1.0, 0.98), vec3(1.42, 1.35, 1.22), n3.r) * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5));
+  c *= mix(vec3(1.16, 1.12, 1.07), vec3(1.72, 1.62, 1.46), n3.r) * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5));
   if (edge < 0.02) return c;
   float d = (1.0 - edge) * ${EDGE.toFixed(1)};
   c = mix(c, c * vec3(1.16, 1.06, 0.88), smoothstep(1.4, 0.3, d) * (0.35 + 0.65 * n2.r)); // bụi đất dồn vào mép
-  ${rich ? `if (d > 0.28 && d < 1.5) { vec2 o = p * 1.15, oi = floor(o); float oh = hash12(oi + 3.0); if (oh > 0.62) { float r = 0.07 + 0.26 * fract(oh * 37.0), od = length(fract(o) - 0.5 - (vec2(fract(oh * 91.0), fract(oh * 53.0)) - 0.5) * 0.45) + (n2.g - 0.5) * 0.16; c *= 1.0 - 0.55 * smoothstep(r, r * 0.35, od) * smoothstep(1.5, 1.2, d); } }` : ''}
-  float gut = smoothstep(0.34, 0.3, d); c = mix(c, vec3(0.27, 0.262, 0.24) * (0.7 + 0.6 * n2.r) * (c.g / max(c.g * 0.4 + 0.08, 0.02)) * 0.62, gut * 0.8);
+  ${rich ? `if (d > 0.28 && d < 1.5) { vec2 o = p * 1.15, oi = floor(o); float oh = hash12(oi + 3.0); if (oh > 0.62) { float r = 0.07 + 0.26 * fract(oh * 37.0), od = length(fract(o) - 0.5 - (vec2(fract(oh * 91.0), fract(oh * 53.0)) - 0.5) * 0.45) + (n2.g - 0.5) * 0.16; c *= 1.0 - 0.42 * fract(oh * 17.0) * smoothstep(r, r * 0.35, od) * smoothstep(1.5, 1.2, d); } }` : ''}
+  float gut = smoothstep(0.34, 0.3, d); c = mix(c, vec3(0.185, 0.178, 0.16) * (0.65 + 0.7 * n2.r) * (0.75 + c.g * 2.5), gut * 0.85); // rãnh bê tông bẩn
   c *= 1.0 - 0.62 * smoothstep(0.13, 0.0, d); // đường nước đen sát chân bó vỉa
   return c; }
 vec3 roadDecal(float gl, vec3 road, vec2 uv, float age, vec3 n2) {
@@ -51,5 +51,5 @@ vec3 roadDecal(float gl, vec3 road, vec2 uv, float age, vec3 n2) {
   if (gl < 12.5) { vec2 q = uv - 0.5; float r = length(q) * 2.0; vec2 b = fract(uv * 9.0) - 0.5; float bump = smoothstep(0.32, 0.2, max(abs(b.x), abs(b.y))) * clamp(1.6 - px * 30.0, 0.0, 1.0);
     vec3 iron = vec3(0.105, 0.09, 0.078) * (0.75 + 0.8 * bump + 0.5 * n2.r); vec3 c = mix(iron, vec3(0.02), smoothstep(0.78, 0.8, r) * smoothstep(0.87, 0.85, r)); c = mix(c, vec3(0.27, 0.262, 0.245) * (0.75 + 0.5 * n2.g), smoothstep(0.85, 0.87, r)); return mix(c, road, smoothstep(0.98 - px, 1.0 + px, r)); }
   if (gl < 13.5) { vec2 m = abs(uv - 0.5) * 2.0; float fr = max(m.x, m.y), bar = smoothstep(0.25, 0.33, abs(fract(uv.x * 11.0) - 0.5)); vec3 c = mix(vec3(0.012), vec3(0.13, 0.11, 0.095), mix(bar, 0.5, clamp(px * 14.0, 0.0, 1.0))); return mix(c, vec3(0.3, 0.29, 0.27) * (0.8 + 0.4 * n2.r), step(0.84, fr)); }
-  vec2 m = abs(uv - 0.5) * 2.0; float ed = max(m.x, m.y) + (n2.g - 0.5) * 0.05, in_ = smoothstep(1.0, 0.965, ed); vec3 c = road * mix(vec3(0.62, 0.62, 0.64), vec3(1.12, 1.1, 1.06), age);
+  vec2 m = abs(uv - 0.5) * 2.0; float ed = max(m.x, m.y) + (n2.g - 0.5) * 0.05, in_ = smoothstep(1.0, 0.965, ed); vec3 c = road * mix(vec3(0.5, 0.5, 0.52), vec3(1.38, 1.35, 1.28), age);
   return mix(road, c * (1.0 - 0.45 * smoothstep(0.9, 0.96, ed) * step(age, 0.7)), in_); }`;

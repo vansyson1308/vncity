@@ -28,7 +28,7 @@ const FULL_VS = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; g
 
 export class Fields {
   constructor(renderer, scene, quality) {
-    this.r = renderer; this.scene = scene; this.q = quality; const hi = quality.name !== 'low';
+    this.r = renderer; this.scene = scene; this.q = quality; const hi = quality.name !== 'low'; BOUNCE = hi;
     const N = quality.name === 'high' ? 512 : 256, L = quality.name === 'high' ? 640 : hi ? 448 : 320;
     const rt = (n, type, filter = THREE.LinearFilter, depth = false) => { const t = new THREE.WebGLRenderTarget(n, n, { type, minFilter: filter, magFilter: filter, depthBuffer: depth, generateMipmaps: false }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
     this.light = rt(L, hi ? THREE.HalfFloatType : THREE.UnsignedByteType); this.hgt = rt(N, THREE.UnsignedByteType, THREE.LinearFilter, true);
@@ -125,9 +125,22 @@ float fieldAO(vec3 p, vec3 n) {
 }`;
 
 // Gắn hai trường và sương vào một shader Lambert đã có varying vWPos, vWN và đã chèn SKY_GLSL + FIELD_GLSL.
+// Nắng rọi mặt phố rồi hắt ngược lên bức tường râm đối diện: đọc trường độ cao về phía mặt trời để biết khoảng đất trước tường có nắng không. Mức Nhẹ bỏ hẳn.
+let BOUNCE = true;
+const BOUNCE_GLSL = `
+uniform sampler2D uHgt;
+vec3 groundBounce(vec3 p, vec3 n) {
+  if (uSunDir.y < 0.05 || n.y > 0.7) return vec3(0.0);
+  float h = max(p.y, 0.0); vec2 q = p.xz + n.xz * (2.0 + 0.3 * min(h, 10.0)), s = uSunDir.xz / max(uSunDir.y, 0.14);
+  vec2 a = occUV(q + s * 3.5), b = occUV(q + s * 8.5), e = abs(b - 0.5); if (max(e.x, e.y) > 0.48) return vec3(0.0);
+  float lit = smoothstep(5.0, 2.2, texture2D(uHgt, a).r * ${HMAX}.0) * smoothstep(11.0, 7.0, texture2D(uHgt, b).r * ${HMAX}.0);
+  return uSunCol * vec3(0.66, 0.56, 0.42) * (uSunDir.y * lit * exp(-h * 0.17) * (0.75 - 0.25 * n.y));
+}
+`;
 export function litFragment(fs) {
+  if (BOUNCE) fs = fs.replace('void main() {', `${BOUNCE_GLSL}void main() {`);
   return fs
-    .replace('#include <aomap_fragment>', `{ vec3 fN = normalize(vWN); float fao = fieldAO(vWPos, fN); reflectedLight.indirectDiffuse *= fao; reflectedLight.indirectDiffuse += fieldLight(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb) * 3.0 * mix(1.0, fao, 0.35);
+    .replace('#include <aomap_fragment>', `{ vec3 fN = normalize(vWN); float fao = fieldAO(vWPos, fN); reflectedLight.indirectDiffuse *= fao; reflectedLight.indirectDiffuse += fieldLight(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb) * 3.0 * mix(1.0, fao, 0.35);${BOUNCE ? ' reflectedLight.indirectDiffuse += groundBounce(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb);' : ''}
       reflectedLight.indirectDiffuse += uFlash * vec3(0.7, 0.8, 1.0) * diffuseColor.rgb * (0.4 + 0.6 * max(fN.y, 0.0)); }`)
     .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = applyHaze(gl_FragColor.rgb, vWPos);\n#include <tonemapping_fragment>')
     .replace('#include <fog_fragment>', '');

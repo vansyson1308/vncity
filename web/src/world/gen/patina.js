@@ -41,7 +41,7 @@ export function frontHistory(ctx, env) {
       if (isTrade(f.sign)) shade.push(mx + f.nx * out * 0.5, CURB, mz + f.nz * out * 0.5, Math.atan2(f.nx, f.nz), e * 0.95, out * 0.75);
     }
     // ----- biển số nhà, công tơ, rao vặt -----
-    if (rd && rd.r.name >= 0 && bw > 1.6) { const n = String(houseNumber(rd, f)), w = 0.13, x = (hash(s, 203) < 0.5 ? -1 : 1) * (e - 0.1) - (n.length * w) / 2, y = Math.min(2.35, fh * 0.68); g.rgb(1, 1, 1); for (let i = 0; i < n.length; i++) { const d = +n[i]; face(g, partUV(CELL.num, d / 10 + 0.002, d / 10 + 0.098), x + i * w, y, x + (i + 1) * w, y + 0.2, f.shop ? 0.03 : 0.02); } }
+    if (rd && rd.r.name >= 0 && bw > 1.6) { const n = String(houseNumber(rd, f)), w = 0.1, x = -e + 0.05, y = Math.min(2.35, fh * 0.68); g.rgb(1, 1, 1); for (let i = 0; i < n.length; i++) { const d = +n[i]; face(g, partUV(CELL.num, d / 10 + 0.002, d / 10 + 0.098), x + i * w, y, x + (i + 1) * w, y + 0.165, f.shop ? 0.03 : 0.02); } }
     if (old && hash(s, 204) < 0.16) { const x = (hash(s, 205) < 0.5 ? -1 : 1) * (e - 0.42); g.rgb(0.4, 0.41, 0.4).box(x - 0.27, 2.55, 0, x + 0.27, 3.05, 0.17, 'xXyY').rgb(0.95, 0.95, 0.95); face(g, partUV(CELL.bits, 0.254, 0.496), x - 0.27, 2.55, x + 0.27, 3.05, 0.17); }
     if ((f.gnd === L.SHOP + 1 || f.gnd === L.SHOP + 4 || f.gnd === L.DOOR) && hash(s, 206) < 0.5) { const a = Math.floor(hash(s, 207) * 3) / 3, x = (hash(s, 208) - 0.5) * (bw - 1.2); g.rgb(0.85, 0.85, 0.82); face(g, partUV(CELL.ads, a + 0.01, a + 0.32), x - 0.3, 1.25, x + 0.3, 1.7, 0.03); }
     // ----- cầu dắt xe trước cửa -----
