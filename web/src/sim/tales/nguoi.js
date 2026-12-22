@@ -34,7 +34,7 @@ export class Nguoi {
   update(dt, px, pz) {
     for (const [vai, a] of this.o) {
       if (a.bong) { const D = a.di, dx = D.x - a.x, dz = D.z - a.z, d = Math.hypot(dx, dz), y = d > 0.02 ? Math.atan2(dx, dz) : a.yaw, k = Math.min(d, 1.3) / (d || 1), s = Math.sin(y), c = Math.cos(y); a.bong.x = a.x + dx * k - c * 0.58 + s * 0.1; a.bong.z = a.z + dz * k + s * 0.58 + c * 0.1; a.bong.yaw = y; a.ket = (a.sp || 0) < 0.12 ? a.ket + dt : 0; if (d < 0.22) this.dung(a); else if (a.ket > 2.5) this.dung(a, true); }
-      else if (a.trip && a.gone) { a.gone = false; if (a.ve) { this.bo(vai); continue; } a.toi = true; this.dung(Object.assign(a, { di: { ...a.di, x: a.x, z: a.z, yaw: a.yaw } })); }
+      else if (a.trip && a.gone) { a.gone = false; if (a.ve) { this.bo(vai); continue; } a.toi = true; a.tc = null; this.dung(Object.assign(a, { di: { ...a.di, x: a.x, z: a.z, yaw: a.yaw } })); }
       if (a.ve) { const d = Math.hypot(a.x - px, a.z - pz); a.veT = (a.veT || 0) + dt; if (d > 70 || (a.veT > 4 && !this.sim.by.tales.thay(a.x, a.z, 60)) || a.veT > 90) this.bo(vai); }
     }
   }
