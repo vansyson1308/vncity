@@ -13,10 +13,15 @@ export const CAR_W = 5.5;                    // đường hẹp hơn thế này 
 // chỗ mà cấp đường gợi ý có đèn nhưng nhiều khả năng ngoài đời không có, hoặc có mà không như thế: [x, z, bán kính, vì sao]
 export const NO_LIGHT = [
   [-1700, -930, 520, 'quanh Quảng trường Ba Đình'], [-900, -1990, 90, 'Yên Phụ, Cửa Bắc: đường đê, nút khác mức'], [888, 511, 70, 'cửa khẩu Vạn Kiếp'], [594, -45, 45, 'nhánh lên cầu Chương Dương'], [473, -228, 60, 'gầm dốc Hàm Tử Quan'],
-  [-1564, 1074, 40, 'cắt ngang chỉ là ngõ và phố nhỏ'], [140, 177, 40, 'phố nhỏ ra hồ'], [617, 95, 40, 'phố nhỏ ra đê'], [732, 427, 40, 'đường không tên sát quảng trường Nhà hát'], [-103, -1226, 40, 'gầm cầu'], [-460, -1245, 40, 'chỉ có phố nhỏ cắt vào'],
-  [-123, -288, 40, 'quảng trường Đông Kinh Nghĩa Thục, xe tự đan'], [119, -277, 40, 'phố nhỏ ra hồ'], [-1650, -1539, 25, 'trùng nút Thanh Niên bên cạnh'], [546, -57, 30, 'nhánh lên cầu Chương Dương'], [582, 15, 30, 'lối phụ Trần Quang Khải'], [953, 814, 40, 'lối phụ Trần Khánh Dư'], [-1669, -225, 40, 'cổng khu Chu Văn An'], [-1354, -427, 40, 'vườn hoa, không cắt trục lớn'], [-359, -1434, 60, 'dốc lên cầu Long Biên'], [517, 478, 50, 'vòng quanh quảng trường Nhà hát'],
+  [546, -57, 30, 'nhánh lên cầu Chương Dương'], [582, 15, 30, 'lối phụ Trần Quang Khải'], [953, 814, 40, 'lối phụ Trần Khánh Dư'], [-1669, -225, 40, 'cổng khu Chu Văn An'], [-1354, -427, 40, 'vườn hoa, không cắt trục lớn'], [-359, -1434, 60, 'dốc lên cầu Long Biên'], [517, 478, 50, 'vòng quanh quảng trường Nhà hát'],
+  [-1123, -203, 12, 'sát nút Trần Phú bên cạnh, hai đèn cách nhau 30 m là vô lý'], [-1228, -226, 30, 'sát nút Hoàng Diệu bên cạnh'], [650, 1070, 12, 'sát nút Trần Thánh Tông bên cạnh'], [-1650, -1539, 25, 'trùng nút Thanh Niên bên cạnh'], [-1106, 129, 25, 'sát nút Cửa Nam'],
+  [-123, -288, 40, 'quảng trường Đông Kinh Nghĩa Thục, xe tự đan'], [119, -277, 40, 'phố nhỏ ra hồ'], [140, 177, 40, 'phố nhỏ ra hồ'], [123, 302, 25, 'phố nhỏ ra hồ'], [-116, -185, 25, 'phố nhỏ ra hồ'], [89, -318, 25, 'phố nhỏ ra hồ'], [168, -1, 25, 'phố nhỏ ra hồ'], [336, -17, 25, 'phố nhỏ'],
+  [-1564, 1074, 40, 'cắt ngang chỉ là ngõ và phố nhỏ'], [617, 95, 40, 'phố nhỏ ra đê'], [386, -427, 25, 'phố nhỏ ra đê'], [445, -290, 25, 'phố nhỏ ra đê'], [732, 427, 40, 'đường không tên sát quảng trường Nhà hát'], [-103, -1226, 40, 'gầm cầu'], [-460, -1245, 40, 'chỉ có phố nhỏ cắt vào'], [-522, -1227, 25, 'không chắc'],
+  [-705, 644, 25, 'phố nhỏ cắt vào'], [-1975, -377, 25, 'phố nhỏ cắt vào'], [-1581, -150, 25, 'phố nhỏ cắt vào'], [-1655, -312, 25, 'phố nhỏ cắt vào'], [-2020, -286, 25, 'phố nhỏ cắt vào'], [-1886, -243, 25, 'ngõ và phố nhỏ cắt vào'], [-1263, -1348, 25, 'phố nhỏ cắt vào'], [-1252, -1550, 25, 'phố nhỏ cắt vào'], [-1001, -1499, 25, 'không chắc'],
 ];
-export const CYCLE = 64, YEL = 3, ALLRED = 2; // chu kỳ đèn, vàng, đỏ cả hai phía (giây)
+// nút giao lớn mà bản đồ vẽ thành nhiều nút con cách nhau vài chục mét: gộp tay thành một để ai đã vào thì được đi cho hết, người mới tới đợi ngoài. [x, z, bán kính, pha nào phải tách đôi vì rẽ trái đâm đầu nhau]
+const BIG = [[-1220, -277, 26, 1], [-1156, -210, 19, 0]]; // Điện Biên Phủ cắt Hoàng Diệu và Nguyễn Tri Phương; Điện Biên Phủ cắt Trần Phú
+export const CYCLE = 64, YEL = 3, ALLRED = 2; // chu kỳ đèn, vàng, đỏ cả hai phía (giây; nút càng rộng thì càng lâu, cho xe trong nút ra hết)
 
 class Heap { // đống nhị phân trên mảng kiểu số
   constructor(n) { this.k = new Float32Array(n); this.v = new Uint16Array(n); this.n = 0; }
@@ -39,7 +44,7 @@ export class Mang {
     for (let e = 0; e < ne; e++) for (const s of [0, 1]) { const v = this.ends[e * 2 + s]; deg[v]++; hw[v] = Math.max(hw[v], R[e].w / 2); }
     // góc cua bắt đầu cách nút bao xa (m), theo đầu 0, đầu 1 của từng đường
     this.trim = new Float32Array(ne * 2); for (let e = 0; e < ne; e++) for (const s of [0, 1]) { const v = this.ends[e * 2 + s]; this.trim[e * 2 + s] = Math.min(deg[v] >= 3 ? Math.min(9, hw[v] + 1.6) : 2.5, this.len[e] * 0.45); }
-    this.join(hw); this.main = this.core(); this.lights();
+    this.line = this.trim.map((t) => t + 0.4); this.join(hw); this.main = this.core(); this.lights();
     this.d = new Float32Array(n); this.seen = new Uint32Array(n); this.done = new Uint32Array(n); this.via = new Uint16Array(n); this.stamp = 0; this.heap = new Heap(9000);
   }
   ok(k) { const o = this.one[k >> 1]; return !o || (o > 0) === !(k & 1); }
@@ -54,8 +59,9 @@ export class Mang {
   join(hw) {
     const { n, ne, deg, X, Z } = this, f = Uint16Array.from({ length: n }, (_, i) => i), find = (x) => { while (f[x] !== x) x = f[x] = f[f[x]]; return x; };
     for (let e = 0; e < ne; e++) { const a = this.ends[e * 2], b = this.ends[e * 2 + 1]; if (this.kind[e] <= K.residential && deg[a] >= 3 && deg[b] >= 3 && this.len[e] < Math.max(20, this.w[e] * 2.4)) f[find(a)] = find(b); }
-    const C = new Map(); for (let i = 0; i < n; i++) if (deg[i] >= 3) { const k = find(i); let c = C.get(k); if (!c) C.set(k, (c = { i: 0, nodes: [], inn: [], x: 0, z: 0, hw: 0, sig: null })); c.nodes.push(i); c.hw = Math.max(c.hw, hw[i]); }
-    this.C = [...C.values()]; const cl = this.cl = new Int16Array(n).fill(-1); this.C.forEach((c, i) => { c.i = i; for (const k of c.nodes) { cl[k] = i; c.x += X[k] / c.nodes.length; c.z += Z[k] / c.nodes.length; } });
+    const big = []; for (const [x, z, r, sp] of BIG) { let h = -1; for (let i = 0; i < n; i++) if (deg[i] >= 3 && (X[i] - x) ** 2 + (Z[i] - z) ** 2 < r * r) { if (h < 0) h = i; else f[find(i)] = find(h); } if (h >= 0) big.push([h, sp]); }
+    const C = new Map(); for (let i = 0; i < n; i++) if (deg[i] >= 3) { const k = find(i); let c = C.get(k); if (!c) C.set(k, (c = { i: 0, nodes: [], inn: [], x: 0, z: 0, hw: 0, sig: null, split: -1 })); c.nodes.push(i); c.hw = Math.max(c.hw, hw[i]); }
+    for (const [h, sp] of big) C.get(find(h)).split = sp; this.C = [...C.values()]; const cl = this.cl = new Int16Array(n).fill(-1); this.C.forEach((c, i) => { c.i = i; for (const k of c.nodes) { cl[k] = i; c.x += X[k] / c.nodes.length; c.z += Z[k] / c.nodes.length; } });
     for (let k = 0; k < ne * 2; k++) if (this.ok(k)) { const b = cl[this.to(k)]; if (b >= 0 && b !== cl[this.from(k)]) this.C[b].inn.push(k); }
   }
   // vùng đi lại được lẫn nhau (chứa phố quanh Hồ Gươm): chỉ chọn nơi đi, nơi đến trong vùng này
@@ -107,23 +113,29 @@ export class Mang {
   lights() {
     this.sig = []; this.ph = new Int8Array(this.ne * 2).fill(-1); const o = [0, 0, 0, 0], dir = (k) => { this.along(k, Math.max(0, this.len[k >> 1] - 6), o); return Math.atan2(o[3], o[2]); };
     for (const c of this.C) {
-      const big = c.inn.filter((k) => this.kind[k >> 1] <= K.tertiary && this.len[k >> 1] > 15); if (big.length < 2 || isSolemn(c.x, c.z) || NO_LIGHT.some((q) => Math.hypot(c.x - q[0], c.z - q[1]) < q[2])) continue;
-      const m = big.reduce((p, q) => { const a = this.kind[p >> 1], b = this.kind[q >> 1]; return b < a || (a === b && this.w[q >> 1] > this.w[p >> 1]) ? q : p; }), h0 = dir(m), off = (k) => Math.abs(Math.sin(dir(k) - h0)), B = big.filter((k) => off(k) > 0.55);
+      const big = c.inn.filter((k) => this.kind[k >> 1] <= K.tertiary && (this.len[k >> 1] > 15 || this.deg[this.from(k)] === 2)); if (big.length < 2 || isSolemn(c.x, c.z) || NO_LIGHT.some((q) => Math.hypot(c.x - q[0], c.z - q[1]) < q[2])) continue;
+      const m = big.reduce((p, q) => { const a = this.kind[p >> 1], b = this.kind[q >> 1]; return b < a || (a === b && this.w[q >> 1] > this.w[p >> 1]) ? q : p; }), h0 = dir(m), off = (k) => Math.abs(Math.sin(dir(k) - h0)), B = big.filter((k) => off(k) > 0.5);
       if (!B.length || this.kind[m >> 1] > K.secondary || B.every((k) => this.w[k >> 1] < 6)) continue;
-      c.sig = { gA: this.kind[m >> 1] === K.primary ? 34 : 29, off: Math.abs(c.x * 7 + c.z * 13) % CYCLE }; for (const k of c.inn) if (this.kind[k >> 1] <= K.residential) this.ph[k] = off(k) > 0.55 ? 1 : 0; this.sig.push(c);
+const red = Math.min(8, Math.max(ALLRED, Math.max(...c.nodes.map((v) => Math.hypot(this.X[v] - c.x, this.Z[v] - c.z))) / 8)), sp = c.split, n = sp < 0 ? 2 : 3, free = CYCLE - n * (YEL + red), gA = n > 2 ? free * 0.42 : this.kind[m >> 1] === K.primary ? 34 : 29, h1 = sp ? dir(B[0]) : h0;
+      c.sig = { off: Math.abs(c.x * 7 + c.z * 13) % CYCLE, red, g: n > 2 ? [gA, (free - gA) / 2, (free - gA) / 2] : [gA, free - gA] }; // nút lớn: hai chiều của một trục đi lần lượt, khỏi rẽ trái đâm đầu nhau
+      for (const k of c.inn) if (this.kind[k >> 1] <= K.residential) { const p = off(k) <= 0.5 ? 0 : 1; this.ph[k] = p === sp && Math.cos(dir(k) - h1) < 0 ? 2 : p; } this.sig.push(c);
     }
   }
   // Chỗ dựng cột đèn cho từng hướng vào nút: lề phải, ngang vạch dừng, không đứng trên lòng đường nào. Hướng nào không có chỗ dựng cột thì coi như KHÔNG có đèn;
   // nút nào không đủ cột cho cả hai pha thì bỏ hẳn. Xe chỉ nghe đèn ở hướng có cột, nên không bao giờ dừng vì một cái đèn vô hình.
   posts(onRoad) {
     const o = [0, 0, 0, 0], P = []; this.sig = this.sig.filter((c) => {
-      const L = []; for (const k of c.inn) { if (this.ph[k] < 0) continue; const e = k >> 1, hw = this.w[e] / 2; let q = null; for (let b = 0.4; b < 8 && !q; b += 1.5) for (let d = 0.55; d < 2.2 && !q; d += 0.5) { this.along(k, Math.max(0, this.len[e] - this.t1(k) - b), o); const x = o[0] - o[3] * (hw + d), z = o[1] + o[2] * (hw + d); if (!onRoad(x, z) && !P.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 2)) q = { k, x, z, tx: o[2], tz: o[3], reach: hw + d }; } if (q) L.push(q); else this.ph[k] = -1; }
-      const ok = [0, 1].every((p) => L.some((q) => this.ph[q.k] === p)); if (!ok) { for (const k of c.inn) this.ph[k] = -1; c.sig = null; return false; } P.push(...L); return true; }); return P;
+      const L = []; for (const k of c.inn) {
+        if (this.ph[k] < 0) continue; let q = null, m = k, far = 0; // khúc cuối ngắn quá (bản đồ cắt vụn) thì lùi sang khúc trước
+        for (let j = 0; j < 3 && !q; j++) { const e = m >> 1, hw = this.w[e] / 2; for (let b = j ? 0.5 : this.t1(k) + 0.4; b < this.len[e] - 1 && far + b < 26 && !q; b += 1.5) for (let d = 0.55; d < 2.2 && !q; d += 0.5) { this.along(m, this.len[e] - b, o); const x = o[0] - o[3] * (hw + d), z = o[1] + o[2] * (hw + d); if (!onRoad(x, z) && !P.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 2)) q = { k, x, z, tx: o[2], tz: o[3], stop: far + b }; }
+          const v = this.from(m); if (this.deg[v] !== 2) break; far += this.len[e]; let up = -1; for (let i = this.st[v]; i < this.st[v + 1]; i++) if (this.out[i] !== m && this.ok(this.out[i] ^ 1)) up = this.out[i] ^ 1; for (let i = 0; up < 0 && i < this.ne * 2; i++) if (this.ok(i) && this.to(i) === v && i >> 1 !== e) up = i; if (up < 0) break; m = up; }
+        if (q) { L.push(q); this.line[k] = q.stop; } else this.ph[k] = -1; }
+      const ok = c.sig.g.every((_, p) => L.some((q) => this.ph[q.k] === p)); if (!ok) { for (const k of c.inn) this.ph[k] = -1; c.sig = null; return false; } P.push(...L); return true; }); return P;
   }
   // khuya nháy vàng: qua 23 giờ tới 5 giờ, ai nấy tự nhìn nhau mà đi (giờ này là đoán)
   static asleep(h) { return h >= 23 || h < 5; }
   // đèn cho cung k lúc t (giây chơi): 0 xanh, 1 vàng, 2 đỏ. Hàm thuần của thời gian, đi xa quay lại vẫn đúng nhịp. this.togo: bao giây nữa thì xanh
   light(k, t) {
-    const p = this.ph[k]; if (p < 0) return 0; const s = this.C[this.cl[this.ends[k ^ 1]]].sig, u = (t + s.off) % CYCLE, gap = YEL + ALLRED, st = p ? s.gA + gap : 0, g = p ? CYCLE - s.gA - 2 * gap : s.gA, q = (u - st + CYCLE) % CYCLE; this.togo = q < g ? 0 : CYCLE - q; return q < g ? 0 : q < g + YEL ? 1 : 2;
+    const p = this.ph[k]; if (p < 0) return 0; const s = this.C[this.cl[this.ends[k ^ 1]]].sig, u = (t + s.off) % CYCLE, gap = YEL + s.red; let st = 0; for (let i = 0; i < p; i++) st += s.g[i] + gap; const g = s.g[p], q = (u - st + CYCLE) % CYCLE; this.togo = q < g ? 0 : CYCLE - q; return q < g ? 0 : q < g + YEL ? 1 : 2;
   }
 }
