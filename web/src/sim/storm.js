@@ -60,8 +60,8 @@ export class Storm {
     if (B.length < max) { const i = B.length + this.step * 53; this.drop({ i: B.length, k: 0 }, P, i, t, wx, wz, false, sim); }
     for (let i = 0; i < B.length; i++) { const b = B[i], fly = b.y > b.gy + 0.02 || b.s > 0.05;
       if (!fly && (i + this.step) % 6) continue; const g = lv * gust(b.x, b.z, t, wx, wz), lift = soaked ? 0 : g - b.hold, h = fly ? dt : dt * 6;
-      if (fly || lift > 0) { const want = Math.max(0, lift) * (b.k === 2 ? 5.2 : 4.2); b.s += (want - b.s) * (1 - Math.exp(-h * (want > b.s ? 2.5 : 1.1))); b.a += h * b.s * (1.5 + b.r * 2.5); b.vy += (Math.max(0, lift) * (b.k === 2 ? 3.6 : 2.4) * (0.55 + 0.45 * Math.sin(t * 2.3 + b.i * 1.7)) - (b.k === 2 ? 1.1 : 1.7) - b.vy * 0.9) * h; b.y += b.vy * h; const sw = Math.sin(t * 1.3 + b.i) * 0.5; b.x += (wx - wz * sw) * b.s * h; b.z += (wz + wx * sw) * b.s * h;
-        if (((i + this.step) & 3) === 0 && b.y < 3) { b.gy = nav.groundY(b.x, b.z); if (nav.collide(b, 0.16)) { b.s *= 0.3; } } if (b.y <= b.gy + 0.02) { b.y = b.gy + 0.02; b.vy = Math.abs(b.vy) * 0.25; if (b.s < 0.15) { b.s = 0; b.vy = 0; } } if (b.y > 7) b.vy = -0.4; }
+      if (fly || lift > 0) { const want = Math.max(0, lift) * (b.k === 2 ? 5.2 : 4.2); b.s += (want - b.s) * (1 - Math.exp(-h * (want > b.s ? 2.5 : 1.1))); b.a += h * b.s * (1.5 + b.r * 2.5); b.vy += (Math.max(0, lift) * (b.k === 2 ? 11 : 8.5) * (0.55 + 0.45 * Math.sin(t * 1.7 + b.i * 1.7)) - (b.k === 2 ? 1.1 : 1.7) - b.vy * 0.9) * h; b.y += b.vy * h; const sw = Math.sin(t * 1.3 + b.i) * 0.5; b.x += (wx - wz * sw) * b.s * h; b.z += (wz + wx * sw) * b.s * h;
+        if (((i + this.step) & 3) === 0) { b.gy = nav.groundY(b.x, b.z); if (nav.collide(b, 0.16)) { b.s *= 0.3; } } if (b.y <= b.gy + 0.02) { b.y = b.gy + 0.02; b.vy = Math.abs(b.vy) * 0.25; if (b.s < 0.15) { b.s = 0; b.vy = 0; } } if (b.y > 7) b.vy = -0.4; }
       const dx = b.x - P.x, dz = b.z - P.z; if (dx * dx + dz * dz > 34 * 34) this.drop(b, P, this.step + i * 7, t, wx, wz, true, sim); }
   }
   // thả một mẩu mới ở đầu gió, ngoài chỗ mắt đang chăm chú (từ 16 tới 32 m); chọn chỗ không phải mặt nước, không trong nhà
