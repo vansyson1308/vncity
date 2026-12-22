@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle } from '../core/util.js';
 import { K, CURB, ZONE, zoneAt } from '../world/data.js';
 import { bakeAnimation, SKIN_PARS } from './humans.js';
-import { skyU } from '../engine/sky.js';
+import { litMaterial } from '../engine/fields.js';
 
 const SHIRTS = [[0.85, 0.85, 0.82], [0.1, 0.22, 0.5], [0.62, 0.08, 0.08], [0.1, 0.1, 0.12], [0.12, 0.35, 0.18], [0.8, 0.6, 0.08], [0.45, 0.45, 0.47], [0.7, 0.28, 0.42], [0.18, 0.5, 0.55], [0.85, 0.42, 0.1], [0.55, 0.4, 0.7], [0.9, 0.82, 0.6]];
 const WALK_FRAMES = 24, STRIDE = 1.21; // một chu kỳ bước đi được 1,21 m
@@ -27,13 +27,13 @@ export class Crowd {
     for (const g of bake.groups) {
       const body = g.name === 'body';
       const mat = new THREE.MeshLambertMaterial({ map: g.map });
-      mat.onBeforeCompile = (sh) => {
-        patchV(sh); Object.assign(sh.uniforms, { uLit: skyU.uLit });
+      litMaterial(mat, (sh) => {
+        patchV(sh);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vH;')
           .replace('#include <map_fragment>', `#include <map_fragment>\n${body ? `{ float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
             float shirt = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)) * step(0.88, vH);
             diffuseColor.rgb = mix(diffuseColor.rgb, vTint * (0.3 + lum * 9.0), shirt); }` : ''}`);
-      };
+      });
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       depth.onBeforeCompile = (sh) => {
         sh.uniforms.uAnimTex = { value: bake.tex };
@@ -46,7 +46,7 @@ export class Crowd {
     }
     // nón lá
     const hat = new THREE.ConeGeometry(0.26, 0.15, 14, 1, true); hat.translate(0, 0.075, 0);
-    this.hats = new THREE.InstancedMesh(hat, new THREE.MeshLambertMaterial({ color: 0xd8c48c, side: THREE.DoubleSide }), cap); this.hats.count = 0; this.hats.frustumCulled = false; this.hats.castShadow = quality.shadow > 0; scene.add(this.hats);
+    this.hats = new THREE.InstancedMesh(hat, litMaterial(new THREE.MeshLambertMaterial({ color: 0xd8c48c, side: THREE.DoubleSide })), cap); this.hats.count = 0; this.hats.frustumCulled = false; this.hats.castShadow = quality.shadow > 0; scene.add(this.hats);
     this.hats.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
     // các tuyến đi bộ: vỉa hè hai bên phố và lối dạo

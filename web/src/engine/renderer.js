@@ -71,7 +71,7 @@ export class Renderer {
     r.info.reset();
     if (this.composer) {
       this.final.uniforms.uExposure.value = exposure;
-      this.bloom.strength = 0.14 + night * 0.3; this.bloom.threshold = 1.0 - night * 0.25; this.bloom.radius = 0.45 + night * 0.2;
+      this.bloom.strength = 0.12 + night * 0.26; this.bloom.threshold = 1.15 - night * 0.35; this.bloom.radius = 0.45 + night * 0.2;
       this.composer.render();
     } else { r.toneMappingExposure = exposure; r.render(this.scene, this.camera); }
     this.adapt(dtMs);

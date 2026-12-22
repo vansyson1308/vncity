@@ -11,6 +11,11 @@ export const skyU = {
   uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0.45 }, uWet: { value: 0 }, uLit: { value: 0 },
   // lỗ nhìn xuyên vật che: (x, y, z) ngực nhân vật và bán kính; vật nằm chắn giữa camera và nhân vật bị đục lỗ lấm tấm
   uCut: { value: new THREE.Vector4(0, -1000, 0, 0) },
+  uHour: { value: 12 }, // giờ trong ngày (sau nửa đêm thì cộng 24): cửa hàng đóng mở theo giờ này
+  uHaze: { value: new THREE.Vector3(0.002, 0, 0.12) }, // (mật độ sương xa, sương là là mặt đất, độ tắt theo chiều cao)
+  uPuddle: { value: 0 }, uRain: { value: 0 }, uFlash: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0.3, 0.6) }, // gió: hướng x, z và sức gió
+  // hai trường nhìn từ trên xuống (engine/fields.js)
+  uFld: { value: new THREE.Vector4(0, 0, 0.005, 0.003) }, uOcC: { value: new THREE.Vector2(1e6, 0) }, uLight: { value: null }, uOcc: { value: null }, uHgt: { value: null },
 };
 
 // Màu trời theo hướng nhìn, bản rút gọn (không mây, không sao) cho phản chiếu.
@@ -18,6 +23,7 @@ export const SKY_GLSL = /* glsl */`
 uniform vec3 uZenith, uHorizon, uGroundCol, uSunDir, uSunCol, uMoonDir;
 uniform float uNight, uTime, uClouds, uWet, uLit;
 uniform vec4 uCut;
+uniform vec3 uHaze; uniform float uHour, uPuddle, uRain, uFlash; uniform vec3 uWind;
 vec3 skyColor(vec3 d) {
   float h = d.y;
   vec3 c = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42));
@@ -27,16 +33,27 @@ vec3 skyColor(vec3 d) {
   return c;
 }
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+// Không khí ẩm: vật càng xa càng tan vào đúng màu trời ở hướng đó (ngược nắng thì ngả vàng), cộng lớp sương là là mặt đất.
+vec3 applyHaze(vec3 c, vec3 wp) {
+  vec3 dv = wp - cameraPosition; float d = length(dv); vec3 v = dv / max(d, 0.001);
+  float od = d * uHaze.x; od *= od;
+  float ky = dv.y * uHaze.z, f = abs(ky) < 0.001 ? 1.0 : (1.0 - exp(-clamp(ky, -20.0, 20.0))) / ky;
+  od += uHaze.y * d * exp(-max(cameraPosition.y, 0.0) * uHaze.z) * f;
+  float a = min(1.0 - exp(-od), 0.985);
+  vec3 h = mix(skyColor(normalize(vec3(v.x, max(v.y, 0.02), v.z))), uGroundCol, 0.3);
+  return mix(c, h + uFlash * 0.1, a);
+}
 `;
 
 const KEYS = [ // theo góc cao mặt trời (độ)
-  { el: -18, zen: 0x05070f, hor: 0x141a2a, sun: 0x000000, si: 0, hemi: 0x5565a0, hg: 0x54453a, hi: 2.5, fog: 0x121826, exp: 1.3 },
-  { el: -6, zen: 0x0b1226, hor: 0x2a2a44, sun: 0x000000, si: 0, hemi: 0x5c6ca6, hg: 0x574739, hi: 2.4, fog: 0x1c2234, exp: 1.26 },
-  { el: -1, zen: 0x24406e, hor: 0xd98a5a, sun: 0xff7a3a, si: 0.5, hemi: 0x6a7fae, hg: 0x7a6656, hi: 2.0, fog: 0x8f7f86, exp: 1.1 },
-  { el: 4, zen: 0x3a66a8, hor: 0xf0b888, sun: 0xffa35c, si: 1.9, hemi: 0x8fa6cf, hg: 0x9a8a74, hi: 1.9, fog: 0xd8b294, exp: 1.02 },
-  { el: 12, zen: 0x4a80c8, hor: 0xe6d0b0, sun: 0xffd09a, si: 2.6, hemi: 0xa9c0e0, hg: 0xa69a86, hi: 1.95, fog: 0xd8cdb8, exp: 0.97 },
-  { el: 30, zen: 0x4f8bd6, hor: 0xcfdbe2, sun: 0xfff0d8, si: 3.0, hemi: 0xbcd2ee, hg: 0xb0a694, hi: 1.9, fog: 0xbfcdd8, exp: 0.92 },
-  { el: 65, zen: 0x4a86d4, hor: 0xcad8e2, sun: 0xfff6e8, si: 3.2, hemi: 0xc4d8f2, hg: 0xb4aa98, hi: 1.85, fog: 0xbccbd8, exp: 0.9 },
+  { el: -18, zen: 0x05070f, hor: 0x1a1d2a, sun: 0x000000, si: 0, hemi: 0x3e4c7c, hg: 0x2e2722, hi: 0.8, fog: 0x15171f, exp: 1.5 },
+  { el: -8, zen: 0x0a1430, hor: 0x2b3048, sun: 0x000000, si: 0, hemi: 0x4a60a0, hg: 0x3a322e, hi: 0.95, fog: 0x20253a, exp: 1.45 },
+  { el: -3.5, zen: 0x16357a, hor: 0x75708e, sun: 0x000000, si: 0, hemi: 0x6480cc, hg: 0x524a58, hi: 1.25, fog: 0x4f587c, exp: 1.32 }, // giờ xanh
+  { el: -0.5, zen: 0x33568c, hor: 0xe89a6a, sun: 0xff6a2c, si: 0.8, hemi: 0x8494c0, hg: 0x7c665a, hi: 1.45, fog: 0xa08a8c, exp: 1.16 },
+  { el: 4, zen: 0x5578a8, hor: 0xf3ba80, sun: 0xff9040, si: 3.6, hemi: 0xa2aec4, hg: 0xa98a66, hi: 1.35, fog: 0xd8ae84, exp: 1.04 },
+  { el: 14, zen: 0x668fc0, hor: 0xeccfa4, sun: 0xffbd78, si: 4.4, hemi: 0xb8c4d2, hg: 0xb49a78, hi: 1.35, fog: 0xdcc6a2, exp: 0.95 },
+  { el: 30, zen: 0x6596cc, hor: 0xdcdfd8, sun: 0xffe8c6, si: 4.5, hemi: 0xc8d6e2, hg: 0xb6a88c, hi: 1.45, fog: 0xccd0cc, exp: 0.88 },
+  { el: 65, zen: 0x5c94d0, hor: 0xd8e0de, sun: 0xfff4e0, si: 4.6, hemi: 0xd0deea, hg: 0xbaae94, hi: 1.5, fog: 0xccd4d4, exp: 0.84 },
 ];
 const cA = new THREE.Color(), cB = new THREE.Color();
 const mixHex = (out, a, b, t) => out.copy(cA.setHex(a)).lerp(cB.setHex(b), t);
@@ -46,6 +63,7 @@ export class Sky {
     this.scene = scene; this.camera = camera;
     this.hours = 17.2; this.speed = 1 / 60; // một phút game mỗi giây thật
     this.exposure = 1; this.night = 0; this.elevation = 0;
+    this.wx = { over: 0, dark: 0, haze: 0.25, mist: 0 }; // do engine/weather.js điều khiển
     scene.fog = new THREE.FogExp2(0xc6d2da, 0.0016);
     this.fogDensity = quality.fog;
 
@@ -78,15 +96,20 @@ export class Sky {
           vec2 sp = d.xz / (abs(d.y) + 0.35) * 220.0;
           float st = step(0.9965, hash12(floor(sp))) * smoothstep(0.05, 0.3, d.y);
           c += vec3(st) * (0.5 + 0.5 * sin(uTime * 2.0 + hash12(floor(sp)) * 40.0)) * 0.55 * uNight;
-          // mây tầng cao trôi chậm
-          if (d.y > 0.01) {
-            vec2 cp = d.xz / (d.y + 0.12) * 1.4 + vec2(uTime * 0.006, uTime * 0.002);
-            float cl = smoothstep(1.0 - uClouds, 1.0 - uClouds + 0.38, fbm(cp));
-            float lit = 0.55 + 0.45 * fbm(cp * 2.3 + 4.0);
-            vec3 cc = mix(uHorizon * 0.9, uSunCol * 0.22 + uZenith * 0.45 + uHorizon * 0.5, lit) + uSunCol * pow(s, 6.0) * 0.25;
-            cc = mix(cc, vec3(0.045, 0.05, 0.07) + uHorizon * 0.5, uNight);
-            c = mix(c, cc, cl * smoothstep(0.01, 0.16, d.y) * 0.85);
+          // mây trôi theo gió: rìa mây bắt nắng, bụng mây dày thì sẫm; trời giông thì mây phủ kín và tối
+          if (d.y > 0.008) {
+            vec2 cp = d.xz / (d.y + 0.14) * 1.3 + uTime * uWind.xy * 0.006;
+            vec2 wq = vec2(fbm(cp * 0.7 + 3.1), fbm(cp * 0.7 + 8.7)); float n = fbm(cp + wq * 0.9);
+            float cl = smoothstep(1.0 - uClouds, 1.0 - uClouds + 0.34, n);
+            float thick = smoothstep(1.0 - uClouds + 0.1, 1.0 - uClouds + 0.62, n);
+            float toSun = smoothstep(-0.12, 0.2, n - fbm(cp + wq * 0.9 + uSunDir.xz * 0.22));
+            vec3 lite = uHorizon * 0.72 + uZenith * 0.25 + uSunCol * (0.05 + 0.16 * toSun + pow(s, 8.0) * 0.3);
+            vec3 base = mix(uHorizon, uZenith, 0.5) * 0.62 + uSunCol * 0.012;
+            vec3 cc = mix(lite, base, thick * 0.75);
+            cc = mix(cc, uHorizon * 0.85 + vec3(0.012, 0.011, 0.012), uNight) + uFlash * vec3(0.5, 0.55, 0.75) * (0.3 + n);
+            c = mix(c, cc, cl * smoothstep(0.0, 0.2, d.y) * 0.92);
           }
+          c = mix(c, mix(skyColor(vec3(d.x, 0.02, d.z)), uGroundCol, 0.3), clamp(uHaze.y * 60.0, 0.0, 0.92) * exp(-max(d.y, 0.0) * 3.5));
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -115,11 +138,11 @@ export class Sky {
     mixHex(this.sun.color, a.sun, b.sun, t);
     const night = 1 - smooth(-7, 1, el); this.night = night; skyU.uNight.value = night;
     // đèn đường và cửa sổ bật lúc chạng vạng
-    skyU.uLit.value = 1 - smooth(-3, 6, el);
+    skyU.uLit.value = 1 - smooth(-3.5, 3.5, el);
     const er = THREE.MathUtils.degToRad(Math.max(el, 3)), ar = THREE.MathUtils.degToRad(az);
     const dir = skyU.uSunDir.value.set(Math.sin(ar) * Math.cos(er), Math.sin(er), -Math.cos(ar) * Math.cos(er));
     if (el < -1) { // đêm: ánh trăng thay mặt trời để vẫn có bóng đổ nhẹ
-      dir.copy(skyU.uMoonDir.value); this.sun.color.setHex(0x8ea4d6); this.sun.intensity = 0.75 * smooth(-1, -8, el);
+      dir.copy(skyU.uMoonDir.value); this.sun.color.setHex(0x8ea4d6); this.sun.intensity = 0.42 * smooth(1, 8, -el);
       skyU.uSunCol.value.setRGB(0, 0, 0);
     } else {
       this.sun.intensity = lerp(a.si, b.si, t);
@@ -128,9 +151,22 @@ export class Sky {
     }
     this.lightDir = el < -1 ? skyU.uMoonDir.value : dir.clone().normalize();
     mixHex(this.hemi.color, a.hemi, b.hemi, t); mixHex(this.hemi.groundColor, a.hg, b.hg, t); this.hemi.intensity = lerp(a.hi, b.hi, t);
-    mixHex(this.scene.fog.color, a.fog, b.fog, t); skyU.uGroundCol.value.copy(this.scene.fog.color);
-    this.scene.fog.density = this.fogDensity * (1 + night * 0.15);
-    this.exposure = lerp(a.exp, b.exp, t);
+    const fog = this.scene.fog.color; mixHex(fog, a.fog, b.fog, t);
+    // ----- thời tiết: mây che nắng, trời xám lại, bụng mây giông tối; đêm mây thấp hắt lại ánh đèn thành phố -----
+    const w = this.wx, ov = w.over, dk = w.dark, Z = skyU.uZenith.value, Hz = skyU.uHorizon.value, lum = (c) => c.r * 0.25 + c.g * 0.6 + c.b * 0.15, day = 1 - night;
+    const g = (c, k, lift) => { const l = lum(c) * lift * (1 - dk * 0.62); c.lerp(cA.setRGB(l * 0.96, l * 1.0, l * 1.06), k); };
+    if (ov > 0.001) {
+      const lz = lum(Hz) * 0.8; Z.lerp(cA.setRGB(lz * 0.9, lz * 0.97, lz * 1.06), ov * 0.85 * day); g(Z, ov * 0.7, 1); g(Hz, ov * 0.8, 0.98); g(fog, ov * 0.85, 0.96);
+      Hz.lerp(cA.setRGB(0.05, 0.036, 0.026), ov * 0.5 * night); fog.lerp(cA.setRGB(0.03, 0.024, 0.02), ov * 0.5 * night);
+      const k = Math.pow(1 - ov, 1.6) * (1 - dk); this.sun.intensity *= k; skyU.uSunCol.value.multiplyScalar(k * k);
+      g(this.hemi.color, ov * 0.75, 1.05); this.hemi.intensity *= 1 + ov * 0.3 * day - dk * 0.45 * day;
+    }
+    skyU.uGroundCol.value.copy(fog);
+    this.scene.fog.density = this.fogDensity * (0.6 + w.haze * 0.9) * (1 + night * 0.1);
+    skyU.uHaze.value.set(this.scene.fog.density, w.mist, 0.16);
+    skyU.uHour.value = this.hours < 5 ? this.hours + 24 : this.hours;
+    skyU.uLit.value = Math.min(1, Math.max(skyU.uLit.value, smooth(0.45, 0.95, dk) * 0.8)); // giông tối sầm: phố bật đèn giữa ban ngày
+    this.exposure = lerp(a.exp, b.exp, t) * (1 + dk * 0.25 * day);
   }
 
   setHours(h) { this.hours = ((h % 24) + 24) % 24; this.apply(); }
@@ -139,7 +175,7 @@ export class Sky {
     skyU.uTime.value += dt;
     this.hours = (this.hours + dt * this.speed) % 24;
     this.acc = (this.acc || 0) + dt;
-    if (this.acc > 0.5) { this.acc = 0; this.apply(); }
+    if (this.acc > (this.wxLive ? 0.1 : 0.5)) { this.acc = 0; this.apply(); }
     const cam = this.camera;
     this.dome.matrix.makeScale(cam.far * 0.9, cam.far * 0.9, cam.far * 0.9).setPosition(cam.position);
     // bóng đổ bám theo người chơi, bắt vào lưới điểm ảnh của bản đồ bóng để không rung

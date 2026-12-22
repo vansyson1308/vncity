@@ -6,6 +6,7 @@ import { CURB } from '../world/data.js';
 import { G } from '../core/geo.js';
 import { motorbike } from '../models/vehicles.js';
 import { propGeometry } from '../world/materials.js';
+import { litMaterial } from '../engine/fields.js';
 import { bakePose, appendBaked } from './humans.js';
 import { BIKE, WALK, bikeMass, bikeStep, bikeCurvature, leanFor, wallHit, stepUp, approach } from './physics.js';
 
@@ -36,7 +37,7 @@ export class Player {
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; scene.add(this.root);
     this.model = gltf.scene; this.root.add(this.model);
     this.bones = {};
-    this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; litMaterial(o.material); } });
     this.mixer = new THREE.AnimationMixer(this.model);
     this.act = {};
     for (const c of stripRootMotion(gltf.animations)) { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'idle' ? 1 : 0); this.act[c.name] = a; }

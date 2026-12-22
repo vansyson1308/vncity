@@ -6,9 +6,11 @@ import earcut from 'earcut';
 import { hash } from '../../core/util.js';
 import { CS, K, CAT, ST } from '../data.js';
 import { L } from '../layers.js';
-import { P, SIGNS, GENERIC, TRADES } from '../signs.js';
+import { P, SIGNS, GENERIC, TRADES, SIGN_KIND } from '../signs.js';
 
-const FLAG_SHOP = 1;
+// giờ đóng cửa theo ngành: hàng quần áo, kim khí nghỉ sớm; hàng ăn, cà phê, bia thức khuya
+const SLOT = [6, 6, 8, 10, 6, 4, 5, 4, 1, 7];
+export function shopFlag(sign, seed) { const k = SIGN_KIND[sign] || 1; return k + 16 * Math.max(0, Math.min(15, SLOT[k] + Math.floor(hash(seed, 71) * 6) - 1)); }
 const pick = (range, r) => range[0] + Math.min(range[1] - 1, Math.floor(r * range[1]));
 
 class BB {
@@ -37,7 +39,7 @@ function layersFor(style, shop, r1, r2) {
   switch (style) {
     case ST.TUBE: return [L.UP + Math.floor(r1 * 5), shop ? L.SHOP + Math.floor(r2 * L.N_SHOP) : L.DOOR];
     case ST.ALLEY: return [r1 < 0.5 ? 5 : 3, r2 < 0.6 ? L.DOOR : 5];
-    case ST.BLANK: return [L.BLANK + (r1 < 0.62 ? 0 : 1), L.BLANK + (r1 < 0.62 ? 0 : 1)];
+    case ST.BLANK: { const k = L.BLANK + (r1 < 0.62 ? 0 : 1); return [k, r1 > 0.9 || (r1 > 0.55 && r1 < 0.62) ? L.BLANK_AD : k]; }
     case ST.FRENCH: return [r1 < 0.75 ? L.FR_UP : 1, shop ? L.SHOP + 2 : L.FR_GND];
     case ST.MODERN: return [L.MOD + (r1 < 0.5 ? 0 : 1), L.MOD_GND];
     case ST.APART: return [L.APART, shop ? L.SHOP + Math.floor(r2 * L.N_SHOP) : L.APART];
@@ -97,7 +99,7 @@ export function genBuildings(ctx, cx, cz) {
           } else if (st === ST.TUBE) style = hash(b.i * 31 + k, 7) < 0.5 ? ST.ALLEY : ST.BLANK;
         }
         const par = st === ST.TEMPLE || pitched ? 0 : 0.9;
-        const fx = [style, seed, fl, shop ? FLAG_SHOP : 0];
+        const fx = [style, seed, fl, 0];
         if (style === ST.BLANK) {
           const u = Lw / 4, ly = layersFor(ST.BLANK, false, hash(b.i, 35), 0);
           bb.wall(ax, az, bx, bz, y0, h + par, nx, nz, uoff, uoff + u, (y0 / h) * fl, fl + (par / h) * fl, fx, [ly[0], ly[1], bTint, 0]);
@@ -109,10 +111,13 @@ export function genBuildings(ctx, cx, cz) {
           const ly = layersFor(style, shop, hash(row ? bs : b.i, 41), hash(bs + j * 7, 42));
           const tint = row ? pick(tintRange(style), hash(bs, 43)) : (style === st ? bTint : pick(tintRange(style), hash(b.i, 31)));
           const sign = shop ? signFor(ctx, road, bs + j * 7) : 0;
+          const flag = shop && sign ? shopFlag(sign, bs + j * 7) : 0;
+          // ngành ăn uống, cà phê có mặt tiền riêng; ngành khác thì cửa mở bày hàng (đêm khuya shader tự kéo cửa cuốn)
+          if (shop && ly[1] >= L.SHOP && ly[1] < L.SHOP + L.N_SHOP) { const k = flag & 15, r = hash(bs + j * 7, 45); ly[1] = r < 0.1 ? L.SHOP + (r < 0.05 ? 1 : 4) : k === 2 ? L.SHOP + 3 : k === 3 || (k === 9 && r < 0.6) ? L.SHOP + 2 : L.SHOP; }
           const top = h + par + (row && !pitched ? Math.floor(hash(bs, 44) * 3) * 0.55 : 0);
           const x0 = ax + dx * t0, z0 = az + dz * t0, x1 = ax + dx * t1, z1 = az + dz * t1;
-          bb.wall(x0, z0, x1, z1, 0, top, nx, nz, 0, 1, 0, fl + ((top - h) / h) * fl, fx, [ly[0], ly[1], tint, sign ? SIGNS[sign][2] : 0]);
-          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], sign, tint, road, seed: bs + j * 7 });
+          bb.wall(x0, z0, x1, z1, 0, top, nx, nz, 0, 1, 0, fl + ((top - h) / h) * fl, [style, (seed + j * 37 + k * 11) & 255, fl, flag], [ly[0], ly[1], tint, sign ? SIGNS[sign][2] : 0]);
+          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], sign, tint, road, seed: bs + j * 7, flag });
         }
       }
     }

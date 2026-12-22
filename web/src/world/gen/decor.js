@@ -4,7 +4,7 @@
 import { G, MAT } from '../../core/geo.js';
 import { hash } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, isSolemn, roadY } from '../data.js';
-import { L } from '../layers.js';
+import { L, closeHour } from '../layers.js';
 import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL } from '../signs.js';
 import { motorbike } from '../../models/vehicles.js';
 
@@ -46,7 +46,7 @@ export function decorate(ctx, env) {
         g.rgb(c2[0], c2[1], c2[2]).glow(0.35).box(sx - 0.05, yb, 0.1, sx + 0.05, yb + 1.5, 0.75).glow(0);
         g.rgb(0.9, 0.9, 0.85).glow(0.35).box(sx - 0.055, yb + 0.25, 0.2, sx + 0.055, yb + 1.25, 0.65, 'xX').glow(0);
       }
-      if (open && hash(s, 8) < 0.75) lamps.push(mx + f.nx * 1.6, 3, mz + f.nz * 1.6, 4.6);
+      if (open) { const k = f.flag & 15; lamps.push(mx + f.nx * 0.9, 3, mz + f.nz * 0.9, 4.4, k === 6 ? 5 : k === 9 ? 4 : k === 3 && hash(s, 8) < 0.12 ? 9 : hash(s, 8) < 0.4 ? 4 : 3, closeHour(f.flag >> 4)); }
     }
     // ban công nổi cho các kiểu tầng trên có vẽ ban công
     if (f.style === 10 || f.style === 13) {
@@ -160,7 +160,7 @@ export function decorate(ctx, env) {
           const n = g === near ? 7 : 4;
           for (let k = 0; k < n; k++) { const t = (k + 0.5) / n * 2 - 1, lx = x - X0 - dz * hw * t, lz = z - Z0 + dx * hw * t, c = hash(seed + k, 1); if (c < 0.6) g.rgb(0.85, 0.06, 0.04); else if (c < 0.85) g.rgb(0.95, 0.6, 0.08); else g.rgb(0.9, 0.2, 0.5); g.glow(0.8).ball(lx, 5.25 - Math.abs(t) * 0.1, lz, g === near ? 0.24 : 0.3, g === near ? 7 : 4, g === near ? 4 : 2, 1.15).glow(0); }
         }
-        lamps.push(x, 3, z, 6);
+        lamps.push(x, 3, z, 7, 5, 24.5);
       }
       d += Ls;
     }

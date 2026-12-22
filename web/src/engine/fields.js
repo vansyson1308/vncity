@@ -1,0 +1,144 @@
+// Hai trường nhìn từ trên xuống, bám theo người chơi, cho mọi vật liệu cùng đọc:
+//   - trường ĐÈN (uLight): đèn đường, ánh cửa hàng, đèn lồng, đèn pha xe... cộng dồn thành một ảnh màu. Điểm ảnh nào cũng
+//     chỉ đọc một lần là biết mình được chiếu sáng ra sao, nên trăm ngọn đèn rẻ như một ngọn, và chỗ không đèn thì tối thật.
+//   - trường CHE PHỦ (uHgt: độ cao vật cao nhất; uOcc: bản làm nhoè): cho bóng tiếp xúc ở chân tường, dưới gầm mái hiên, dưới tán cây,
+//     cho mưa biết chỗ nào có mái che, và cho mặt nước biết bờ bên kia có nhà hay có cây để soi bóng.
+import * as THREE from 'three';
+import { skyU, SKY_GLSL } from './sky.js';
+
+const LIGHT_SPAN = 200, OCC_SPAN = 340; // mét
+export const HMAX = 51; // độ cao lớn nhất ghi được vào trường che phủ
+// màu đèn (tuyến tính): 0 cao áp natri, 1 LED đường lớn, 2 đèn vườn, 3 cửa hàng ấm, 4 huỳnh quang trắng, 5 đèn lồng đỏ, 6 pha xe, 7 đèn hậu, 8 biển xanh lá, 9 biển hồng tím
+const KIND = [[1, 0.56, 0.2], [0.86, 0.88, 0.92], [1, 0.72, 0.4], [1, 0.66, 0.34], [0.78, 0.92, 1], [1, 0.2, 0.09], [1, 0.9, 0.72], [1, 0.05, 0.02], [0.35, 1, 0.55], [1, 0.3, 0.75]];
+const STR = [1.5, 1.35, 1.1, 1.25, 1.1, 0.9, 1.0, 0.5, 0.7, 0.7];
+export const LAMP_STRIDE = 6; // x, y, z, bán kính, loại, giờ tắt (0: sáng suốt đêm)
+
+const QUAD_VS = /* glsl */`
+  attribute vec4 aPos; attribute vec4 aCol; uniform vec4 uC; varying vec2 vP; varying vec4 vC;
+  void main(){ vP = position.xy; vC = aCol; float beam = step(0.5, aCol.a);
+    vec2 q = position.xy; if (beam > 0.5) q = vec2(q.x * (0.35 + 0.3 * (q.y + 1.0)), q.y + 0.86);
+    float c = cos(aPos.w), s = sin(aPos.w); vec2 w = vec2(q.x * c + q.y * s, -q.x * s + q.y * c) * aPos.z + aPos.xy;
+    gl_Position = vec4((w - uC.xy) * uC.z * 2.0, 0.0, 1.0); }`;
+const QUAD_FS = /* glsl */`
+  varying vec2 vP; varying vec4 vC;
+  void main(){ float r = length(vP), a = max(0.0, 1.0 - r * r);
+    if (vC.a > 0.5) { float y = vP.y * 0.5 + 0.5; a = max(0.0, 1.0 - vP.x * vP.x) * smoothstep(0.0, 0.12, y) * pow(1.0 - y, 1.3) * 1.6; } else a = a * a / (1.0 + 5.0 * r * r) ;
+    gl_FragColor = vec4(vC.rgb * a * 0.25, 1.0); }`;
+const FULL_VS = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+
+export class Fields {
+  constructor(renderer, scene, quality) {
+    this.r = renderer; this.scene = scene; this.q = quality; const hi = quality.name !== 'low';
+    const N = quality.name === 'high' ? 512 : 256, L = quality.name === 'high' ? 640 : hi ? 448 : 320;
+    const rt = (n, type, filter = THREE.LinearFilter, depth = false) => { const t = new THREE.WebGLRenderTarget(n, n, { type, minFilter: filter, magFilter: filter, depthBuffer: depth, generateMipmaps: false }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
+    this.light = rt(L, hi ? THREE.HalfFloatType : THREE.UnsignedByteType); this.hgt = rt(N, THREE.UnsignedByteType, THREE.LinearFilter, true);
+    this.occA = rt(N, THREE.UnsignedByteType); this.occ = rt(N, THREE.UnsignedByteType);
+    this.texel = LIGHT_SPAN / L; this.oTexel = OCC_SPAN / N;
+    skyU.uLight.value = this.light.texture; skyU.uOcc.value = this.occ.texture; skyU.uHgt.value = this.hgt.texture;
+    // ----- đèn: một lưới instance vẽ thẳng vào trường đèn -----
+    this.max = 2600; const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.aPos = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.aCol = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4);
+    this.aPos.setUsage(THREE.DynamicDrawUsage); this.aCol.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPos', this.aPos); g.setAttribute('aCol', this.aCol); g.instanceCount = 0;
+    this.lc = { value: new THREE.Vector4() };
+    const lm = new THREE.ShaderMaterial({ uniforms: { uC: this.lc }, vertexShader: QUAD_VS, fragmentShader: QUAD_FS, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide });
+    this.lq = new THREE.Mesh(g, lm); this.lq.frustumCulled = false; this.ls = new THREE.Scene(); this.ls.add(this.lq); this.cam0 = new THREE.Camera();
+    // ----- che phủ: chụp thành phố từ trên xuống, ghi độ cao và loại vật -----
+    this.oc = new THREE.OrthographicCamera(-OCC_SPAN / 2, OCC_SPAN / 2, OCC_SPAN / 2, -OCC_SPAN / 2, 1, 400); this.oc.up.set(0, 0, -1); this.oc.layers.set(1);
+    const om = (kind) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `varying float vY; void main(){ if (vY < 1.7) discard; gl_FragColor = vec4(clamp(vY / ${HMAX}.0, 0.0, 1.0), ${kind === 1 ? '1.0' : '0.0'}, ${kind === 0 ? '1.0' : '0.0'}, 1.0); }` });
+    this.oMat = [om(0), om(1), om(2)];
+    // ----- làm nhoè hai chiều -----
+    const blur = (dir) => new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: FULL_VS, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D t; varying vec2 vUv; void main(){ vec4 s = vec4(0.0); float w = 0.0; for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) * 0.12); vec4 v = texture2D(t, vUv + ${dir} * float(i) * ${(0.55 / OCC_SPAN).toFixed(7)}); ${dir.startsWith('vec2(1') ? 'v.a = step(0.04, v.r) * (1.0 - v.g) * (1.0 - v.b);' : ''} s += v * k; w += k; } gl_FragColor = s / w; }` });
+    this.bx = blur('vec2(1.0, 0.0)'); this.by = blur('vec2(0.0, 1.0)'); this.fq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bx); this.fs = new THREE.Scene(); this.fs.add(this.fq); this.fq.frustumCulled = false;
+    this.lamps = new Float32Array(0); this.ox = 1e9; this.oz = 1e9; this.stale = 0; this.dirty = true; this.group = null; this.n = 0;
+  }
+  // gom đèn của các ô đang nạp
+  setLamps(lists) { let n = 0; for (const l of lists) n += l.length; const a = new Float32Array(n); n = 0; for (const l of lists) { a.set(l, n); n += l.length; } this.lamps = a; }
+
+  put(x, z, r, yaw, c, s, beam) { const i = this.n; if (i >= this.max) return; const p = this.aPos.array, q = this.aCol.array, o = i * 4; p[o] = x; p[o + 1] = z; p[o + 2] = r; p[o + 3] = yaw; q[o] = c[0] * s; q[o + 1] = c[1] * s; q[o + 2] = c[2] * s; q[o + 3] = beam ? 1 : 0; this.n++; }
+
+  // Mỗi khung: dựng lại trường đèn khi trời tối; trường che phủ chỉ chụp lại khi đã đi xa hoặc có ô phố mới nạp.
+  update(dt, px, pz, hours, agents, player) {
+    const cx = Math.round(px / this.texel) * this.texel, cz = Math.round(pz / this.texel) * this.texel, lit = skyU.uLit.value, r = this.r, H = LIGHT_SPAN / 2;
+    skyU.uFld.value.set(cx, cz, 1 / LIGHT_SPAN, 1 / OCC_SPAN);
+    const old = r.getRenderTarget(), ac = r.autoClear, cc = this._cc || (this._cc = new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.needsUpdate; r.getClearColor(cc); r.autoClear = true; r.setClearColor(0x000000, 0); r.shadowMap.needsUpdate = false;
+    if (lit > 0.01) {
+      this.n = 0; const A = this.lamps, hh = hours < 6 ? hours + 24 : hours, t = skyU.uTime.value;
+      for (let i = 0; i < A.length; i += LAMP_STRIDE) {
+        const x = A[i], z = A[i + 2]; if (Math.abs(x - cx) > H + 14 || Math.abs(z - cz) > H + 14) continue;
+        const k = A[i + 4] | 0, off = A[i + 5]; if (off && hh > off) continue;
+        let s = STR[k]; if ((k === 0 || k === 4) && ((x * 7.3 + z * 3.1) % 1 + 1) % 1 < 0.03) s *= 0.4 + 0.6 * Math.abs(Math.sin(t * 17 + x) * Math.sin(t * 3.1)); // vài bóng đèn già chập chờn
+        this.put(x, z, A[i + 3], 0, KIND[k], s, false);
+      }
+      for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 1.5 : 1, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
+      if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 1.5, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
+      this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
+      this.lc.value.set(cx, cz, 1 / LIGHT_SPAN, 0); r.setRenderTarget(this.light); r.render(this.ls, this.cam0); this.dark = false;
+    } else if (!this.dark) { this.dark = true; r.setRenderTarget(this.light); r.clear(); }
+
+    this.stale += dt;
+    if (this.group && ((this.dirty && this.stale > 0.4) || Math.hypot(px - this.ox, pz - this.oz) > 14)) {
+      this.dirty = false; this.stale = 0; const s = this.oTexel; this.ox = Math.round(px / s) * s; this.oz = Math.round(pz / s) * s;
+      const c = this.oc; c.position.set(this.ox, 300, this.oz); c.lookAt(this.ox, 0, this.oz); c.updateMatrixWorld();
+      // vẽ bằng vật liệu ghi độ cao: tạm thay vật liệu của các lưới thành phố
+      const swap = []; for (const m of this.group.children) { const k = m.userData.occ; if (k === undefined) continue; swap.push(m, m.material); m.material = this.oMat[k]; m.layers.enable(1); }
+      r.setRenderTarget(this.hgt); r.render(this.group, c);
+      for (let i = 0; i < swap.length; i += 2) swap[i].material = swap[i + 1];
+      this.fq.material = this.bx; this.bx.uniforms.t.value = this.hgt.texture; r.setRenderTarget(this.occA); r.render(this.fs, this.cam0);
+      this.fq.material = this.by; this.by.uniforms.t.value = this.occA.texture; r.setRenderTarget(this.occ); r.render(this.fs, this.cam0);
+      skyU.uOcC.value.set(this.ox, this.oz); this.fresh = true;
+    }
+    r.setRenderTarget(old); r.autoClear = ac; r.setClearColor(cc, ca); r.shadowMap.needsUpdate = sh;
+  }
+  // Có mái che trên đầu điểm (x,z) không? Đọc ngược từ GPU tốn thời gian nên chỉ gọi thưa (người chơi trú mưa).
+  shelter(x, z) {
+    if (!this.fresh) return 0; const N = this.hgt.width, u = Math.floor(((x - this.ox) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z - this.oz) / OCC_SPAN + 0.5) * N); if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) return 0;
+    const b = this._b || (this._b = new Uint8Array(4)); this.r.readRenderTargetPixels(this.hgt, u, v, 1, 1, b); return b[0] / 255 * HMAX > 2 ? (b[1] > 128 ? 0.55 : 1) : 0;
+  }
+}
+
+// ----- đoạn GLSL dùng chung (cần varying vWPos, vWN và SKY_GLSL) -----
+export const FIELD_GLSL = /* glsl */`
+uniform vec4 uFld; uniform vec2 uOcC; uniform sampler2D uLight; uniform sampler2D uOcc; 
+vec3 fieldAt(vec2 p) { vec2 q = (p - uFld.xy) * uFld.z; vec2 e = smoothstep(vec2(0.5), vec2(0.42), abs(q)); return texture2D(uLight, q + 0.5).rgb * (4.0 * e.x * e.y); }
+vec2 occUV(vec2 p) { vec2 q = (p - uOcC) * uFld.w; return vec2(q.x, -q.y) + 0.5; }
+vec4 occAt(vec2 p) { vec2 uv = occUV(p), q = abs(uv - 0.5); return texture2D(uOcc, uv) * step(max(q.x, q.y), 0.49); }
+// ánh đèn phố hắt lên bề mặt: xa đèn thì tắt, càng lên cao càng yếu, mặt quay lưng ra phố thì chỉ còn ánh tán xạ
+vec3 fieldLight(vec3 p, vec3 n) {
+  if (uLit < 0.01) return vec3(0.0);
+  vec3 l = fieldAt(p.xz + n.xz * 1.3); float h = max(p.y, 0.0);
+  return l * uLit * mix(1.0, 0.16, smoothstep(1.6, 8.0, h)) * exp(-max(h - 8.0, 0.0) * 0.16) * (0.72 + 0.28 * n.y);
+}
+// che khuất ánh trời: chân tường, ngõ hẹp, gầm mái hiên, dưới tán cây
+float fieldAO(vec3 p, vec3 n) {
+  vec4 o = occAt(p.xz + n.xz * 0.8); float h = max(p.y, 0.0);
+  float a = 1.0 - 0.72 * o.b * exp(-h * 0.16); a *= 1.0 - (0.42 * o.g + 0.5 * o.a) * smoothstep(4.6, 1.5, h);
+  return a;
+}`;
+
+// Gắn hai trường và sương vào một shader Lambert đã có varying vWPos, vWN và đã chèn SKY_GLSL + FIELD_GLSL.
+export function litFragment(fs) {
+  return fs
+    .replace('#include <aomap_fragment>', `{ vec3 fN = normalize(vWN); float fao = fieldAO(vWPos, fN); reflectedLight.indirectDiffuse *= fao; reflectedLight.indirectDiffuse += fieldLight(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb) * 3.0 * mix(1.0, fao, 0.35);
+      reflectedLight.indirectDiffuse += uFlash * vec3(0.7, 0.8, 1.0) * diffuseColor.rgb * (0.4 + 0.6 * max(fN.y, 0.0)); }`)
+    .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = applyHaze(gl_FragColor.rgb, vWPos);\n#include <tonemapping_fragment>')
+    .replace('#include <fog_fragment>', '');
+}
+
+// Vá một vật liệu Lambert/Standard dựng sẵn (người, nón, vật lẻ) để cùng nhận đèn phố, bóng tiếp xúc và sương. then(sh): vá thêm sau đó.
+export function litMaterial(mat, then) {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, skyU); if (then) then(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 wq = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq;
+        #endif
+        vWPos = (modelMatrix * wq).xyz; vWN = inverseTransformDirection(transformedNormal, viewMatrix); }`);
+    sh.fragmentShader = litFragment(sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; varying vec3 vWN;\n${SKY_GLSL}${FIELD_GLSL}`));
+  };
+  return mat;
+}

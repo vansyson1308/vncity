@@ -23,6 +23,8 @@ import { Hud, $ } from './ui/hud.js';
 import { Minimap } from './ui/minimap.js';
 import { T, lang, setLang as setLangRaw, money, pick, both } from './ui/i18n.js';
 import { Audio } from './audio/audio.js';
+import { Fields } from './engine/fields.js';
+import { Blobs } from './engine/blobs.js';
 import { Governor } from './engine/governor.js';
 import '@fontsource/be-vietnam-pro/vietnamese-400.css';
 import '@fontsource/be-vietnam-pro/vietnamese-600.css';
@@ -61,7 +63,8 @@ async function boot() {
   const mats = buildMaterials(R.r, quality, atlas);
   const chunks = new Chunks(scene, world, mats, nav, quality);
   const pools = new LightPools(scene);
-  chunks.onLamps = (l) => pools.set(l);
+  const fields = new Fields(R.r, scene, quality); fields.group = chunks.group;
+  chunks.onLamps = (l) => { pools.set(l); fields.setLamps(l); fields.dirty = true; };
   const minimap = new Minimap($('minimap'), world, nav);
   chunks.onMap = (bmp, ppm) => minimap.setBitmap(bmp, ppm);
   const ready = await chunks.init(base('world/hanoi.json'), null, quality.name === 'low' ? 0.5 : 0.75);
@@ -78,6 +81,7 @@ async function boot() {
   const crowd = new Crowd(scene, world, nav, humanLod, quality);
   const passport = new Passport(scene, nav, places);
   const fares = new Fares(scene, nav, passport, crowd);
+  const blobs = new Blobs(scene);
   const governor = new Governor(R, sky, quality, traffic, crowd, chunks);
   // vị trí các điểm đóng dấu đã được neo vào mô hình và vào chỗ tới được ngay trong places.json (tools/build_places.mjs)
   passport.refresh();
@@ -231,7 +235,10 @@ async function boot() {
     if (warpTo) chunks.update(warpTo[0], warpTo[1]); else chunks.update(player.pos.x, player.pos.z);
     sky.update(fixedTime || frozen ? 0 : dt, player.root.position); if (fixedTime || frozen) skyU.uTime.value += dt;
     mats.water.uniforms.uHemi.value.copy(sky.hemi.color).multiplyScalar(sky.hemi.intensity * 0.5);
-    pools.update(skyU.uLit.value);
+    blobs.update(player, traffic, crowd, camera.position);
+    pools.update(skyU.uLit.value, R.r.domElement.height * 0.9);
+    if (chunks.occDirty) { chunks.occDirty = false; fields.dirty = true; }
+    if (!window.__norender) fields.update(dt, player.pos.x, player.pos.z, sky.hours, traffic.agents, player);
 
     // ----- giao diện -----
     if (G.started) {
@@ -280,7 +287,7 @@ async function boot() {
       if (!chunks.pending.size && !chunks.want.length) document.title = lang() === 'vi' ? 'Hà Nội Dạo Phố' : 'Hanoi Stroll', window.__ready = true;
     }
   }
-  window.__game = { audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
+  window.__game = { fields, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
   requestAnimationFrame(loop);
 }
 
