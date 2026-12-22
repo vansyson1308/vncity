@@ -222,7 +222,7 @@ export class Crowd {
           if (leg.path !== leg0) a.lat = want; else a.lat += clamp(want - a.lat, -dt * 1.3, dt * 1.3); gx = o[0] - o[3] * a.lat; gz = o[1] + o[2] * a.lat;
           const end = T.dir > 0 ? T.to : T.from, rem = T.dir > 0 ? T.len - T.s : T.s; if (rem < 7 && !end.xa) { if (T.dir > 0 && T.to.venue && !a.spot && a.spot !== 0) a.spot = this.freeSeat(T.to.venue, a) || 0; if (a.spot === 0 && T.dir > 0 && T.to.venue && rem < 3) { a.spot = null; T.wait = 0; a.pause = 1.5 + Math.random() * 2; if (this.onward(a, T)) T.one = 1; else { T.dir = -1; T.wait = 4; } } const e = T.dir > 0 && a.spot ? a.spot : end, k = 1 - rem / 7; gx += (e.x - gx) * k; gz += (e.z - gz) * k; }
           if (a.spot && T.dir < 0 && T.wait <= 0) a.spot = null; // đứng dậy về thì trả ghế
-          if (T.wait > 0 && T.s >= T.len - 0.5 && a.spot) { gx = a.spot.x; gz = a.spot.z; } // đã có ghế thì đi hẳn vào ghế, không đứng đợi giữa lòng đường
+          if (T.wait > 0 && T.s >= T.len - 0.5 && (a.spot || !T.to.xa)) { const e = a.spot || T.to; gx = e.x; gz = e.z; } // tới nơi thì ngồi hẳn vào ghế, không có ghế thì đứng ngay trước quán, không quay ra đợi giữa lòng đường
           a.gx = gx; a.gz = gz; if (arrived && T.wait <= 0 && Math.hypot(gx - a.x, gz - a.z) < 0.5) { if (T.to.sit) { a.sat = true; T.wait = 1e9; } else if (T.to.xa && pd < 80 && this.onward(a, T)) {} else if (this.life.arrive(a)) a.hand = -a.hand; else a.gone = true; }
           if (v > 0 && arrived && T.wait <= 0) v = Math.max(v, 0.8);
         } else { tx = Math.sin(a.yaw); tz = Math.cos(a.yaw); gx = a.x; gz = a.z; v = 0; if (pd > 30) a.gone = true; }
