@@ -197,6 +197,7 @@ export class Player {
     } else {
       const sit = this.mode === 'sit'; this.model.position.set(0, sit ? this.sitDrop || -0.5 : 0, 0);
       if (sit) for (const [name, a] of SIT_POSE) { const b = this.bones[name]; if (b) b.quaternion.multiply(_q.setFromAxisAngle(_z, a)); }
+      if (this.tuThe) this.tuThe(this); // hai tay đang bê đồ (sim/props.js)
       this.bike.position.set(this.bikePos.x, this.nav.groundY(this.bikePos.x, this.bikePos.z, this.bikePos.y ?? 0), this.bikePos.z); this.bike.rotation.set(0.17, this.bikePos.yaw - Math.PI / 2, 0);
     }
     if (this.guest) { // khách lên, xuống xe: bước ngang từ bên phải (phía vỉa hè) vào yên sau
