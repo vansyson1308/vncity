@@ -171,7 +171,7 @@ export class Chat {
     if (moi && E.hen && E.hen[0] === C.day && Math.abs(E.hen[1] - C.h) < 2.5) { E.hen = null; this.say(c, 'hen_dung', {}, ['hen']); return; }
     if (vang && fam >= 1) { this.say(c, 'vang_tuoi', { canh: ['vang'] }, ['gap']); return; }
     if (moi && E.voi !== undefined && E.voi < C.day) { E.voi = undefined; if (this.say(c, 'nho_noi', { canh: ['voi_truoc'] }, ['gap'])) return; }
-    const kt = this.ke(c); if (kt && this.r() < 0.5) return;
+    if (this.r() < 0.55 && this.ke(c)) return; /* gieo trước rồi mới kể: kể rồi thì không để câu khác đè lên */
     const seen = this.thay(id); if (seen && this.r() < 0.6 && this.say(c, seen[0], {}, ['event', seen[1]])) return;
     if (c.base.wx.includes('mua') || this.r() < 0.2) { if (this.say(c, 'troi', {}, ['troi'])) return; }
     this.say(c, this.r() < 0.6 ? 'chao' : 'dap', {}, ['chao']) || this.say(c, 'dap', {}, ['chao']) || this.say(c, 'nghe');
@@ -182,7 +182,7 @@ export class Chat {
     for (const t of H) { const tag = VIEC[t.k || t.type], src = t.src || t.tu, to = t.to; if (Array.isArray(t.line)) { c.line = t.line; c.n++; c.src.push(['tin', t.k || '']); return true; } if (!src || !/^[dqvs]:/.test(src) || src === c.P.id) continue; const ai = this.goiTen(c.P, bio(src)); if (t.who === 'minh' && this.L[`ke_${tag}`]) { if (this.say(c, `ke_${tag}`, { v: { ai } }, ['tin', t.k || t.type])) return true; } else if (to && /^[dqvs]:/.test(to) && to !== c.P.id && this.say(c, 'ke_nguoi', { canh: [tag], v: { ai, ai2: this.goiTen(c.P, bio(to)) } }, ['tin', t.k || t.type])) return true; }
     return false;
   }
-  thay(id) { const L = this.env.saw ? this.env.saw(id, 200) : []; for (const e of L) { const k = { va: 'va', do: 'do', bat_nuoc: 'nuoc', giup: 'giup', tu_tap: 'tu_tap', tau: 'tau', het_hang: 'het_hang' }[e.type]; if (k && e.to !== id && e.who !== id && e.who !== 'minh') return [`thay_${k}`, e.type]; } return null; }
+  thay(id) { const L = this.env.saw ? this.env.saw(id, 200) : []; for (const e of [...L.filter((q) => q.type !== 'het_hang'), ...L.filter((q) => q.type === 'het_hang')]) { /* chuyện xảy ra trước mắt đáng nói hơn chuyện hết hàng */ const k = { va: 'va', do: 'do', bat_nuoc: 'nuoc', giup: 'giup', tu_tap: 'tu_tap', tau: 'tau', het_hang: 'het_hang' }[e.type]; if (k && e.to !== id && e.who !== id && e.who !== 'minh') return [`thay_${k}`, e.type]; } return null; }
   goiTen(P, x) { return nhac(P, MINH, { age: x.age, sex: x.fem ? 'nu' : 'nam', org: x.que, name: x.name }); }
   ten(g) { // tên trên thẻ hộ chiếu nói ra miệng: bỏ ngoặc, chữ chung viết thường, món ăn thì thành "hàng", "quán"
     const cat = (s) => s.replace(/ \(.*\)| - .*/g, ''), vi = cat(g.name.vi), en = cat(g.name.en || g.name.vi), ha = (s) => s[0].toLowerCase() + s.slice(1); if (g.kind === 'food') return [`${/^(Cà phê|Bún|Phở|Chả)/.test(vi) ? 'quán' : 'hàng'} ${ha(vi)}`, `the ${ha(en)}${/ on /.test(en) ? '' : ' place'}`]; return [/^(Phố|Cầu|Chợ|Đền|Chùa|Hồ|Con|Bãi|Bảo tàng|Di tích|Quảng trường|Ga|Nhà|Bưu điện|Lăng|Phủ|Cột cờ) /.test(vi) ? ha(vi) : vi, en];

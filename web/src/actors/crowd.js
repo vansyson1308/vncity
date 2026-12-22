@@ -30,7 +30,7 @@ const FIDGET = { vay: ['vay', 'vay', 'dung'], stand: ['dung', 'dung', 'stand', '
 const STATE = ['c', 'ph', 'p', 'pp', 'w', 'wd', 'foot', 'g', 'gait', 'sd', 'hy', 'hp', 'gzT', 'lt', 'lx', 'lz', 'lh', 'liec', 'vu', 'vp']; // những gì phải giữ để khỏi giật khi nhân vật được dựng lại
 
 // Khai đủ mọi trường ngay từ đầu, dù chưa có giá trị: vật nào cũng cùng một khuôn thì máy chạy nhanh hơn hẳn (đo được: đỡ khoảng một phần ba)
-const TRONG = Object.fromEntries('head hunch tone code hairC hatC items hold left leftC pid b mood re re0 trip act v hand off mid path s dir lat x z y gy yaw yaw0 idle seat plain id role tag clip kind dist pause vendor nhom friend mate ban dat sideOf back den thua tap gone sat spot sp mov hop bx bz ox oz gx gz push jam ghost wait turnT h1 sx altT alt kerb ngo'.split(' ').concat(STATE).map((k) => [k, undefined]));
+const TRONG = Object.fromEntries('head hunch tone code hairC hatC items hold left leftC pid b mood re re0 trip act v hand off mid path s dir lat x z y gy yaw yaw0 idle seat plain id role tag clip kind dist pause vendor nhom friend mate ban dat sideOf back den thua tap gone sat spot sp mov hop bx bz ox oz gx gz push jam ghost ket ne len wait turnT h1 sx altT alt kerb ngo'.split(' ').concat(STATE).map((k) => [k, undefined]));
 
 export class Crowd {
   constructor(scene, world, nav, humanLod, quality, mats, human, humanFar = null) {
@@ -240,16 +240,17 @@ export class Crowd {
           if (d2 < 0.24) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.49 - d, 1.4 * dt), sx = d > 0.05 ? dx / d : -uz * m, sz = d > 0.05 ? dz / d : ux * m; a.x += sx * k - uz * 0.6 * dt * m; a.z += sz * k + ux * 0.6 * dt * m; hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); }
         }
         // người đang ngồi, đang đứng bán: vòng qua họ. Trừ lúc chính mình đang ngồi xuống hay vừa đứng dậy ở cái bàn ấy
-        if (pd < 70 && a.mov && !a.sat && !ghe && !toi && !(a.ghost > 0) && !(T && T.dir > 0 && T.s < 1.6)) {
-          let cham = false;
+        if (pd < 70 && a.mov && !a.sat && !ghe && !toi && !(a.len > 0 && (a.len -= dt)) && !(T && T.dir > 0 && T.s < 1.6)) {
+          let cham = false; if (a.ne > 0) { a.ne -= dt; a.push = Math.max(-1.7, (a.push || 0) - dt * 1.5); }
           for (const f of this.folk) {
             const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3) continue;
-            const ben = dz * tx - dx * tz, m = ben >= 0 ? 1 : -1; // mình đang lệch về bên nào của họ thì lách tiếp về bên ấy
+            const ben = dz * tx - dx * tz, m = a.ne > 0 ? -a.hand : ben >= 0 ? 1 : -1; // mình đang lệch về bên nào của họ thì lách tiếp về bên ấy; đã kẹt giữa hai người thì chọn hẳn phía lòng đường
             if (-(dx * tx + dz * tz) > 0.05) a.push = clamp((a.push || 0) + m * a.hand * dt * 1.4, -0.6, 1.5);
             if (d2 < 0.2) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.447 - d, Math.max(1.6, v) * dt), sx = d > 0.05 ? dx / d : -tz * m, sz = d > 0.05 ? dz / d : tx * m, r = 0.7 * dt * m; a.x += sx * k - tz * r; a.z += sz * k + tx * r; cham = true; } // chạm vai: vừa giãn ra vừa trượt ngang qua
           }
-          if (cham) { hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); if (hop < 0.3 * dt) { a.ket = (a.ket || 0) + dt; if (a.ket > 2.5) { a.ket = 0; a.ghost = 1.5; } } } else if (a.ket) a.ket = Math.max(0, a.ket - dt); // hai người ngồi chặn hai bên thì len qua, đừng giậm chân một chỗ
+          if (cham) { hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); if (hop < 0.3 * dt) { a.ket = (a.ket || 0) + dt; if (a.ket > 0.7 && !(a.ne > 0)) a.ne = 2.5; if (a.ket > 7) { a.ket = 0; a.len = 1.2; } } } else if (a.ket) a.ket = Math.max(0, a.ket - dt); // hai người ngồi chặn hai bên thì vòng ra ngoài mâm; vòng mãi không được mới len qua, đừng giậm chân một chỗ
         }
+        { const D = Math.hypot(a.x - X0, a.z - Z0), m = 3.7 * dt; if (D > m && D < 0.6) { a.x = X0 + ((a.x - X0) * m) / D; a.z = Z0 + ((a.z - Z0) * m) / D; } } // vừa chạy vừa bị xô ngang cũng không nhanh quá sức người
         a.mov = v > (a.mov ? 0.08 : 0.2);
         const there = T && T.wait > 0 && T.s >= T.len - 0.5; if (toi) a.den = false; else if (T && !a.mate) a.den = !!(there && a.spot && Math.hypot(a.spot.x - a.x, a.spot.z - a.z) < (a.den ? 0.5 : 0.15)); const sit = !toi && (a.den && a.spot || a.sat); if (face && v < 0.4) { const ty = Math.atan2(face.x - a.x, face.z - a.z), dy = wrapAngle(ty - a.yaw); if (re.turn || Math.abs(dy) > 0.9) a.yaw = dampAngle(a.yaw, re.turn ? ty : ty - Math.sign(dy) * 0.5, Math.min(4.5, (a.turnT = (a.turnT || 0) + dt) * 12), dt); } else { a.turnT = 0; if (sit && v < 0.1) a.yaw = dampAngle(a.yaw, a.sat ? T.to.yaw : a.spot.yaw, 5, dt); else if (there && !toi && v < 0.1 && T.to.yaw !== undefined && !a.mate) a.yaw = dampAngle(a.yaw, T.to.yaw, 4, dt); else if (a.mov) { a.yaw = dampAngle(a.yaw, Math.atan2(tx, tz), 5, dt); a.wait = false; } else if (a.wait && a.path) { this.at(a.path, a.s, o); a.yaw = dampAngle(a.yaw, Math.atan2(o[0] - a.x, o[1] - a.z), 4, dt); } else if (a.mate && !a.dat && v < 0.1) a.yaw = dampAngle(a.yaw, Math.atan2(a.mate.x - a.x, a.mate.z - a.z) - a.sideOf * 0.6, 2.5, dt); } // đứng trú thì quay mặt ra đường nhìn mưa; đứng lại với bạn thì xoay về phía nhau
         a.clip = sit ? (a.sat ? POSES[T.to.pose] : h1(a.phase * 5) < 0.6 ? 'tea' : 'sit') || 'sit' : 'stand'; a.kind = there && !sit && (a.act === 'theduc' || a.act === 'thamquan') ? a.act : a.pause > 0 ? a.tap : null;

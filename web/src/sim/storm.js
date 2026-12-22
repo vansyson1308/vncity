@@ -33,7 +33,7 @@ export class Storm {
     if (this.wet && !this.poured && v.rain > 0.5) { this.poured = true; A.ap = t; this.emit('mua', { moc: true, mag: 1, pha: 'ap', from: this.mua }); }
     if (this.wet && v.rain < 0.02) { this.wet = false; A.tanh = t; this.emit('tanh', { moc: true, mag: this.poured ? 1 : 0.5, from: this.mua }); this.sap = this.mua = null; } else if (this.sap && !this.wet && !soon && v.rain < 0.02 && t - A.sap > 5) this.sap = null; // trời dọa rồi thôi
     if (this.boom && t >= this.boom.t) { this.emit('sam', { mag: 0.4 + this.boom.near * 0.6, from: this.mua || this.sap }); this.boom = null; }
-    if ((this.gt -= dt) <= 0) { this.gt = 0.25; const p = sim.g.player.pos, g = v.wind * gust(p.x, p.z, t, Math.cos(W.windA), Math.sin(W.windA)); if (g > 0.92 && !this.high && t - (this.gioT || -99) > 9) { this.gioT = t; this.emit('gio', { mag: clamp(g - 0.5, 0, 1), dx: Math.cos(W.windA), dz: Math.sin(W.windA), from: this.sap }); } this.high = g > 0.75; }
+    if ((this.gt -= dt) <= 0) { this.gt = 0.25; const p = sim.g.player.pos, g = v.wind * gust(p.x, p.z, t, Math.cos(W.windA), Math.sin(W.windA)); const truoc = this.sap && !this.wet && W.to === 'gather' && W.left < 14 && (this.gioT || -99) < A.sap; /* gió luôn tới trước mưa, kể cả khi quãng này chưa có đợt giật nào */ if (truoc || (g > 0.92 && !this.high && t - (this.gioT || -99) > 9)) { this.gioT = t; this.emit('gio', { mag: clamp(g - 0.5, truoc ? 0.3 : 0, 1), dx: Math.cos(W.windA), dz: Math.sin(W.windA), from: this.sap }); } this.high = g > 0.75; }
     if ((this.nearT -= dt) <= 0) { this.nearT = 0.7; this.collect(sim); }
     this.scatter(dt, sim, t);
   }
