@@ -183,7 +183,7 @@ export class Chat {
   // các nút của Minh: hai chuyện hợp cảnh và một câu chào về
   next(c) {
     const { a, P, E, fam } = c, C = this.clock, add = (id, w, extra) => { if (c.used.has(id) || !this.L[id]) return; const t = this.minh(c, id, extra); if (t) L.push({ id, w: w * (0.7 + this.r() * 0.6), line: t }); }, L = [], bye = () => { const t = this.minh(c, c.voi || c.uot ? 'm_bye_voi' : 'm_bye') || this.minh(c, 'm_bye'); return { id: 'm_bye', line: t, bye: true }; };
-    c.picks = []; if (c.end) return; if (c.tim) { for (const d of ['m_thang', 'm_trai', 'm_phai', 'm_sau']) add(d, 1); c.picks = L; return; }
+    c.picks = []; if (c.end) return; if (c.n >= 5) { c.picks = [bye()]; return; } if (c.tim) { for (const d of ['m_thang', 'm_trai', 'm_phai', 'm_sau']) add(d, 1); c.picks = L; return; }
     if (c.cho) add(c.cho, 9, c.cho === 'm_an' ? { canh: [C.h < 11 && this.r() < 0.4 ? 'doi' : 'no'] } : c.cho === 'm_cuoc' ? { canh: [this.env.rides && this.env.rides() >= 3 ? 'co' : 'chua'] } : {});
     if (c.hon === 'loi') add('m_xinloi', 8); else if (c.hon === 'on') add('m_gidau', 8);
     if (c.n < c.max || L.length) {
