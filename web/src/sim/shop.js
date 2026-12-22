@@ -109,23 +109,24 @@ export class Shop {
   }
   vao(q) {
     const S = this.mo(q); if (!S.mo) { if (S.vi === 'som') return this.ke([`${VENUE[q.kind].vi[0].toUpperCase()}${VENUE[q.kind].vi.slice(1)} này chừng ${hh(S.h0 * 60)} mới mở.`, `This ${VENUE[q.kind].en} opens around ${hh(S.h0 * 60)}.`]); return this.ke(KE[S.vi]); }
-    if (!q.K.ngoi) return this.mo1(q); const L = this.gheTrong(q); if (!L.length) { if (q.kind === 'cattoc') return this.loi(q, S, 'ban'); return this.mo1(q, 'mang'); } this.ngoi(q, L[0], L.length === 1 && L.tong > 1);
+    if (!q.K.ngoi) return this.mo1(q); const L = this.gheTrong(q); if (!L.length) { if (q.kind === 'cattoc') return this.loi(q, S, 'ban'); if (q.kind === 'trada') { const [x, z] = q.out(1.5, 1.5); return this.ngoi(q, { x, z, yaw: q.yaw - 1.2, gia: 1 }, 'ke'); } // hàng nước thì lúc nào cũng kê thêm được một cái ghế nhựa
+      return this.mo1(q, 'mang'); } this.ngoi(q, L[0], L.length === 1 && L.tong > 1);
   }
   ngoi(q, e, cuoi = false) {
     const g = this.sim.g, P = g.player, S = this.mo(q); P.sit(e.x, e.z, e.yaw, g.stoolMesh); g.stoolMesh.visible = this.thieuGhe(e); g.cam.yaw = e.yaw + Math.PI + 0.5; g.cam.pitch = Math.max(g.cam.pitch, 0.16); g.G.tea = { t: q.kind === 'trada' ? 34 : 1e9, x: e.x, z: e.z, quan: q.id }; g.audio.click(); g.hud.hideCard();
     this.ses = { q, ghe: e, pid: S.pid, b: S.b, bill: 0, ly: 0, goi: null, mon: null, t0: this.sim.clock.t, vang: null }; if (e.s) { const k = this.sim.life.sitter(e.s.x, e.s.z, e.s.role, e.s.h0, e.s.h1); if (k && !g.crowd.away.has(k.b.id)) { g.crowd.away.add(k.b.id); this.ses.vang = k.b.id; } } // khách quen của ghế này hôm nay ngồi chỗ khác
-    this.mo1(q, cuoi ? 'cuoi' : null);
+    this.mo1(q, cuoi === 'ke' ? 'ke' : cuoi ? 'cuoi' : null);
   }
   thieuGhe(e) { const P = this.sim.by.props, l = P && P.near ? P.near(e.x, e.z, 0.4) : null; return !!(e.s === undefined && e.gia) || (Array.isArray(l) && l.some((o) => (o.kind === 'ghe' || o.k === 'ghe') && Math.hypot(o.x - e.x, o.z - e.z) > 0.3)); }
   // chào một câu theo đúng những gì chủ quán biết về mình, rồi mở thực đơn
   chao(q, S, vi) {
     const C = this.sim.clock, r = this.r(q, true), lan = r.d !== C.day, quen = r.n > 0 && r.mon, cach = C.day - r.d, v = quen ? { mon: this.monTen(r.mon[0], r.mon[1]) } : {}; const a = this.chuQuan(q, S); this.sim.memory.meet(S.pid, 0.35); if (lan) { r.n++; r.d = C.day; }
     if (a && !(a.re && a.re.clip)) this.sim.react(a, { t: 2.2, look: this.sim.g.player.pos, turn: false }, this.sim.bus.emit('chao', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.4 }));
-    if (vi === 'mang') return ['mang']; if (r.no > 0) return ['no', { tien: nghin(r.no) }]; if (this.uot > 0.5 && C.rain > 0.05) return ['uot']; if (r.moi > 0 && q.K.ngoi && lan) return ['moi_lai'];
+    if (vi === 'mang') return ['mang']; if (r.no > 0) return ['no', { tien: nghin(r.no) }]; if (this.uot > 0.5 && C.rain > 0.05) return ['uot']; if (r.moi > 0 && q.K.ngoi && lan) return quen && this.ban1(q, r.mon[0]) ? ['quen_moi', v] : ['moi_lai'];
     if (q.kind === 'trada' && this.con1(q, 'da') < 1 && C.cold < 0.45) return ['het_da']; if (q.kind === 'bia' && this.con1(q, 'bom') < 1) return ['het_bom'];
-    if (lan && quen && q.K.ngoi && GOODS[r.mon[0]] && this.thucDon(q).includes(r.mon[0])) return [cach >= 4 ? 'lau' : 'quen', v]; if (lan && r.n > 1 && q.K.ngoi) return ['lai']; if (this.toc >= C.day - 1 && q.kind !== 'cattoc' && r.n > 1) return ['toc']; if (!lan && q.K.ngoi && r.n) return ['ngoi']; if (vi === 'cuoi') return [q.kind === 'trada' ? 'moi_cuoi' : `moi_${q.kind}`]; return [`moi_${q.kind}`];
+    if (lan && quen && q.K.ngoi && GOODS[r.mon[0]] && this.thucDon(q).includes(r.mon[0])) return [cach >= 4 ? 'lau' : 'quen', v]; if (lan && r.n > 1 && q.K.ngoi && vi !== 'ke') return ['lai']; if (this.toc >= C.day - 1 && q.kind !== 'cattoc' && r.n > 1) return ['toc']; if (!lan && q.K.ngoi && r.n) return ['ngoi']; if (vi === 'ke') return ['ke_ghe']; if (vi === 'cuoi') return [q.kind === 'trada' ? 'moi_cuoi' : `moi_${q.kind}`]; return [`moi_${q.kind}`];
   }
-  uiOn() { if (!this.ui && typeof document !== 'undefined') this.ui = new Menu(); return this.ui; }
+  uiOn() { if (!this.ui && typeof document !== 'undefined') this.ui = new Menu(() => !this.sim.g.hud.modal); return this.ui; }
   mo1(q, vi = null, line = null) { // mở thực đơn. line: câu đã chọn sẵn
     const S = this.mo(q); if (!S.b) return; const ui = this.uiOn(); if (!ui) return; const [k, v] = line || this.chao(q, S, vi), st = this.stock(q), r = this.r(q, true), dan = this.dan[q.id] || (this.dan[q.id] = r.mon && r.mon[1] ? { [r.mon[1]]: 1 } : {}), ngon = r.mon && st.mon.find((m) => m.k === r.mon[0] && !m.het), C = this.sim.clock; if (this.ses) this.ses.them = null;
     if (!this.ses && q.K.ngoi) st.mon = st.mon.filter((m) => GOODS[m.k].tay); // hết chỗ thì chỉ bán thứ cầm đi được
@@ -134,19 +135,20 @@ export class Shop {
     const dung = new Set(mon.flatMap((m) => (m.het ? [] : GOODS[m.k].tuy || []))), chips = q.K.opt.filter((o) => dung.has(o)).map((o) => ({ ten: pick(OPT[o]), on: !!dan[o], fn: () => { const on = !dan[o]; for (const x in dan) delete dan[x]; if (on) dan[o] = 1; this.mo1(q, null, [k, v]); } }));
     if (this._me) this._me.text = ''; ui.open({ who: this.ai(q, S), line: pick(noi(k, S.b, v, C.day)), items: items.slice(0, 5), dan: chips, thoi: pick(this.ses ? ['Ngồi chơi đã', 'Just sit for now'] : ['Thôi ạ', 'No, thanks']) }); ui.q = q;
   }
+  ban1(q, k) { return this.thucDon(q).includes(k) && (!GOODS[k].kho || this.con1(q, GOODS[k].kho) >= 1); } // món ấy lúc này còn bán không: gọi tạm món khác vì hết hàng thì không đổi món quen
   danCho(q, k) { const d = this.dan[q.id] || {}, t = GOODS[k].tuy || []; return t.find((o) => d[o]) || null; }
   dong1() { if (this.ui) this.ui.close(); }
 
   // ----- gọi món -----
   goi(q, k) {
     const S = this.mo(q), G = GOODS[k], g = this.sim.g, r = this.r(q, true), s = this.ses; if (!S.mo) { this.dong1(); return; } const n = G.kho ? this.con1(q, G.kho) : Infinity; if (n < 1) return this.mo1(q, null, [G.kho === 'da' ? 'het_da' : G.kho === 'bom' ? 'het_bom' : 'het', { mon: G.n }]);
-    let p = this.gia(q, k), moi = false; if (s && r.moi > 0 && p <= 20000) { p = 0; moi = true; } const no = s ? s.bill : 0, cho = p <= 10000 && r.no === 0 && no === 0;
+    let p = this.gia(q, k), moi = false; if (q.K.ngoi && r.moi > 0 && p <= 20000) { p = 0; moi = true; } const no = s ? s.bill : 0, cho = p <= 10000 && r.no === 0 && no === 0;
     if (G.viec) return this.dichVu(q, k, p, S);
     if (g.passport.money < no + p && !(s && cho)) { g.hud.toast(T('g_poor'), 5); return; }
-    if (!s && !this.sim.pay(-p)) return; if (G.kho) this.lay(q, G.kho); if (moi) r.moi--; const dan = this.danCho(q, k), e = this.sim.bus.emit('mua_hang', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.5, mon: k }), a = this.chuQuan(q, S); this.dong1();
-    if (G.an) { if (!r.mon || r.mon[0] === k) r.mon = [k, dan, (r.mon ? r.mon[2] : 0) + 1]; else if (r.mon[2] <= 1) r.mon = [k, dan, 1]; else r.mon[2]--; this.sim.memory.learn(S.pid, 'mon', { x: k, w: 0.7 }); }
+    if (!s && p && !this.sim.pay(-p)) return; if (G.kho) this.lay(q, G.kho); if (moi) r.moi--; const dan = this.danCho(q, k), e = this.sim.bus.emit('mua_hang', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.5, mon: k }), a = this.chuQuan(q, S); this.dong1();
+    if (G.an && !(r.mon && r.mon[0] !== k && !this.ban1(q, r.mon[0]))) { if (!r.mon || r.mon[0] === k) r.mon = [k, dan, (r.mon ? r.mon[2] : 0) + 1]; else if (r.mon[2] <= 1) r.mon = [k, dan, 1]; else r.mon[2]--; this.sim.memory.learn(S.pid, 'mon', { x: k, w: 0.7 }); }
     if (G.con) this.say = Math.min(Math.max(this.say, this.sim.clock.t) + 25, this.sim.clock.t + 60);
-    if (!s) { g.audio.coin(); if (G.giu) { this.do.nhan(G.giu, k); this.loi(q, S, G.giu === 'o' ? 'ban_o' : 'ban_do'); } else { this.do.cam(k, G); this.loi(q, S, 'ban_do'); } if (a) this.sim.react(a, { t: 2.4, clip: this.tayLam(a), look: g.player.pos }, e); return; }
+    if (!s) { if (p) g.audio.coin(); if (G.giu) { this.do.nhan(G.giu, k); this.loi(q, S, G.giu === 'o' ? 'ban_o' : 'ban_do'); } else { this.do.cam(k, G); this.loi(q, S, 'ban_do'); } if (a) this.sim.react(a, { t: 2.4, clip: this.tayLam(a), look: g.player.pos }, e); return; }
     s.bill += p; s.tong = (s.tong || 0) + 1; const lam = q.kind === 'trada' ? 3.4 : q.kind === 'bia' ? 3 : G.tay ? 5.5 : 6.5, ban = this.khach.ban(q); s.goi = { k, dan, t: lam + ban, lam, e, moi }; this.loi(q, S, ban > 1.5 ? 'ban' : q.kind === 'trada' || q.kind === 'bia' ? 'rot' : 'lam', {}, 4);
   }
   tayLam(a) { return a && /^sit|^tea$/.test(a.clip) ? 'sitwork' : 'work'; }
@@ -188,7 +190,7 @@ export class Shop {
     if (this.ui && this.ui.on && !this.ses && (!this.ui.q || !this.ganQuan(this.ui.q, x, z, 5))) this.dong1(); if (this.ui && this.ui.on && (g.hud.modal || g.G.photo || g.story.busy)) this.dong1();
     if (this.dv) { const v = this.dv, a = this.chuQuan(v.q, v.S); v.t -= dt; if (a && !(v.nhin > 0)) { v.nhin = 1.6; sim.react(a, { t: 2, clip: this.tayLam(a), look: v.q.kind === 'suaxe' ? P.bikePos : P.pos }, v.e); g.audio.noise(0.12, v.k === 'rua' ? 2400 : v.k === 'cat_toc' ? 5200 : 700, 2, 0.06); } v.nhin -= dt; if (v.t <= 0) this.xongViec(); else if (!this.ganQuan(v.q, x, z, 12)) this.dv = null; }
     const s = this.ses; if (!s) return; if (P.mode !== 'sit' || Math.hypot(x - s.ghe.x, z - s.ghe.z) > 0.8) { this.dungDay(); return; } const q = s.q, tea = g.G.tea; if (tea && q.kind !== 'trada' && tea.t < 1e8) tea.t = 1e9; // chuyện vặt của bà hàng nước chỉ có ở hàng nước
-    if (g.story.busy) return; const nhay = Math.abs(C.jump) > 4;
+    if (g.story.busy) return; const nhay = Math.abs(C.t - (s.tt ?? C.t)) > 4; s.tt = C.t; // giờ nhảy trong lúc màn tối cũng tính
     if (nhay && s.mon) s.mon.t = 0; if (nhay && s.goi) s.goi.t = 0;
     if (s.goi) { const o = s.goi, a = this.chuQuan(q); o.t -= dt; if (a && o.t < o.lam && !o.dang) { o.dang = true; sim.react(a, { t: o.lam, clip: this.tayLam(a), look: P.pos, v: 0, pri: 3 }, o.e); g.audio.tone(1900, 0.05, 'triangle', 0.05); } if (o.t <= 0) this.bung(s); }
     else if (s.mon) this.do.nhap(dt, s);

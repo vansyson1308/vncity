@@ -17,9 +17,9 @@ body.quan #wait, body.quan #prompt, body.quan #touchbtns { display: none !import
 @media (max-height: 520px) { #quan { padding: 8px 12px; bottom: 8px; width: min(680px, calc(100vw - 24px)); } #quan .loi { margin-bottom: 6px; font-size: 14.5px; } #quan .mon button { min-height: 44px; } #quan .dan { margin-top: 6px; } #quan .dan button { min-height: 34px; padding: 3px 12px; } }`;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export class Menu {
-  constructor() {
+  constructor(ranh = () => true) { // ranh: lúc này phím số có thuộc về thực đơn không
     this.box = null; this.on = false; this.items = []; this.t = 0; this.onClose = null;
-    addEventListener('keydown', (e) => { if (!this.on || e.repeat) return; const n = +e.key; if (n >= 1 && n <= this.items.length) this.pick(n - 1); });
+    addEventListener('keydown', (e) => { if (!this.on || e.repeat || !ranh()) return; const n = +e.key; if (n >= 1 && n <= this.items.length) this.pick(n - 1); });
   }
   dom() { if (this.box) return this.box; const st = el('style'); st.textContent = CSS; document.head.append(st); const b = (this.box = el('div', 'paper hidden')); b.id = 'quan'; b.setAttribute('role', 'dialog'); document.body.append(b); return b; }
   // o: { who, line, items: [{ ten, phu, gia, het, nhat, fn }], dan: [{ ten, on, fn }], thoi: chữ trên nút thôi, onClose }
