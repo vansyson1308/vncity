@@ -5,6 +5,7 @@ import { FIELD_GLSL, HMAX, litFragment } from '../engine/fields.js';
 import { arrayTexture, groundTextures, GROUND_SCALE, noiseTexture, waterNormals, leafTexture } from './textures.js';
 import { facadeTexture, facadeMaterial } from './facades.js';
 import { DETAIL_GLSL } from './detail.js';
+import { pavingGLSL, PAVE_VS } from './paving.js';
 import { LEAF_PARS, LITTER_GLSL, leafColor, leafShrink } from '../engine/season.js';
 
 // Nước trên mặt đường. wetness trả về (độ ướt, vũng nước); wetSheen là lớp phản chiếu; rainRings là vòng nước do giọt mưa.
@@ -48,38 +49,33 @@ export function buildMaterials(renderer, quality, atlas) {
   M.ground.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, skyU, { uGround: { value: gtex }, uNoise: { value: noise } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aLayer; varying float vLayer; varying vec3 vWPos; varying vec3 vWN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvLayer = aLayer; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aLayer; varying float vLayer; varying vec3 vLay; varying vec2 vPv; varying vec3 vWPos; varying vec3 vWN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${PAVE_VS} vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = objectNormal;`);
     sh.fragmentShader = litFragment(sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        precision highp sampler2DArray; uniform sampler2DArray uGround; uniform sampler2D uNoise; varying float vLayer; varying vec3 vWPos; varying vec3 vWN;
-        ${SKY_GLSL}${FIELD_GLSL}${lo ? WET_GLSL.replace('i < 7', 'i < 4').replace('float(i) * 0.75', 'float(i) * 2.2') : WET_GLSL}
+        precision highp sampler2DArray; uniform sampler2DArray uGround; uniform sampler2D uNoise; varying float vLayer; varying vec3 vLay; varying vec2 vPv; varying vec3 vWPos; varying vec3 vWN;
+        ${SKY_GLSL}${FIELD_GLSL}${lo ? WET_GLSL.replace('i < 7', 'i < 4').replace('float(i) * 0.75', 'float(i) * 2.2') : WET_GLSL}${pavingGLSL(!lo)}
         const float GS[${GROUND_SCALE.length}] = float[${GROUND_SCALE.length}](${GROUND_SCALE.map((v) => v.toFixed(5)).join(',')});`)
       .replace('#include <map_fragment>', `
-        float gl = floor(vLayer + 0.5);
+        float gl = floor(vLayer + 0.5), gb = gl < 11.5 ? gl : gl < 14.5 ? 0.0 : 1.0;
         vec2 guv = abs(vWN.y) > 0.5 ? vWPos.xz : vec2(vWPos.x + vWPos.z, vWPos.y);
-        vec4 gtx = texture(uGround, vec3(guv * GS[int(gl)], gl));
+        vec4 gtx = texture(uGround, vec3(guv * GS[int(gb)], gb));
         vec3 gn = texture(uNoise, vWPos.xz * 0.011).rgb, gn2 = texture(uNoise, vWPos.xz * 0.083).rgb, gn3 = ${lo ? 'gn.gbr' : 'texture(uNoise, vWPos.xz * 0.031 + 0.37).rgb'};
-        float isAsph = 1.0 - step(0.5, gl), hard = step(gl, 2.5) + step(5.5, gl) * step(gl, 7.5) + step(10.5, gl) + step(3.5, gl) * step(gl, 4.5);
+        float isAsph = 1.0 - step(0.5, gb), hard = step(gb, 2.5) + step(5.5, gb) * step(gb, 7.5) + step(10.5, gb) + step(3.5, gb) * step(gb, 4.5);
         float gvar = 0.8 + 0.4 * (gn.r * 0.6 + gn2.g * 0.4);
-        gtx.rgb *= mix(gvar, 1.0, step(5.5, gl) * step(gl, 7.5) * 0.6);
+        gtx.rgb *= mix(gvar, 1.0, step(5.5, gb) * step(gb, 7.5) * 0.6);
         vec4 gocc = occAt(vWPos.xz);
-        // mặt nhựa: mảng vá sẫm màu mép thẳng, vệt dầu, lớp bụi sáng nơi bánh xe ít lăn tới
-        if (isAsph > 0.5) {
-          ${lo ? '' : `vec2 pc = floor(vWPos.xz / vec2(5.3, 3.7)), pf = fract(vWPos.xz / vec2(5.3, 3.7)); float ph = hash12(pc + 7.0);
-          vec2 pq = abs(pf - 0.5) - vec2(0.16 + 0.26 * hash12(pc), 0.14 + 0.24 * hash12(pc + 3.0)); float patch_ = step(0.8, ph) * smoothstep(0.012, 0.0, max(pq.x, pq.y));
-          float seam = step(0.8, ph) * smoothstep(0.02, 0.0, abs(max(pq.x, pq.y)));
-          gtx.rgb *= mix(vec3(1.0), vec3(0.74, 0.74, 0.76), patch_ * 0.75) * (1.0 - 0.4 * seam);`}
-          gtx.rgb *= mix(vec3(0.88, 0.88, 0.9), vec3(1.14, 1.1, 1.02), gn3.r);
-          gtx.rgb *= 1.0 - 0.45 * smoothstep(0.7, 0.92, gn2.b * 0.5 + gn3.g * 0.5);
-        }
-        // vỉa hè cũ: viên bong, viên thay mới, rêu ở chỗ khuất nắng
-        if (gl > 0.5 && gl < 1.5) { float th = hash12(floor(vWPos.xz / 0.4)); gtx.rgb *= 0.9 + 0.2 * th; gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.6, 0.52, 0.42), step(0.985, th) * 0.8);
-          gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.7, 0.45), clamp(gocc.b * 1.2 + gocc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, gn2.r) * 0.7); }
+        // lòng đường, vỉa hè: hoa văn ở paving.js
+        if (isAsph > 0.5) { gtx.rgb = roadway(gtx.rgb, vWPos.xz, gl > 11.5 ? 0.0 : vLay.x, gn, gn2, gn3); if (gl > 11.5) gtx.rgb = roadDecal(gl, gtx.rgb, vLay.yz, vLay.x, gn2); }
+        else if (gl == 1.0) gtx.rgb = pavement(gtx.rgb, vPv, floor(vLay.x * 255.0 + 0.5), vLay.z, gocc, gn, gn2);
+        else if (gl > 14.5) { vec2 cm = abs(vLay.yz - 0.5) * 2.0; gtx.rgb *= mix(vec3(0.6, 0.585, 0.55), vec3(0.8, 0.78, 0.73), vLay.x) * (0.8 + 0.4 * gn2.r) * (1.0 - 0.35 * smoothstep(0.88, 1.0, max(cm.x, cm.y) + (gn2.g - 0.5) * 0.1)); }
+        else if (gl > 5.5 && gl < 7.5) { // sơn kẻ đường mòn dần, lộ nhựa bên dưới
+          vec3 rd_ = roadway(texture(uGround, vec3(guv * GS[0], 0.0)).rgb * gvar, vWPos.xz, 0.0, gn, gn2, gn3); gtx.rgb = mix(gtx.rgb * 0.82, rd_, clamp(0.12 + smoothstep(0.42, 0.72, ${lo ? 'gn2.g' : 'texture(uNoise, vWPos.xz * 0.61).g * 0.6 + gn2.r * 0.4'}) * 0.95, 0.0, 1.0)); }
+        else if (gl == 2.0) gtx.rgb *= vWN.y > 0.5 ? vec3(0.98, 0.95, 0.9) : vec3(0.86, 0.82, 0.75) * mix(0.42, 1.0, smoothstep(0.0, 0.11, vWPos.y));
         // cỏ công viên: chỗ xanh chỗ úa, gốc cây trơ đất
         if (gl > 2.5 && gl < 3.5) { gtx.rgb = mix(vec3(dot(gtx.rgb, vec3(0.35, 0.5, 0.15))), gtx.rgb, 0.62) * mix(vec3(1.0, 1.02, 0.9), vec3(1.5, 1.22, 0.86), smoothstep(0.35, 0.8, gn3.g * 0.6 + gn2.r * 0.4)); gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(1.0, 0.72, 0.5), gocc.g * smoothstep(0.4, 0.75, gn2.b) * 0.8); }
-        gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gl, 2.5) * 0.55);
-        if (vWN.y > 0.5) gtx.rgb = litter(gtx.rgb, vWPos, gocc.g, gn2.g * 0.6 + gn3.r * 0.4, isAsph > 0.5 ? 0.55 : 1.0, length(vWPos - cameraPosition));
+        gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gb, 2.5) * 0.4);
+        if (vWN.y > 0.5) gtx.rgb = litter(gtx.rgb, vWPos, gocc.g + (gl < 0.5 ? smoothstep(0.55, 0.95, vLay.x) * 0.5 : 0.0), gn2.g * 0.6 + gn3.r * 0.4, isAsph > 0.5 ? 0.55 : 1.0, length(vWPos - cameraPosition));
         diffuseColor.rgb *= gtx.rgb;
         // ----- ướt: chỗ có mái che thì khô, chỗ trũng thì đọng vũng, nước rút dần từ chỗ cao -----
         vec2 wt = wetness(vWPos, gocc, hard, isAsph, uNoise); float gwet = wt.x, gpud = wt.y;

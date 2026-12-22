@@ -41,14 +41,14 @@ export class Chunks {
     { // mặt đất
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(m.ground.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.ground.nrm, 3, true));
-      g.setAttribute('aLayer', new THREE.BufferAttribute(m.ground.lay, 1)); g.setIndex(new THREE.BufferAttribute(m.ground.idx, 1));
+      g.setAttribute('aLayer', new THREE.BufferAttribute(m.ground.lay, 4)); g.setIndex(new THREE.BufferAttribute(m.ground.idx, 1));
       g.boundingSphere = sphere(2, 2);
       const mesh = place(new THREE.Mesh(g, M.ground)); mesh.receiveShadow = true;
     }
     if (m.deck) { // mặt cầu nâng: lưới riêng, có đổ bóng xuống đất
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(m.deck.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.deck.nrm, 3, true));
-      g.setAttribute('aLayer', new THREE.BufferAttribute(m.deck.lay, 1)); g.setIndex(new THREE.BufferAttribute(m.deck.idx, 1));
+      g.setAttribute('aLayer', new THREE.BufferAttribute(m.deck.lay, 4)); g.setIndex(new THREE.BufferAttribute(m.deck.idx, 1));
       g.boundingSphere = sphere(Math.max(4, m.deckTop || 12), 8);
       const mesh = place(new THREE.Mesh(g, M.ground)); mesh.castShadow = true; mesh.receiveShadow = true;
     }
