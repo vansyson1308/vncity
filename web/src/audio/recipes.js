@@ -29,10 +29,10 @@ const loop = (x, sr = SR) => { dc(x); const k = LOOP / rms(x); each(x, (v) => { 
 const shot = (x, sr = SR, p = 0.92) => { const n = Math.min(x.length, Math.round(sr * 0.012)); for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n; const k = p / peak(x); each(x, (v) => v * k); return { data: x, sr, loop: false }; };
 
 // ----- máy nổ: rải từng tiếng nổ lên vòng tròn, mỗi tiếng là ống xả ngân (modes) kèm một nhúm khí -----
-function engine(seed, { hz, n, modes, gas = 0.5, gf = 900, tick = 0, tf = 3200, lp = 3800, rough = 0.1, hiss = 0, hf = 1200, whine = 0, wf = 0, drive = 1.6, off = 0 }) {
+function engine(seed, { hz, n, modes, gas = 0.5, gf = 900, tick = 0, tf = 3200, lp = 3800, rough = 0.1, hiss = 0, hf = 1200, whine = 0, wf = 0, drive = 1.6, off = 0, hp = 150, air = 1 }) {
   const R = rng(seed), L = n / hz, x = buf(L), N = x.length;
   for (let i = 0; i < n; i++) { const at = (i + (R() - 0.5) * rough * 0.35 + (i & 1 ? off : 0)) / hz, a = 1 + (R() - 0.5) * rough * 3; ping(x, ((at % L) + L) % L, modes, a, SR, true, -0.6); puff(x, ((at % L) + L) % L, 0.018, gf, 0.8, gas * a, R, SR, 'bp', true, 0.0008); if (tick) puff(x, (at + 0.35 / hz) % L, 0.004, tf, 1.2, tick, R, SR, 'bp', true, 0.0004); }
-  const p = peak(x); each(x, (v) => Math.tanh((v / p) * drive)); if (hiss) mix(x, filt(noise(N, R), 'bp', hf, 0.5, SR, true), hiss);
+  const p = peak(x); each(x, (v) => Math.tanh((v / p) * drive)); filt(x, 'hp', hp, 0.6, SR, true); { const y = x.slice(), n0 = y.length; for (let i = 0; i < n0; i++) x[i] += (y[i] - y[(i + n0 - 1) % n0]) * 3.2 * air; } if (hiss) mix(x, filt(noise(N, R), 'bp', hf, 0.5, SR, true), hiss);
   if (whine) { const k = Math.round(wf * L); for (let i = 0; i < N; i++) x[i] += (Math.sin((TAU * k * i) / N) + 0.4 * Math.sin((TAU * 2 * k * i) / N)) * whine; }
   return loop(filt(x, 'lp', lp, 0.7, SR, true));
 }
@@ -42,7 +42,7 @@ const TONE = [[1, 1, 1], [0.94, 0.86, 0.78], [1, 1.12, 1.38], [0.98, 0.8, 0.98],
 function voice(x, at, dur, f0, tone, v0, v1, amp, sr, R, ring = true, breath = 0.05) {
   const n = Math.round(dur * sr), N = x.length, s0 = Math.round(at * sr), A = VOW[v0], B = VOW[v1], T = TONE[tone], st = [0, 0, 0, 0, 0, 0]; let ph = 0, was = 0, r = [0, 0, 0], c = [0, 0, 0], g = [0, 0, 0];
   for (let i = 0; i < n; i++) {
-    const u = i / n; if (!(i & 31)) { const w = Math.min(1, u * 1.6); for (let k = 0; k < 3; k++) { const f = A[k] + (B[k] - A[k]) * w, bw = 70 + k * 45; r[k] = Math.exp((-Math.PI * bw) / sr); c[k] = 2 * r[k] * Math.cos((TAU * f) / sr); g[k] = (1 - r[k]) * [1, 0.8, 0.5][k] * 2; } }
+    const u = i / n; if (!(i & 31)) { const w = Math.min(1, u * 1.6); for (let k = 0; k < 3; k++) { const f = A[k] + (B[k] - A[k]) * w, bw = 70 + k * 45; r[k] = Math.exp((-Math.PI * bw) / sr); c[k] = 2 * r[k] * Math.cos((TAU * f) / sr); g[k] = (1 - r[k]) * [1, 2.4, 2.6][k] * 2; } }
     const p = u < 0.5 ? T[0] + (T[1] - T[0]) * u * 2 : T[1] + (T[2] - T[1]) * (u - 0.5) * 2; ph += (f0 * p) / sr; if (ph >= 1) ph -= 1; const raw = (ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) ** 2 : 0) + (R() - 0.5) * breath, s = (raw - was * 0.93) * 2.4; was = raw; let y = 0;
     for (let k = 0; k < 3; k++) { const o = s * g[k] + c[k] * st[k * 2] - r[k] * r[k] * st[k * 2 + 1]; st[k * 2 + 1] = st[k * 2]; st[k * 2] = o; y += o; }
     const e = Math.min(1, u * 9) * Math.min(1, (1 - u) * (tone === 5 ? 9 : 4)), j = ring ? (s0 + i) % N : s0 + i; if (j < N) x[j] += y * e * amp;
@@ -53,8 +53,8 @@ function babble(seed, sec, men, sr, lp, { hush = 0, laugh = 0 } = {}) {
   const R = rng(seed), x = buf(sec, sr); for (let m = 0; m < men; m++) {
     const f0 = R() < 0.5 ? 105 + R() * 45 : 185 + R() * 60, amp = 0.35 + R() * 0.65, talk = hush ? 0.35 : 0.6; let t = R() * sec; const end = t + sec;
     while (t < end) { const n = 2 + ((R() * 8) | 0), k = f0 * (0.94 + R() * 0.16), rate = 0.15 + R() * 0.06; for (let i = 0; i < n && t < end - 0.2; i++) { const d = rate * (i === n - 1 ? 1.5 : 0.8 + R() * 0.4); voice(x, t % sec, d, k * (1 - i * 0.008), (R() * 6) | 0, (R() * 7) | 0, (R() * 7) | 0, amp, sr, R); t += d * 1.06; }
-      if (laugh && R() < laugh) for (let i = 0; i < 5 && t < end; i++) { voice(x, t % sec, 0.09, k * (1.35 - i * 0.06), 1, 0, 0, amp * 0.8, sr, R, true, 0.6); t += 0.15; } t += (0.25 + R() * 1.6) / talk * 0.7; } }
-  return loop(filt(filt(x, 'hp', 260, 0.7, sr, true), 'lp', lp, 0.6, sr, true), sr);
+      if (laugh && R() < laugh) for (let i = 0; i < 5 && t < end; i++) { voice(x, t % sec, 0.09, k * (1.35 - i * 0.06), 1, i & 1 ? 0 : 6, 0, amp * 0.6, sr, R, true, 0.14); t += 0.15; } t += (0.25 + R() * 1.6) / talk * 0.7; } }
+  return loop(filt(filt(x, 'hp', 330, 0.6, sr, true), 'lp', lp, 0.6, sr, true), sr);
 }
 // ----- mưa: rải giọt trên vòng tròn. drop(x, t, R) vẽ một giọt -----
 const rain = (seed, sec, perSec, drop, bed) => { const R = rng(seed), x = buf(sec); for (let i = 0; i < sec * perSec; i++) drop(x, R() * sec, R); if (bed) bed(x, R); return loop(x); };
@@ -69,11 +69,11 @@ export const SOUNDS = {
   may_so: () => engine(11, { hz: 22, n: 34, modes: [[92, 1, 55], [185, 0.55, 70], [410, 0.32, 130], [980, 0.12, 240]], gas: 0.42, gf: 950, tick: 0.16, rough: 0.12 }),
   may_ga: () => engine(12, { hz: 24, n: 36, modes: [[78, 1, 60], [150, 0.6, 75], [330, 0.22, 140]], gas: 0.24, gf: 640, tick: 0.05, rough: 0.07, lp: 2600, hiss: 0.05, hf: 1500, whine: 0.018, wf: 410 }),
   may_cub: () => engine(13, { hz: 26, n: 40, modes: [[128, 0.9, 80], [300, 0.7, 110], [720, 0.42, 190], [1500, 0.16, 300]], gas: 0.5, gf: 1500, tick: 0.2, rough: 0.16, lp: 5200 }),
-  may_oto: () => engine(14, { hz: 46, n: 72, modes: [[64, 1, 70], [128, 0.5, 90], [260, 0.14, 160]], gas: 0.1, gf: 500, rough: 0.05, lp: 1900, hiss: 0.2, hf: 800, drive: 1.1 }),
-  may_buyt: () => engine(15, { hz: 34, n: 54, modes: [[52, 1, 40], [104, 0.7, 60], [240, 0.3, 120], [1700, 0.1, 420]], gas: 0.4, gf: 1300, tick: 0.3, tf: 2300, rough: 0.12, lp: 3000, hiss: 0.12, hf: 600 }),
+  may_oto: () => engine(14, { hz: 46, n: 72, modes: [[64, 1, 70], [128, 0.5, 90], [260, 0.14, 160]], gas: 0.1, gf: 500, rough: 0.05, lp: 1900, hiss: 0.2, hf: 800, drive: 1.1, hp: 85 }),
+  may_buyt: () => engine(15, { hz: 34, n: 54, modes: [[52, 1, 40], [104, 0.7, 60], [240, 0.3, 120], [1700, 0.1, 420]], gas: 0.4, gf: 1300, tick: 0.3, tf: 2300, rough: 0.12, lp: 3000, hiss: 0.12, hf: 600, hp: 80 }),
   may_dien: () => { const R = rng(16), x = buf(1.6), N = x.length; for (const [f, a] of [[96, 0.2], [430, 0.35], [860, 0.22], [2580, 0.07]]) { const k = Math.round(f * 1.6); for (let i = 0; i < N; i++) x[i] += Math.sin((TAU * k * i) / N) * a * (1 + 0.25 * Math.sin((TAU * 11 * i) / N)); } return loop(mix(x, filt(noise(N, R), 'bp', 950, 0.5, SR, true), 0.55)); },
   xe_dap: () => { const R = rng(17), x = buf(2); for (let i = 0; i < 30; i++) ping(x, i / 15, [[2600, 0.5, 260], [4300, 0.4, 340], [1300, 0.2, 200]], 0.7 + R() * 0.5, SR, true); return loop(wash(x, R, 'bp', 1400, 0.5, 0.35)); },
-  xe_xa: () => { const R = rng(18), x = filt(noise(SR * 5, R), 'lp', 170, 0.6, SR, true), y = filt(noise(SR * 5, R), 'bp', 620, 0.5, SR, true); mix(x, y, 0.22 * rms(x) / rms(y)); const N = x.length; return loop(each(x, (v, i) => v * (1 + 0.22 * Math.sin((TAU * 2 * i) / N) + 0.16 * Math.sin((TAU * 5 * i) / N + 1)))); },
+  xe_xa: () => { const R = rng(18), x = filt(noise(SR * 5, R), 'lp', 170, 0.6, SR, true), y = filt(noise(SR * 5, R), 'bp', 620, 0.5, SR, true); mix(x, y, 0.4 * rms(x) / rms(y)); const N = x.length; return loop(each(x, (v, i) => v * (1 + 0.22 * Math.sin((TAU * 2 * i) / N) + 0.16 * Math.sin((TAU * 5 * i) / N + 1)))); },
   // còi: màng thép rung cứng, nhiều hoạ âm lẻ, hai cục còi lệch nhau. Để dài 1,2 giây, người gọi cắt ngắn bằng dur
   coi_so: () => honk(21, [[418, 1]], 0.5, 2600), coi_ga: () => honk(22, [[492, 1], [418, 0.45]], 0.42, 3000), coi_oto: () => honk(23, [[415, 1], [508, 0.9]], 0.3, 2700), coi_buyt: () => honk(24, [[233, 1], [294, 0.9], [349, 0.7]], 0.62, 2100),
   coi_tau: () => { const x = buf(2.4), R = rng(25); for (const [f, a] of [[311, 1], [370, 0.85], [466, 0.7], [233, 0.4]]) reed(x, 0, 2.3, f, a, SR, 0.002); mix(x, filt(noise(x.length, R), 'bp', 1500, 0.5), 0.12); each(x, (v, i) => v * Math.min(1, i / SR * 9) * Math.min(1, (x.length - i) / SR * 4)); return shot(filt(x, 'lp', 2600, 0.7)); },
@@ -96,7 +96,7 @@ export const SOUNDS = {
   buoc_uot: () => { const R = rng(55), x = buf(0.24); puff(x, 0, 0.05, 1700, 0.6, 0.8, R); puff(x, 0.035, 0.11, 2900, 0.7, 0.45, R, SR, 'bp', false, 0.02); for (let i = 0; i < 7; i++) drip(x, 0.03 + R() * 0.12, R, 0.3); return shot(x); }, // lép nhép
   dep: () => { const R = rng(56), x = buf(0.26); puff(x, 0, 0.018, 1700, 0.7, 0.6, R); puff(x, 0.115, 0.022, 2300, 0.9, 1, R, SR, 'bp', false, 0.0006); ping(x, 0.115, [[340, 0.4, 110]], 1); return shot(x); }, // dép lê: gót đập
   // ----- nơi chốn -----
-  ri_rao: () => babble(61, 9, 4, 16000, 3300, { hush: 1, laugh: 0.05 }), ri_rao_dong: () => babble(62, 9, 13, 16000, 2700, { laugh: 0.12 }),
+  ri_rao: () => babble(61, 9, 4, 16000, 3300, { hush: 1, laugh: 0.05 }), ri_rao_dong: () => babble(62, 9, 13, 16000, 2700, { laugh: 0.05 }),
   xeo: () => { const R = rng(63), x = buf(3); for (let i = 0; i < 900; i++) puff(x, R() * 3, 0.002 + R() * 0.006, 2500 + R() * 5000, 1.2, 0.2 + R() ** 5 * 2.6, R, SR, 'bp', true, 0.0005); return loop(wash(x, R, 'hp', 3200, 0.6, 0.55)); },
   bat: () => { const R = rng(64), x = buf(0.6); for (const [t, a] of [[0, 1], [0.13, 0.35], [0.21, 0.5]]) { const k = 0.92 + R() * 0.2; ping(x, t, [[2050 * k, 0.8, 32], [3420 * k, 0.5, 45], [5300 * k, 0.25, 60]], a); } return shot(x); }, // đũa chạm bát sứ
   chao: () => { const R = rng(65), x = buf(0.75); for (const [t, a] of [[0, 0.8], [0.16, 1], [0.34, 0.6]]) { puff(x, t, 0.09, 2700, 0.7, a * 0.3, R, SR, 'bp', false, 0.02); ping(x, t + 0.05, [[610, 0.5, 26], [1390, 0.6, 24], [2480, 0.4, 30], [3900, 0.2, 40]], a); } return shot(x); }, // xẻng xúc chảo gang

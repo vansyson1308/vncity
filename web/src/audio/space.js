@@ -29,20 +29,22 @@ export class Space {
     const g = (v, to) => { const n = ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }; this.g = g;
     this.all = g(1, out); this.bus = {}; for (const k of ['viec', 'cho', 'nen', 'minh']) this.bus[k] = g(1, this.all); // việc xảy ra, nơi chốn, nền chung, của mình
     // phòng vang
-    this.room = g(1); this.rooms = {}; this.wet = g(3.4, this.all); bank.onRoom = (n, a) => this.addRoom(n, a); for (const [n, a] of bank.rooms) this.addRoom(n, a);
+    this.room = g(1); this.rooms = {}; this.raw = {}; this.wet = g(3.4, this.all); bank.onRoom = (n, a) => this.addRoom(n, a); for (const [n, a] of bank.rooms) this.addRoom(n, a);
     this.voices = Array.from({ length: this.n }, (_, i) => this.voice(i)); this.beds = {};
     const L = ctx.listener; if (L.upX) { L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
   }
   get t() { return this.ctx.currentTime; }
-  // đáp ứng xung nấu ở 22 kHz; ConvolverNode đòi đúng nhịp mẫu của ngữ cảnh nên giãn ra trước
-  fit(a) { const sr = this.ctx.sampleRate, k = a.sampleRate / sr; if (k === 1) return a; const n = Math.floor((a.length - 1) / k), b = this.ctx.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const x = a.getChannelData(ch), y = b.getChannelData(ch); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; y[i] = x[j] + (x[j + 1] - x[j]) * (p - j); } } return b; }
-  addRoom(n, a) { if (this.rooms[n]) return; a = this.fit(a); const c = this.ctx.createConvolver(), i = this.g(0), o = this.g(1, this.wet); c.buffer = a; i.connect(c); this.rooms[n] = { c, i, o, w: 0, on: false, off: 0, len: a.duration }; c.connect(o); }
+  // đáp ứng xung nấu ở 22 kHz; ConvolverNode đòi đúng nhịp mẫu của ngữ cảnh nên giãn ra trước. Mức Nhẹ chỉ giữ 0,8 giây đầu của đuôi vang cho đỡ tốn máy
+  fit(a) { const sr = this.ctx.sampleRate, k = a.sampleRate / sr; const n = Math.min(Math.floor((a.length - 1) / k), this.q === 'low' ? Math.floor(sr * 0.8) : 1e9), b = this.ctx.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const x = a.getChannelData(ch), y = b.getChannelData(ch); for (let i = 0; i < n; i++) { const p = i * k, j = p | 0; y[i] = (x[j] + ((x[j + 1] || 0) - x[j]) * (p - j)) * Math.min(1, (n - i) / 300); } } return b; }
+  addRoom(n, a) { this.raw[n] = a; }
+  // phòng nào cần tới mới dựng, mỗi lần một phòng, để lúc mở tiếng không khựng khung hình
+  build(n) { const a = this.fit(this.raw[n]); const c = this.ctx.createConvolver(), i = this.g(0), o = this.g(1, this.wet); c.buffer = a; i.connect(c); this.rooms[n] = { c, i, o, w: 0, on: false, off: 0, len: a.duration }; c.connect(o); }
   voice(i) { const c = this.ctx, g = this.g(0), lp = c.createBiquadFilter(), pan = c.createPanner(), send = this.g(0, this.room); lp.type = 'lowpass'; lp.frequency.value = 18000; lp.Q.value = 0.5; pan.panningModel = this.q === 'high' ? 'HRTF' : 'equalpower'; pan.distanceModel = 'inverse'; pan.rolloffFactor = 1; pan.refDistance = 2; pan.maxDistance = 10000; g.connect(lp); lp.connect(pan); lp.connect(send); pan.connect(this.bus.viec); return { i, g, lp, pan, send, bus: 'viec', src: null, pg: null, key: null, end: -1, x: 0, y: 0, z: 0, o: null, vol: 0, ref: 2, wet: 1, hz: 18000, occ: 0, occT: 0, probe: 0, hit: 0, pri: 0, loop: false, name: '' }; }
 
   // tai: chỗ đứng và hướng nhìn ngang
   listen(x, y, z, fx, fy, fz) {
     const L = this.ctx.listener, t = this.t; this.lx = x; this.ly = y; this.lz = z; this.fx = fx; this.fz = fz;
-    if (L.positionX) { const far = Math.abs(x - (this._x ?? 1e9)) + Math.abs(z - (this._z ?? 0)) > 12, k = 0.02; if (far) { for (const [p, v] of [[L.positionX, x], [L.positionY, y], [L.positionZ, z]]) { p.cancelScheduledValues(t); p.setValueAtTime(v, t); } } else { set(L.positionX, x, t, k); set(L.positionZ, z, t, k); if (Math.abs(y - this._y) > 0.05) set(L.positionY, y, t, k); else y = this._y; } const df = Math.abs(fx - (this._fx ?? 9)) + Math.abs(fz - (this._fz ?? 9)); if (df > 0.004) { set(L.forwardX, fx, t, k); set(L.forwardZ, fz, t, k); set(L.forwardY, 0, t, k); this._fx = fx; this._fz = fz; } this._x = x; this._y = y; this._z = z; } else { L.setPosition(x, y, z); L.setOrientation(fx, 0, fz, 0, 1, 0); }
+    if (L.positionX) { const far = Math.abs(x - (this._x ?? 1e9)) + Math.abs(z - (this._z ?? 0)) > 12, k = 0.02; if (far) { for (const [p, v] of [[L.positionX, x], [L.positionY, y], [L.positionZ, z]]) p.setValueAtTime(v, t); } else { set(L.positionX, x, t, k); set(L.positionZ, z, t, k); if (Math.abs(y - this._y) > 0.05) set(L.positionY, y, t, k); else y = this._y; } const df = Math.abs(fx - (this._fx ?? 9)) + Math.abs(fz - (this._fz ?? 9)); if (df > 0.004) { set(L.forwardX, fx, t, k); set(L.forwardZ, fz, t, k); set(L.forwardY, 0, t, k); this._fx = fx; this._fz = fz; } this._x = x; this._y = y; this._z = z; } else { L.setPosition(x, y, z); L.setOrientation(fx, 0, fz, 0, 1, 0); }
     void fy;
   }
   // độ to mà tai nghe thấy, trước che khuất
@@ -58,12 +60,14 @@ export class Space {
     v.x = x; v.y = y; v.z = z; v.o = o.who || null; v.vol = vol; v.ref = ref; v.wet = o.wet ?? 1; v.hz = o.hz || 18000; v.occ = v.occT = o.occ || 0; v.hit = v.occ > 0.5 ? 1 : 0; v.probe = 0; v.pri = lvl * (o.pri || 1); v.key = o.key || null; v.loop = !!o.key; v.name = name; v.src = s; v.pg = pg; v.rate = rate; v.kind = o.kind || null;
     if (o.bus && o.bus !== v.bus) { v.pan.disconnect(); v.pan.connect(this.bus[o.bus]); v.bus = o.bus; }
     pg.connect(v.g); if (o.key) { pg.gain.setValueAtTime(0, t); set(pg.gain, 1, at, 0.12); s.start(at, ((name.length * 0.37 + d * 0.13) % 1) * buf.duration); v.end = 1e9; } else { pg.gain.setValueAtTime(1, t); s.start(at); if (o.dur) { pg.gain.setValueAtTime(1, at + dur); set(pg.gain, 0, at + dur, 0.018); s.stop(at + dur + 0.12); } v.end = at + (o.dur ? dur + 0.12 : dur / rate) + 0.02; }
-    v.pan.refDistance = ref; const P = v.pan; for (const [p, q] of P.positionX ? [[P.positionX, x], [P.positionY, y], [P.positionZ, z]] : []) { p.cancelScheduledValues(t); p.setValueAtTime(q, t); } if (!P.positionX) P.setPosition(x, y, z); this.tune(v, 0); this.stat.played++; return v;
+    v.pan.refDistance = ref; const P = v.pan; for (const [p, q] of P.positionX ? [[P.positionX, x], [P.positionY, y], [P.positionZ, z]] : []) { p.cancelScheduledValues(0); p.setValueAtTime(q, t); } if (!P.positionX) P.setPosition(x, y, z); this.tune(v, 0); this.stat.played++; return v;
   }
+  // (tau = 0: giọng vừa nhận tiếng mới, xoá sạch lịch cũ để danh sách lịch của AudioParam không dài dần, vì chèn vào danh sách dài thì chậm)
   // chỉnh một giọng theo chỗ của nó và độ che khuất đang có
+  now(p, v, t) { p.cancelScheduledValues(0); p.setValueAtTime(v, t); }
   tune(v, tau = 0.07) {
     const t = this.t, d = Math.hypot(v.x - this.lx, v.y - this.ly, v.z - this.lz), w = veil(v.occ), f = fall(d, v.ref), hz = Math.min(v.hz, w.hz, 21000 / (1 + d * 0.016)), g = v.vol * w.gain, sd = v.wet * (0.16 + 0.5 * (1 - f)) * Math.sqrt(f) * (1 - 0.35 * v.occ) * 0.9; v.lvl = v.vol * f * w.gain;
-    if (!tau) { for (const [p, q] of [[v.g.gain, g], [v.lp.frequency, hz], [v.send.gain, sd]]) { p.cancelScheduledValues(t); p.setValueAtTime(q, t); } v._g = g; v._h = hz; v._s = sd; return; }
+    if (!tau) { this.now(v.g.gain, g, t); if (!(Math.abs(hz - v._h) < v._h * 0.03)) { this.now(v.lp.frequency, hz, t); v._h = hz; } this.now(v.send.gain, sd, t); v._g = g; v._s = sd; return; }
     if (Math.abs(g - v._g) > 0.004 + v._g * 0.03) { set(v.g.gain, g, t, tau); v._g = g; } if (Math.abs(hz - v._h) > v._h * 0.04) { set(v.lp.frequency, hz, t, tau); v._h = hz; } if (Math.abs(sd - v._s) > 0.004 + v._s * 0.05) { set(v.send.gain, sd, t, tau); v._s = sd; }
   }
   // Tiếng của chính mình: không qua PannerNode, ở ngay giữa hai tai, vẫn vang theo chỗ đứng
@@ -75,7 +79,7 @@ export class Space {
     const [L, R] = b.ear; if (Math.abs(l - b.l) > 0.0015 + b.l * 0.04) { set(L.g.gain, l, t, tau); b.l = l; } if (Math.abs(r - b.r) > 0.0015 + b.r * 0.04) { set(R.g.gain, r, t, tau); b.r = r; } if (Math.abs(hz - b.hz) > b.hz * 0.05) { set(L.f.frequency, hz, t, tau); set(R.f.frequency, hz, t, tau); b.hz = hz; }
   }
   // trọng số từng phòng vang { ngo, pho, quang, mai, gam }
-  air(w) { const t = this.t; for (const n in this.rooms) { const r = this.rooms[n], v = w[n] || 0; if (v > 0.012 && !r.on) { this.room.connect(r.i); r.on = true; } if (Math.abs(v - r.w) > 0.01 || (v === 0 && r.w)) { set(r.i.gain, v, t, 0.35); r.w = v; r.off = t; } if (r.on && r.w <= 0.012 && t - r.off > 2.5) { this.room.disconnect(r.i); r.on = false; } } }
+  air(w) { const t = this.t; for (const n in this.raw) if ((w[n] || 0) > 0.012 && !this.rooms[n]) { this.build(n); break; } for (const n in this.rooms) { const r = this.rooms[n], v = w[n] || 0; if (v > 0.012 && !r.on) { this.room.connect(r.i); r.on = true; } if (Math.abs(v - r.w) > 0.01 || (v === 0 && r.w)) { set(r.i.gain, v, t, 0.35); r.w = v; r.off = t; } if (r.on && r.w <= 0.012 && t - r.off > 2.5) { this.room.disconnect(r.i); r.on = false; } } }
   // hạ nền khi có người nói với mình: k còn lại bao nhiêu, trong sec giây
   duck(k, sec) { this.ducks.push([k, this.t + sec]); if (this.ducks.length > 6) this.ducks.shift(); }
   mix(base) { const t = this.t; let k = base; for (let i = this.ducks.length - 1; i >= 0; i--) { if (this.ducks[i][1] < t) this.ducks.splice(i, 1); else k = Math.min(k, this.ducks[i][0]); } if (Math.abs(k - (this._k ?? 1)) > 0.01) { this._k = k; const tau = k < 0.9 ? 0.12 : 0.6; set(this.bus.nen.gain, k, t, tau); set(this.bus.cho.gain, k, t, tau); set(this.bus.viec.gain, 0.35 + 0.65 * k, t, tau); } }
