@@ -49,8 +49,9 @@ const idx = (t) => SIGNS.findIndex((s) => s && s[0] === t);
 export const GENERIC = ['PHỞ BÒ', 'BÚN CHẢ', 'CÀ PHÊ', 'TRÀ ĐÁ', 'TẠP HOÁ', 'CẮT TÓC', 'SỬA XE MÁY', 'PHOTOCOPY', 'NHÀ NGHỈ', 'KARAOKE', 'HIỆU THUỐC', 'ĐIỆN THOẠI', 'BÁNH MÌ', 'XÔI · CHÈ', 'BÚN RIÊU', 'MIẾN LƯƠN', 'NƯỚC MÍA', 'HOA TƯƠI', 'MAY ĐO', 'KÍNH MẮT', 'GIẶT LÀ', 'CƠM BÌNH DÂN', 'BIA HƠI', 'KHÁCH SẠN', 'DU LỊCH', 'QUẦN ÁO', 'NHA KHOA', 'RỬA XE', 'BÚN ĐẬU', 'LẨU · NƯỚNG', 'TRÀ CHANH', 'ĐỒNG HỒ', 'ẢNH VIỆN', 'BÁNH CUỐN', 'CÂY CẢNH', 'GIÀY DÉP', 'SÁCH'].map(idx);
 // Ngành hàng của từng biển (xem world/layers.js): quyết định trong tiệm bày gì.
 const KIND_OF = { 2: ['PHỞ BÒ', 'BÚN CHẢ', 'BÁNH MÌ', 'XÔI · CHÈ', 'BÚN RIÊU', 'MIẾN LƯƠN', 'CƠM BÌNH DÂN', 'CHẢ CÁ', 'BÚN ĐẬU', 'LẨU · NƯỚNG', 'BÁNH CUỐN'], 3: ['CÀ PHÊ', 'TRÀ ĐÁ', 'NƯỚC MÍA', 'BIA HƠI', 'TRÀ CHANH', 'KEM', 'KARAOKE'],
-  4: ['MAY ĐO', 'LỤA TƠ TẰM', 'GIÀY DÉP', 'VẢI', 'QUẦN ÁO', 'CHĂN GA GỐI', 'GIẶT LÀ', 'TRANH THÊU'], 5: ['VÀNG BẠC', 'ĐIỆN THOẠI', 'KÍNH MẮT', 'ĐỒNG HỒ', 'ẢNH VIỆN'], 6: ['ĐỒ CHƠI', 'VÀNG MÃ', 'HƯƠNG · NẾN', 'ĐỒ ĐỒNG'],
-  7: ['PHOTOCOPY', 'SÁCH', 'TRANH DÂN GIAN'], 8: ['SỬA XE MÁY', 'ĐỒ THIẾC', 'KIM KHÍ', 'RỬA XE', 'SƠN · VÔI', 'TRE NỨA', 'CHIẾU CÓI'], 9: ['CẮT TÓC', 'NHÀ NGHỈ', 'HIỆU THUỐC', 'KHÁCH SẠN', 'DU LỊCH', 'NHA KHOA'] };
+  4: ['MAY ĐO', 'LỤA TƠ TẰM', 'VẢI', 'QUẦN ÁO', 'CHĂN GA GỐI', 'GIẶT LÀ', 'TRANH THÊU'], 5: ['VÀNG BẠC', 'ĐIỆN THOẠI', 'KÍNH MẮT', 'ĐỒNG HỒ', 'ẢNH VIỆN'], 6: ['ĐỒ CHƠI', 'VÀNG MÃ', 'HƯƠNG · NẾN', 'ĐỒ ĐỒNG'],
+  7: ['PHOTOCOPY', 'SÁCH', 'TRANH DÂN GIAN'], 8: ['SỬA XE MÁY', 'KIM KHÍ', 'RỬA XE', 'SƠN · VÔI'], 9: ['CẮT TÓC', 'NHÀ NGHỈ', 'HIỆU THUỐC', 'KHÁCH SẠN', 'DU LỊCH', 'NHA KHOA'],
+  10: ['THUỐC BẮC'], 11: ['ĐỒ THIẾC'], 12: ['BÁNH KẸO', 'Ô MAI', 'BÁNH CỐM', 'MẮM · MUỐI'], 13: ['CHIẾU CÓI', 'TRE NỨA'], 14: ['ĐỒ GỐM'], 15: ['GIÀY DÉP'] };
 export const SIGN_KIND = SIGNS.map((q) => (q ? +(Object.keys(KIND_OF).find((k) => KIND_OF[k].includes(q[0])) || 1) : 0));
 // Phố nghề: tên đường OSM → các biển đặc trưng (chiếm khoảng hai phần ba số cửa hàng trên phố đó).
 const T = (...a) => a.map(idx);
@@ -66,13 +67,22 @@ export const TRADES = {
   'Phố Hàng Mành': T('BÚN CHẢ', 'TRE NỨA'), 'Phố Hàng Lược': T('HOA TƯƠI', 'CÂY CẢNH'), 'Phố Đồng Xuân': T('VẢI', 'MẮM · MUỐI', 'QUẦN ÁO'), 'Phố Hàng Giấy': T('BÁNH KẸO', 'MẮM · MUỐI'),
   'Phố Hàng Cá': T('BÁNH MÌ', 'BÁNH CUỐN'), 'Phố Nguyễn Hữu Huân': T('CÀ PHÊ', 'CÀ PHÊ'), 'Phố Hàng Bè': T('MẮM · MUỐI', 'BÚN ĐẬU', 'XÔI · CHÈ'), 'Phố Cầu Gỗ': T('QUẦN ÁO', 'BÚN CHẢ', 'CÀ PHÊ'),
   'Phố Hàng Hành': T('CÀ PHÊ', 'KHÁCH SẠN', 'CÀ PHÊ'), 'Phố Bảo Khánh': T('CÀ PHÊ', 'KHÁCH SẠN'), 'Phố Hàng Bún': T('BÚN ĐẬU', 'BÚN RIÊU'), 'Phố Hàng Da': T('GIÀY DÉP', 'QUẦN ÁO'),
-  'Phố Phùng Hưng': T('LẨU · NƯỚNG', 'PHỞ BÒ', 'CÀ PHÊ'), 'Phố Hàng Nón': T('ĐỒ THIẾC', 'HƯƠNG · NẾN'), 'Phố Hàng Chĩnh': T('ĐỒ GỐM', 'ĐỒ GỐM'),
+  'Phố Phùng Hưng': T('LẨU · NƯỚNG', 'PHỞ BÒ', 'CÀ PHÊ'), 'Phố Hàng Nón': T('ĐỒ THIẾC', 'HƯƠNG · NẾN'), 'Phố Hàng Tre': T('KHÁCH SẠN', 'CÀ PHÊ', 'DU LỊCH', 'TRE NỨA'), 'Phố Hàng Bát Sứ': T('ĐỒ GỐM', 'SÁCH'), 'Phố Bát Sứ': T('ĐỒ GỐM', 'SÁCH'), 'Phố Hàng Rươi': T('ĐỒ CHƠI', 'BÁNH KẸO'), 'Phố Hàng Muối': T('SƠN · VÔI', 'MẮM · MUỐI'), 'Phố Hàng Chĩnh': T('ĐỒ GỐM', 'ĐỒ GỐM'),
 };
 
-// Ô của biển trong bảng chữ (4 cột × 16 hàng). Trả về [u0, v0, u1, v1] đã thu vào trong để không lem màu.
-export const ATLAS = { cols: 4, rows: 16, size: 2048 };
+// Biển dọc treo vuông góc mặt nhà: chữ xếp đứng từng con một. Biển nào không có bản dọc thì treo biển chung của ngành.
+export const VERT = ['KHÁCH SẠN', 'NHÀ NGHỈ', 'CÀ PHÊ', 'KARAOKE', 'PHỞ BÒ', 'BIA HƠI', 'NHA KHOA', 'CẮT TÓC', 'VÀNG BẠC', 'LỤA', 'THUỐC', 'GIẶT LÀ', 'ẢNH', 'VĂN PHÒNG'];
+const VERT_OF = { 'CÀ PHÊ': 2, 'TRÀ CHANH': 2, 'KEM': 2, 'KHÁCH SẠN': 0, 'DU LỊCH': 0, 'NHÀ NGHỈ': 1, 'KARAOKE': 3, 'PHỞ BÒ': 4, 'BIA HƠI': 5, 'LẨU · NƯỚNG': 5, 'NHA KHOA': 6, 'KÍNH MẮT': 6, 'CẮT TÓC': 7, 'VÀNG BẠC': 8, 'ĐỒNG HỒ': 8, 'LỤA TƠ TẰM': 9, 'VẢI': 9, 'MAY ĐO': 9, 'TRANH THÊU': 9, 'HIỆU THUỐC': 10, 'THUỐC BẮC': 10, 'GIẶT LÀ': 11, 'ẢNH VIỆN': 12, 'TRANH DÂN GIAN': 12 };
+export const vertOf = (sign, r) => { const k = SIGNS[sign] ? VERT_OF[SIGNS[sign][0]] : undefined; return k === undefined ? [0, 1, 2, 13][Math.floor(r * 4)] : k; };
+// Ô thứ 64 trở đi: số nhà, mặt máy, mặt hàng (atlas.js vẽ theo đúng tên này)
+export const CELL = { num: 64, bits: 65, jewel: 66, herbs: 67, books: 68, boxes: 69, votive: 70, art: 71, shoes: 72, mat: 73, cloth: 74, quilt: 75, pots: 76, ads: 77, vert: 78, banner: 92, jars: 93, tin: 94, extra: 95 };
+// một phần ô, a..b tính theo bề ngang 0..1
+export function partUV(cell, a = 0, b = 1) { const u = signUV(cell), w = u[2] - u[0]; return [u[0] + w * a, u[1], u[0] + w * b, u[3]]; }
+
+// Ô của biển trong bảng chữ (4 cột × 24 hàng, 16 hàng đầu là biển ngang). Trả về [u0, v0, u1, v1] đã thu vào trong để không lem màu.
+export const ATLAS = { cols: 4, rows: 24, size: 2048, high: 3072 };
 export function signUV(i) {
-  const c = i % ATLAS.cols, r = Math.floor(i / ATLAS.cols), pu = 3 / ATLAS.size, pv = 3 / ATLAS.size;
+  const c = i % ATLAS.cols, r = Math.floor(i / ATLAS.cols), pu = 3 / ATLAS.size, pv = 3 / ATLAS.high;
   return [c / ATLAS.cols + pu, 1 - (r + 1) / ATLAS.rows + pv, (c + 1) / ATLAS.cols - pu, 1 - r / ATLAS.rows - pv];
 }
 export const WHITE_UV = [0.5 / ATLAS.cols, 1 - 0.5 / ATLAS.rows];

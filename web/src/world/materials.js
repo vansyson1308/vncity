@@ -37,6 +37,9 @@ vec3 wetSheen(vec3 col, vec3 p, float wet, float pud, sampler2D nz) {
     col += g / tw * uLit * k * (0.1 + 1.0 * fr) * 1.1; }
   return col; }`;
 
+// Hàng bày trước cửa: alpha của màu đỉnh mang giờ đóng cửa của tiệm (gen/wares.js seal), đúng công thức giờ của shader mặt đứng. Ngoài giờ thì dọn vào.
+const SHOP_HOURS = `\n{ float sl = floor(color.a * 17.0 + 0.5) - 1.0; if (sl > -0.5 && aFx.y == 0.0 && (uHour > 17.5 + sl * 0.5 || uHour < (sl > 11.5 ? 9.5 : 6.2 + mod(sl, 4.0) * 0.7))) transformed = vec3(0.0, -30.0, 0.0); }`;
+
 export function buildMaterials(renderer, quality, atlas) {
   const lo = quality.name === 'low'; // mức Nhẹ: bỏ hẳn khỏi shader những chi tiết nhỏ nhất, không chỉ rẽ nhánh
   const aniso = Math.min(quality.aniso, renderer.capabilities.getMaxAnisotropy());
@@ -97,14 +100,14 @@ export function buildMaterials(renderer, quality, atlas) {
       Object.assign(sh.uniforms, skyU, { uNoise: { value: noise } });
       const det = !!opts.detail && !opts.instanced; // chất liệu chi tiết (detail.js): chỉ cho lưới đứng yên
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vWPos; varying vec3 vWN; uniform float uTime; uniform vec3 uWind;${opts.instanced ? '' : LEAF_PARS}${det ? ' varying vec3 vOPos; varying vec3 vON;' : ''}${opts.instanced ? '\nattribute vec3 aTint; attribute vec3 aTint2;' : ''}`)
+        .replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vWPos; varying vec3 vWN; uniform float uTime; uniform vec3 uWind;${opts.instanced ? '' : LEAF_PARS}${opts.hours ? ' uniform float uHour;' : ''}${det ? ' varying vec3 vOPos; varying vec3 vON;' : ''}${opts.instanced ? '\nattribute vec3 aTint; attribute vec3 aTint2;' : ''}`)
         .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb *= vColor.rgb;${opts.instanced ? '\nvColor.rgb = mix(vColor.rgb, vColor.rgb * aTint, step(0.75, color.a)); vColor.rgb = mix(vColor.rgb, vColor.rgb * aTint2, step(0.25, color.a) * (1.0 - step(0.75, color.a)));' : leafColor(!!opts.leaf)}\nvColor.a = 1.0;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${det ? '\nvOPos = position; vON = normal;' : ''}
           { float sw = aFx.y; if (sw > 0.0) { vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz; float wz = uWind.z;
             // ba lớp gió: cả cây ngả theo đợt gió, cành đung đưa, lá run; gió giông thì cả tán nghiêng hẳn đi
             float gust = 0.5 + 0.5 * sin(uTime * (0.55 + wz * 0.35) - dot(wp.xz, uWind.xy) * 0.045) * sin(uTime * 0.31 + wp.x * 0.013);
             float lean = wz * wz * 0.16 * gust, br = sin(uTime * (1.1 + wz * 0.7) + wp.x * 0.31 + wp.z * 0.27) * (0.04 + 0.07 * wz), fl = sin(uTime * (3.2 + wz * 3.0) + wp.x * 2.3 + wp.y * 1.7 + wp.z * 1.9) * (0.012 + 0.026 * wz * (0.4 + gust));
-            transformed.xz += sw * (uWind.xy * (lean + br) + vec2(-uWind.y, uWind.x) * br * 0.5 + vec2(fl, -fl)); transformed.y += sw * fl * 0.6; } }${opts.instanced ? '' : leafShrink(!!opts.leaf)}`)
+            transformed.xz += sw * (uWind.xy * (lean + br) + vec2(-uWind.y, uWind.x) * br * 0.5 + vec2(fl, -fl)); transformed.y += sw * fl * 0.6; } }${opts.instanced ? '' : leafShrink(!!opts.leaf)}${opts.hours ? SHOP_HOURS : ''}`)
         .replace('#include <project_vertex>', `#include <project_vertex>\nvFx = aFx; vWPos = (modelMatrix * ${opts.instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * ${opts.instanced ? 'mat3(instanceMatrix) * ' : ''}objectNormal);`);
       sh.fragmentShader = litFragment(sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec4 vFx; varying vec3 vWPos; varying vec3 vWN;\n${SKY_GLSL}${FIELD_GLSL}${det ? '\nvarying vec3 vOPos; varying vec3 vON; uniform sampler2D uNoise;\n' + DETAIL_GLSL : ''}${opts.lake ? '\nuniform float uLake;' : ''}`)
@@ -128,7 +131,7 @@ export function buildMaterials(renderer, quality, atlas) {
     return mat;
   };
   // cut: vật che giữa camera và nhân vật (cột cổng, thân cây, mái hiên) bị đục lỗ lấm tấm để vẫn thấy nhân vật
-  M.prop = M.makeProp({ map: atlas, detail: true, cut: true });
+  M.prop = M.makeProp({ map: atlas, detail: true, cut: true, hours: true });
   M.propSolid = M.makeProp({ map: atlas }); // cho xe của người chơi: không bao giờ bị đục lỗ
   // công trình biểu tượng: có chất liệu chi tiết, ban đêm được đèn pha hắt sáng như ngoài đời
   M.landmark = M.makeProp({ side: THREE.DoubleSide, detail: true, flood: 0.34, cut: true });
@@ -136,7 +139,7 @@ export function buildMaterials(renderer, quality, atlas) {
   // tán lá: thẻ lá trong suốt cắt theo alpha, hai mặt, đung đưa theo gió
   M.leaf = M.makeProp({ map: leafTexture(quality.name === 'low' ? 512 : 1024), alphaTest: 0.4, side: THREE.DoubleSide, cut: true, leaf: true });
   // bóng đổ của lá: lá đã rụng thì bóng cũng thưa
-  const leafDepth = (leaf) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, skyU); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; attribute vec4 aFx; ${LEAF_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${leafShrink(leaf)}`); }; return m; };
+  const leafDepth = (leaf) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, skyU); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; attribute vec4 aFx; ${LEAF_PARS}${leaf ? '' : ' uniform float uHour;'}`).replace('#include <begin_vertex>', `#include <begin_vertex>${leafShrink(leaf)}${leaf ? '' : SHOP_HOURS}`); }; return m; };
   M.leafShadow = leafDepth(true); M.coreShadow = leafDepth(false);
 
   // ----- mặt nước -----

@@ -1,5 +1,5 @@
 // Đồ vật tĩnh của một ô phố, gộp sẵn thành lưới: bản gần (đủ chi tiết) và bản xa (cây một khối, bỏ đồ nhỏ).
-import { G } from '../../core/geo.js';
+import { G, MAT } from '../../core/geo.js';
 import { hash, hash2, pointInRing } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, roadY, alongAt } from '../data.js';
 import { tree, streetLamp, parkLamp } from '../../models/street.js';
@@ -17,7 +17,7 @@ const STREET_TREES = {
 };
 export function genProps(ctx, cx, cz, bld) {
   const W = ctx.world, B = W.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS;
-  const near = new G(), far = new G(), leaf = new G(), extra = {};
+  const near = new G(), far = new G(), leaf = new G(), extra = { shade: [] };
   near.u0 = far.u0 = WHITE_UV[0]; near.v0 = far.v0 = WHITE_UV[1];
   const lamps = []; // [x, y, z, bán kính, loại đèn, giờ tắt] toạ độ thế giới (engine/fields.js)
   const inChunk = (x, z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
@@ -31,7 +31,10 @@ export function genProps(ctx, cx, cz, bld) {
     placed.push([x, z]);
     // ô nào quá nhiều cây (rừng, công viên) thì từ cây thứ 56 dùng luôn bản một khối để giữ số tam giác
     if (placed.length <= 56) tree(near, x - X0, z - Z0, seed, kind, 0, CURB, leaf); else tree(near, x - X0, z - Z0, seed, kind, 1, CURB);
-    tree(far, x - X0, z - Z0, seed, kind, 1, CURB);
+    tree(far, x - X0, z - Z0, seed, kind, 1, CURB); extra.shade.push(x, CURB, z, 0, 0.75, 0.75);
+    if (!ctx.isGreen(x, z)) { // hố cây trên vỉa hè: viền bê tông, đất nện; hướng theo phố
+      const rd = ctx.nearestRoad(x, z, 14), a = rd ? Math.atan2(x - rd.px, z - rd.pz) : 0, R = 0.62, Y = CURB + 0.014, q = (r, y) => near.quad([-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]);
+      near.push().move(x - X0, 0, z - Z0).rotY(a).rgb(0.3, 0.29, 0.26).mat(MAT.concrete); q(R, Y); near.mat().rgb(0.12, 0.085, 0.055); q(R - 0.1, Y + 0.012); near.pop(); }
   };
   const kindFor = (x, z, seed) => {
     const zn = zoneAt(x, z), r = hash(seed, 5), rd = ctx.nearestRoad(x, z, 26), st = rd && rd.r.name >= 0 ? STREET_TREES[W.names[rd.r.name]] : null;
@@ -97,7 +100,7 @@ export function genProps(ctx, cx, cz, bld) {
         const o = (r.w / 2 + 0.55) * side, x = ax + dx * s - dz * o, z = az + dz * s + dx * o;
         if (!inChunk(x, z) || !free(x, z)) continue;
         // cần đèn vươn ra lòng đường: hướng từ cột về tim đường là side·(dz, -dx)
-        const head = streetLamp(near, x - X0, z - Z0, Math.atan2(dx * side, dz * side), major, CURB);
+        const head = streetLamp(near, x - X0, z - Z0, Math.atan2(dx * side, dz * side), major, CURB); extra.shade.push(x, CURB, z, 0, 0.4, 0.4);
         lamps.push(x + head[0], head[1] + CURB, z + head[2], major ? 15 : 11, major && zoneAt(x, z) !== ZONE.old ? 1 : 0, 0);
         far.push().move(x - X0, CURB, z - Z0).rgb(0.2, 0.22, 0.23).cyl(0, 0, 0, 0.1, 0.06, major ? 8.6 : 5.6, 4, false);
         far.rgb(1, 0.86, 0.6).glow(1).cube(head[0], head[1] + 0.12, head[2], 0.5, 0.12, 0.3).glow(0).pop();
