@@ -12,6 +12,7 @@ const ride = (secs, fn, k = 0) => { const q = new Khach(k, () => 0.3), said = []
     ['sập ổ gà', once(5, (q) => q.hit('oga', 1.6)), 'oga'], ['qua nắp cống lún', once(5, (q) => q.hit('cong', 1.2)), 'cong'], ['trượt trên vạch sơn ướt', once(5, (q) => q.hit('truot_son', 1)), 'truot_son'], ['va tường', once(5, (q) => q.hit('va', 1.5)), 'va'], ['bấm còi liên hồi', (t, q) => { if (t > 5 && t < 9 && Math.floor(t * 1.4) !== Math.floor((t - dt) * 1.4)) q.horn.push(q.t); }, 'coi_minh']];
   for (const [ten, fn, want] of TH) { const { said } = ride(16, fn); ok(`${ten} → nói đúng chuyện ấy`, said.length === 1 && said[0] === want, said.join(', ') || 'im lặng'); }
   ok('đi êm 25 giây thì ngồi yên', ride(25, () => ({ ax: -1.8, al: 2.4 })).said.length === 0); { const { said } = ride(60, () => null); ok('đi êm một phút thì khen một câu', said.join() === 'em', said.join()); }
+  { const { said } = ride(20, (t, q) => { if (t > 5 && !q.once) { q.once = true; q.hit('cong', 1.2); } return { rain: t > 7 ? 0.6 : 0 }; }); ok('vừa kêu nắp cống xong mà trời mưa thì lát sau vẫn nhắc mưa', said.join() === 'cong,mua', said.join()); }
   { const { said } = ride(40, (t) => ({ ax: Math.floor(t) % 3 === 0 && t > 3 ? -6 : 0 })); ok('lái ẩu cả cuốc cũng không nói liên hồi (40 giây)', said.length >= 1 && said.length <= 4, `${said.length} câu`); }
 }
 { // tiền thưởng và câu lúc xuống xe đi theo cách lái
