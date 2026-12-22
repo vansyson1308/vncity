@@ -43,7 +43,7 @@ export class Mind {
   vip(a) { return this.sim.g.crowd.vip.includes(a); }
   sits(a) { return a.sat || SIT.has(a.clip); }
   clip(a, k) {
-    const R = this.sim.g.crowd.bake ? this.sim.g.crowd.bake.ranges : null; if (!R) return k; const v = KHO[k] || k;
+    const C = this.sim.g.crowd, R = ((C.bodies || C).bake || {}).ranges; if (!R) return k; const v = KHO[k] || k;
     if (this.sits(a)) return R[`sit${k}`] ? `sit${k}` : R[`ngoi_${v}`] ? `ngoi_${v}` : SIT.has(k) ? k : BACKSIT[k];
     return R[k] ? k : R[v] ? v : BACK[k] || undefined;
   }

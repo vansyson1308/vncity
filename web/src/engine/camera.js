@@ -68,6 +68,7 @@ export class FollowCamera {
     this.close = Math.hypot(P.x - tx, P.z - tz, cy - ty); // main.js ẩn nhân vật khi camera áp sát (dưới 0,8 m)
     if (this.shake > 0.001 && !this.calm) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 9); }
     if (this.close < 0.5) c.lookAt(tx - dx * 4, ty - dy * 4 + 0.1, tz - dz * 4); else c.lookAt(tx + rx * side, ty + 0.1, tz + rz * side);
+    if (c.aspect < 1 && !this.photo) c.rotateX(0.17 * clamp((this.close - 1) / 2, 0, 1)); // màn dọc: ngẩng máy lên cho người nằm ở phần ba dưới, đỡ nửa màn toàn mặt đường
     if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
       const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
   }
