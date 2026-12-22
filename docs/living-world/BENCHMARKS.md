@@ -22,9 +22,23 @@ Mười một chỗ, giờ khác nhau, mỗi chỗ một lượt 2 đến 3 phú
 
 Ngưỡng do nhóm tự đặt, chưa kiểm là đạt được. Kết quả bản 5 sẽ điền vào cột riêng khi ghép xong.
 
-## Hiệu năng của mốc xuất phát
+## Hiệu năng, trước và sau
 
-| | JS trung vị | Lệnh vẽ | Tam giác |
-|---|---|---|---|
-| Mức Đẹp, 1280×720 | 1,2 đến 1,6 ms | 198 đến 246 | 355 đến 809 nghìn |
-| Mức Nhẹ, 390×844 | 0,9 đến 1,0 ms | 54 đến 71 | 49 đến 198 nghìn |
+Hai bản đo liền nhau trên cùng một máy đang rảnh, cùng một kịch bản (`node tools/bench.mjs --dist=… --q=… --size=…`), ngày 22/12/2026.
+
+| | Đẹp 1280×720, trước | Đẹp, bản 5 | Nhẹ 390×844, trước | Nhẹ, bản 5 |
+|---|---|---|---|---|
+| JS mỗi khung, đứng yên (trung vị / p99) | 1,1 / 2,2 ms | 1,8 / 4,6 ms | 0,7 / 1,2 ms | 1,0 / 2,0 ms |
+| JS mỗi khung, chạy xe nhanh (trung vị / p99) | 1,1 / 2,5 ms | 2,1 / 7,7 ms | 0,7 / 2,1 ms | 1,4 / 5,2 ms |
+| Khung chậm nhất khi chạy nhanh | 8,4 ms | 29 ms | 6,9 ms | 13,1 ms |
+| Lệnh vẽ | 178 | 194 | 55 | 76 |
+| Tam giác | 342 nghìn | 411 nghìn | 111 nghìn | 165 nghìn |
+| Bộ nhớ JS sau ba vòng | 147 MB | 187 MB | 67 MB | 95 MB |
+| Tới lúc chơi được | 42,3 s | 47,9 s | 11,1 s | 14,2 s |
+| JavaScript phải tải (nén) | 385 KB | 829 KB | 385 KB | 829 KB |
+
+- Bộ nhớ đứng lại sau vòng thứ hai ở cả bốn lượt, tức là không rò.
+- Phần sống tốn thêm chừng 0,3 đến 1 ms mỗi khung trên máy này. Điện thoại tầm trung thường chậm hơn máy này nhiều lần, nên con số thật trên máy phải đo tại chỗ.
+- Khung 29 ms là lúc một ô phố mới được nhận vào trong khi phóng nhanh; mức Đẹp còn chỗ để rải việc ấy ra.
+- Tổng thư mục game nén còn 3,3 MB, trước là 2,3 MB. Ảnh truyện chỉ tải khi mở tới.
+- "Tới lúc chơi được" ở đây chậm vì vẽ bằng phần mềm; chỉ dùng để so hai bản với nhau.
