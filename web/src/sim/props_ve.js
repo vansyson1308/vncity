@@ -1,4 +1,4 @@
-// Lớp vẽ đồ rời: mọi món của các ô phố ở gần nằm trong năm lưới instancing (năm lệnh vẽ, cộng năm lệnh bóng đổ), kể cả món ngoài tầm có thân thể.
+// Lớp vẽ đồ rời: mọi món của các ô phố ở gần nằm trong năm lưới instancing (năm lệnh vẽ, cộng bốn lệnh bóng đổ), kể cả món ngoài tầm có thân thể.
 // Mỗi lưới gộp vài loại món vào một hình: đỉnh mang mã loại (aLoai), từng món chọn loại của mình (aChon), phần còn lại dồn về một điểm nên không tốn điểm ảnh nào.
 import * as THREE from 'three';
 import { G } from '../core/geo.js';
@@ -16,7 +16,7 @@ export class VeDo {
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = loc; depth.customProgramCacheKey = () => 'do-roi-bong';
     this.luoi = NHOM.map((L, i) => {
       const g = new G(), loai = []; L.forEach(([k, v], j) => { HINH[k](g, v, null); while (loai.length < g.count) loai.push(j); }); const geo = propGeometry(g.pack()); geo.setAttribute('aLoai', new THREE.BufferAttribute(new Float32Array(loai), 1));
-      const m = new THREE.InstancedMesh(geo, mat, 1); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = shadow; m.customDepthMaterial = depth; m.count = 0; m.visible = false; m.name = `do${i}`; scene.add(m); const lu = { m, cap: 0, n: 0, cho: new Set() }; m.onAfterRender = () => lu.cho.clear(); return lu;
+      const m = new THREE.InstancedMesh(geo, mat, 1); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = shadow && i !== 2; /* bát đũa cốc đĩa: bóng nhỏ hơn một điểm của bản đồ bóng */ m.customDepthMaterial = depth; m.count = 0; m.visible = false; m.name = `do${i}`; scene.add(m); const lu = { m, cap: 0, n: 0, cho: new Set() }; m.onAfterRender = () => lu.cho.clear(); return lu;
     });
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this.ma = null; this.geoMa = {}; this.matMa = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false });
   }

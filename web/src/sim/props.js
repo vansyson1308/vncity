@@ -46,8 +46,8 @@ export class Props {
   // chỗ xếp gọn ban đêm: ghế lồng thành chồng sát tường, bàn gác lên nhau, bát đũa xô chậu cất vào trong
   xepDem(q) {
     const v = q.v, sx = Math.sin(v.yaw), cx = Math.cos(v.yaw), at = (a, b) => { const p = { x: v.x + cx * a + sx * b, z: v.z - sx * a + cx * b }; this.sim.g.nav.collide(p, 0.24); return p; }, ban = q.ds.filter((o) => o.kind === 'ban'), ghe = q.ds.filter((o) => o.kind === 'ghe'), y0 = ban.length ? ban[0].nha.y : ghe.length ? ghe[0].nha.y : 0.16;
-    const sau = ban.length && Math.abs((ban[0].nha.x - v.x) * sx + (ban[0].nha.z - v.z) * cx) < 0.5 ? 0.95 : 0.3, le = -0.35 - Math.max(0, ban.length - 1) * 0.45; let dau = ghe.find((o) => o.gop.length) || null, n = dau ? dau.gop.length + 1 : 0, k = 0; const yaw = v.yaw;
-    if (!ban.length && ghe.length < 3) { for (const o of ghe) o.dem = { ...o.nha, an: true }; } else for (const o of ghe) { if (o === dau) { o.dem = o.nha; continue; } if (o.nha.vao) { o.dem = o.nha; continue; } if (!dau || n >= 11) { const p = at(le - 0.42 * k++, sau); dau = o; n = 1; o.dem = { x: p.x, y: y0, z: p.z, yaw }; continue; } n++; o.dem = { ...dau.dem || dau.nha, vao: dau }; }
+    const sau = ban.length && Math.abs((ban[0].nha.x - v.x) * sx + (ban[0].nha.z - v.z) * cx) < 0.5 ? 0.95 : 0.3, le = -0.35 - Math.max(0, ban.length - 1) * 0.45; let dau = ghe.find((o) => o.gop.length) || null, n = dau ? dau.gop.length + 1 : 0, k = 0; const yaw = v.yaw, goc = dau;
+    if (!ban.length && ghe.length < 3) { for (const o of ghe) o.dem = { ...o.nha, an: true }; } else for (const o of ghe) { if (goc && (o === goc || o.nha.vao === goc)) { o.dem = o.nha; continue; } if (!dau || n >= 11) { const p = at(le - 0.42 * k++, sau); dau = o; n = 1; o.dem = { x: p.x, y: y0, z: p.z, yaw }; continue; } n++; o.dem = { ...dau.dem || dau.nha, vao: dau }; }
     ban.forEach((o, i) => { const p = at(le + 0.62, sau + 0.06); o.dem = { x: p.x, y: y0 + i * 0.432, z: p.z, yaw }; }); for (const o of q.ds) if (o.L.cat) o.dem = { ...o.nha, an: true };
   }
   // đổi giữa bày ra và xếp gọn: đặt đích mới; làm ngay hay để người ta dọn từng món là việc của don_dep.js

@@ -55,7 +55,7 @@ export class DoVat {
   }
   // ----- danh sách món -----
   them(id, kind, x, z, { yaw = 0, y, quan = null, n = 1, ...r } = {}) {
-    const L = DO[kind], h = y ?? this.env.ground(x, z, 0), o = { id, kind, L, x, y: h, z, yaw, q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], b: -1, tay: null, gop: [], trong: null, an: false, do: false, dong: false, nuoc: null, vx: 0, vz: 0, mass: L.m, owner: null, quan, ai: null, aiT: -99, from: null, con: null, tua: null, giu: false, t0: -1, ...r };
+    const L = DO[kind], h = y ?? this.env.ground(x, z, 0), o = { id, kind, L, x, y: h, z, yaw, q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], b: -1, tay: null, gop: [], trong: null, an: false, do: false, dong: false, nuoc: null, vx: 0, vz: 0, mass: L.m, owner: null, quan, ai: null, aiT: -99, from: null, con: null, tua: null, giu: false, t0: -1, mau: null, v: 0, cho: null, ghe: null, ban: null, dem: null, khe: -1, luoi: 0, home: null, nha: null, goc: null, moc: null, bi: false, boi: null, ev: null, nguoi: null, ngoi: false, _d: 0, lang: 0, toe: -9, hong: 0, gan: false, cua: null }; if (r) for (const k in r) o[k] = r[k];
     o.nha = { x, y: h, z, yaw }; o.goc = o.nha; o.moc = { x, z }; this.ds.set(id, o); this.moi.add(o); for (let i = 1; i < n; i++) { const c = this.them(`${id}+${i}`, kind, x, z, { yaw, y: h, quan, ...r }); c.nha.vao = o; this.long(o, c); } return o; // moc: chỗ được đặt xuống lần cuối; văng khỏi đó nửa mét là đổ
   }
   get upsetN() { let n = 0; for (const o of this.ds.values()) if (o.do) n++; return n; }
