@@ -7,7 +7,7 @@ import { hash, clamp } from '../core/util.js';
 import { EV } from './kinds.js';
 import { feel, moodAt, times, why, blank, packMood, unpackMood } from './mind-feel.js';
 import { reach, delay, blocked, facing, NEAR, FAR } from './mind-nghe.js';
-import { choose, meetHow, acts, TEN } from './mind-chon.js';
+import { choose, meetHow, acts, TEN, LOOK } from './mind-chon.js';
 import { Ties, Tin } from './mind-tin.js';
 import { Mua } from './mind-mua.js';
 import { Social } from './social.js';
@@ -56,21 +56,24 @@ export class Mind {
   sense(j) {
     const { g, e, K, a, d } = j, now = this.sim.clock.play; g.n--; if (!a.gone) {
       const M = this.of(a), to = e.to === a.pid, dot = facing(a, e.x, e.z); let wall = false; if (d > 1.5 && K.r < FAR && !to) { this.stats.tia++; wall = blocked(this.sim.g.nav, a.x, a.z, e.x, e.z); if (wall) this.stats.chan++; }
-      const p = reach(e, K, d, dot, wall); if (p) { this.fade(M, now); M.att = Math.min(1.5, M.att + p.l * (0.6 + a.b.tinh.to * 0.8)); if (to || M.att > NOTICE) { this.stats.biet++; if (p.saw) g.wit.push(a.pid); M.q.push({ at: Math.max(now, e.play + delay(a.b, e.id, p.ear)), e, K, p, d, to }); if (!this.live.includes(M)) this.live.push(M); } } }
+      const p = reach(e, K, d, dot, wall); if (p) { this.fade(M, now); M.att = Math.min(1.5, M.att + p.l * (0.6 + a.b.tinh.to * 0.8)); if (to || M.att > NOTICE) { this.stats.biet++; if (p.saw) g.wit.push(a.pid); M.q.push({ at: Math.max(now, e.play + delay(a.b, e.id, p.ear)), e, K, p, d, to, open: !wall }); if (!this.live.includes(M)) this.live.push(M); } } }
     if (!g.n && g.wit.length && (e.nho ?? K.nho) >= 0.2) this.tin.add(e, g.wit, { ct: e.ct });
   }
   fade(M, now) { M.att = Math.max(0, M.att - (now - M.attT) * 0.25); M.attT = now; }
 
   // ----- 2. tới lúc người ấy phản ứng -----
   fire(M, s) {
-    const { e, K, p, to } = s, a = M.a, b = a.b, C = this.sim.clock, now = C.play, mem = this.sim.memory, H = this.heart(a), n = times(H, e.type, e.who || null, C.t), m0 = moodAt(H, b, C.t), minh = e.who === 'minh' && (p.saw || to);
+    // quyết định trước, rồi mới thấm vào lòng: ngoái lại mà không vướng tường thì thấy luôn ai vừa làm
+    const { e, K, p, to } = s, a = M.a, b = a.b, C = this.sim.clock, now = C.play, mem = this.sim.memory, H = this.heart(a), n = times(H, e.type, e.who || null, C.t), m0 = moodAt(H, b, C.t);
+    const walk = !this.sits(a) && !a.idle, lv = mem.level(a.pid), like = this.like(a.pid), k = e.show ? choose({ b, e, K, p, d: s.d, m: m0, n, lv, like, sit: this.sits(a), walk, busy: BUSY.has(a.clip) || a.vendor, rain: C.rain > 0.2, to, gap: now < M.cool }) : 'lo';
+    if (s.open && (k === 'ngoai' || k === 'giat' || k === 'cau')) p.saw = true; const minh = e.who === 'minh' && (p.saw || to);
     // trong lòng: nóng tính thì bực nhiều hơn, tốt bụng thì vui lây hơn; nghe mà không biết ai thì không giận ai cả
     const w = K.v ? feel(H, K.v < 0 ? (e.type === 'suyt' || e.type === 'sam' ? 'so' : 'buc') : 'vui', K.v * (0.5 + 0.5 * e.mag) * (to ? 1.3 : 0.55 + 0.45 * p.l) * (K.v < 0 ? 0.6 + 0.8 * b.tinh.nong : 0.6 + 0.8 * b.tinh.tot), C.t, { type: e.type, who: p.saw || to ? e.who || null : null, id: e.id }) : 0;
-    const walk = !this.sits(a) && !a.idle, lv = mem.level(a.pid), like = this.like(a.pid), k = e.show ? choose({ b, e, K, p, d: s.d, m: m0, n, lv, like, sit: this.sits(a), walk, busy: BUSY.has(a.clip) || a.vendor, rain: C.rain > 0.2, to, gap: now < M.cool }) : 'lo';
     if (minh && a.pid[0] !== 'v') { // nhớ điều mình đã làm trước mắt người ta
       const nho = Math.max((e.nho ?? K.nho) * (0.5 + 0.5 * e.mag) * (to ? 1.15 : 0.7), k === 'cau' ? 0.36 : 0); if (nho >= 0.14) mem.learn(a.pid, e.type, { w: Math.min(1, nho), src: 'thay', x: e.ct ?? null }); if (Math.abs(w) > 0.03) mem.like(a.pid, w * (to ? 0.5 : 0.25)); }
     if (minh && k === 'cau' && n >= 2 && K.nho < 0.2) this.tin.add(e, [a.pid], { j: 0.45 }); // chọc mãi thì thành chuyện để kể
-    if (k === 'giat' || k === 'ne') M.cool = now + 20; if (k === 'lo') return; if (k === 'xem') { if (this.watch(M, e)) return; }
+    if (k === 'giat' || k === 'ne') M.cool = now + 20; if (k === 'lo') return; if (k === 'giat' && walk && p.saw && LOOK.has(e.type) && b.tinh.to > 0.45 && b.tinh.voi < 0.6 && C.rain < 0.2) M.q.push({ at: now + 1 + 1.5 * hash(b.s ^ e.id, 184), e, tiep: 1 }); // hoàn hồn rồi thì tò mò lại gần xem
+    if (k === 'xem' && this.watch(M, e)) return;
     const src = e.who === 'minh' && p.saw ? this.sim.g.player.pos : { x: e.x, z: e.z }; this.run(M, k === 'xem' ? 'dung' : k, e, src, p);
     if (k === 'cau' && !e.said && (e.who === 'minh' || to) && hash(e.id, 181) < 0.6 * this.sim.bus.fade(e)) { e.said = 1; this.sim.bus.emit('can_nhan', { x: a.x, z: a.z, who: a.pid, to: e.who || null, mag: 0.5, from: e }); }
   }
@@ -93,15 +96,15 @@ export class Mind {
   look(M, now) {
     const a = M.a, b = a.b, P = this.sim.g.player, p = P.pos, d = Math.hypot(p.x - a.x, p.z - a.z); this.fade(M, now); if (d > 13 || M.q.length || (a.re && (a.re.pri ?? 2) > 1)) return; const dot = facing(a, p.x, p.z); if (d > NEAR && dot < 0.3) return;
     const ride = P.mode === 'bike' && P.speed > 5 && (a.x - p.x) * Math.sin(P.yaw) + (a.z - p.z) * Math.cos(P.yaw) > 0, S = this.sight.get(a.pid), lv = this.sim.memory.level(a.pid), far = ride ? 13 : lv ? 8.5 : 6; if (S && now - S.p < 90) S.p = now; if (d > far) return;
-    if (ride ? now < M.cool : now < M.look) return; const run = !ride && P.speed > 3; M.att += 0.25 * (1 - d / far) * (0.8 + b.tinh.to) * (ride ? 3.2 : run ? 2 : lv ? 2.4 : 1.1); if (M.att < 0.22) return;
-    if (d > NEAR && blocked(this.sim.g.nav, a.x, a.z, p.x, p.z)) { M.att = 0; return; } this.stats.tia++; this.seen(a, now); if (this.social.busy(a) && !ride && lv < 1) return;
+    if (ride ? now < M.cool : now < M.look) return; const run = !ride && P.speed > 3; M.att += 0.25 * (1 - d / far) * (0.8 + b.tinh.to) * (ride ? 3.2 : run ? 2 : lv ? 2.4 : 1.1); if (M.att < 0.22) return; if (d > NEAR) this.stats.tia++;
+    if (d > NEAR && blocked(this.sim.g.nav, a.x, a.z, p.x, p.z)) { M.att = 0; M.look = now + 2.5; return; } this.seen(a, now); if (this.social.busy(a) && !ride && lv < 1) return;
     const so = this.sim.memory.recall(a.pid, 'suyt'), k = meetHow({ b, lv, like: this.like(a.pid), ride, so, r: hash(b.s ^ (now | 0), 182) }); M.look = now + 25 + 30 * hash(b.s, 183) + (S ? Math.min(60, S.n * 8) : 0); M.att = 0; if (ride) M.cool = now + 7; if (k === 'lo' || (k === 'ne' && this.sits(a))) return; // nhìn một lần rồi thôi
     if ((k === 'gat' || k === 'vay') && S && S.hi && now - S.hi < 150) return; const e = this.sim.bus.emit('toi_gan', { x: p.x, z: p.z, who: 'minh', to: a.pid, mag: 0.4 }); if (e) M.q.push({ at: now + delay(b, e.id, false), e, k, d });
   }
   // gặp mặt: mỗi lần đi khuất rồi gặp lại tính một lần; gặp lại đúng quãng ấy thì quen dần
   seen(a, now) {
     if (a.pid[0] === 'v') return; const day = this.sim.clock.day; let S = this.sight.get(a.pid); if (!S) { this.sight.set(a.pid, (S = { n: 0, d: day, p: -1e9, x: a.x, z: a.z, hi: 0 })); if (this.sight.size > 240) this.sight.delete(this.sight.keys().next().value); }
-    if (now - S.p > 90 || S.d !== day) { S.n++; if (S.n >= 2 && Math.hypot(a.x - S.x, a.z - S.z) < 80) this.sim.memory.meet(a.pid, 0.3); S.x = a.x; S.z = a.z; S.d = day; } S.p = now;
+    if (now - S.p > 90 || S.d !== day) { S.n++; if (S.n >= 2 && Math.hypot(a.x - S.x, a.z - S.z) < 80) this.sim.memory.meet(a.pid, S.d !== day ? 0.6 : 0.25); S.x = a.x; S.z = a.z; S.d = day; } S.p = now;
   }
   greet(M, s) { // chào mình trước khi mình kịp làm gì
     const a = M.a, now = this.sim.clock.play, S = this.sight.get(a.pid); if (!this.run(M, s.k, s.e, this.sim.g.player.pos, null, 1)) return; if (s.k === 'gat' || s.k === 'vay') { if (S) S.hi = now; this.sim.bus.emit('chao', { x: a.x, z: a.z, who: a.pid, to: 'minh', mag: s.k === 'vay' ? 0.7 : 0.4, kieu: s.k, from: s.e }); }
@@ -119,10 +122,10 @@ export class Mind {
     for (let k = 0; k < RAYS && this.jobs.length; k++) this.sense(this.jobs.shift());
     for (const M of this.live) {
       const a = M.a; if (a.gone) continue; if (M.seq.length && a.re !== M.cur) { if (!a.re) { if (this.react(a, M.seq[0], M.seq[0].e)) M.cur = a.re; M.seq.shift(); } else M.seq.length = 0; }
-      for (let i = 0; i < M.q.length; i++) if (M.q[i].at <= now) { const s = M.q.splice(i--, 1)[0]; if (s.k) this.greet(M, s); else this.fire(M, s); }
+      for (let i = 0; i < M.q.length; i++) if (M.q[i].at <= now) { const s = M.q.splice(i--, 1)[0]; if (s.tiep) { if (!a.re || a.re.e === s.e) { a.re = null; if (!this.watch(M, s.e)) this.run(M, 'dung', s.e, s.e); } } else if (s.k) this.greet(M, s); else this.fire(M, s); }
       if (now >= M.next) { M.next = now + 0.25; this.look(M, now); } }
     for (let i = W.length - 1; i >= 0; i--) if (W[i].at <= now) { const w = W[i]; W[i] = W[W.length - 1]; W.pop(); this.react(w.a, w.re, w.cause); }
-    this.social.update(dt); this.mua.update(dt);
+    this.social.update(dt); this.mua.update(dt); if (!this.jobs.length) this.tin.idle();
   }
   // ai đang ở mức để ý: gần nhất trước, người quen được ưu tiên
   roster(now) {

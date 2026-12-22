@@ -21,7 +21,7 @@ export class Ties {
     const A = this.cell(P), B = this.cell(Q), far = Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]); if (far > 1) return null; const h = u2(p, q, 7);
     if (a === 'd' && b === 'd') { if (far) return h < 0.012 ? { la: 'quen', w: 0.3 } : null; const g = Math.floor(+P[3] / 3) - Math.floor(+Q[3] / 3); if (!g) { const k = kin(p).find((r) => r.id === q); return { la: k ? k.la : 'anhem', w: 0.95 }; } return Math.abs(g) === 1 && h < 0.6 ? { la: 'xom', w: 0.6 } : h < 0.07 ? { la: 'xom', w: 0.4 } : null; }
     if (a === 's' && b === 's') return Math.hypot(P[1] - Q[1], P[2] - Q[2]) < 60 && h < 0.8 ? { la: 'quan', w: 0.6 } : null;
-    if (far) return null; if (a === 's' || b === 's') return h < 0.12 ? { la: 'quan', w: 0.5 } : null; return h < 0.06 ? { la: 'quen', w: 0.3 } : null;
+    if (far) return null; if (a === 's' || b === 's') return h < 0.1 ? { la: 'quan', w: 0.5 } : null; return h < 0.06 ? { la: 'quen', w: 0.3 } : null;
   }
   // những người mà người này hay gặp: [{ id, la, w }]
   contacts(p) {
@@ -37,7 +37,7 @@ export function spread(tin, ties) {
   const got = new Map(), Q = tin.w.map((id) => ({ id, t: tin.t, d: 0, f: 1, tu: null, la: null })), max = tin.xau ? HOP_BAD : HOP;
   while (Q.length && got.size < CAP) {
     let i = 0; for (let j = 1; j < Q.length; j++) if (Q[j].t < Q[i].t) i = j; const q = Q[i]; Q[i] = Q[Q.length - 1]; Q.pop(); if (got.has(q.id)) continue; got.set(q.id, q); if (q.d >= max) continue; // ai nghe trước thì kể trước
-    for (const c of ties.contacts(q.id)) { if (got.has(c.id) || c.id === tin.who) continue; const near = c.w > 0.9, r = hash(seed(q.id) ^ Math.imul(tin.id, 7919), seed(c.id) & 0xffff); if (r > tin.j * (near ? 0.9 : 0.15 + 0.6 * c.w) * q.f) continue; Q.push({ id: c.id, d: q.d + 1, f: q.f * 0.7, tu: q.id, la: c.la, t: q.t + (near ? 120 + r * 600 : 60 + hash(seed(c.id), tin.id) * 1200) }); } // người nhà: bữa cơm tối; hàng xóm: trong ngày
+    for (const c of ties.contacts(q.id)) { if (got.has(c.id) || c.id === tin.who) continue; const near = c.w > 0.9, r = hash(seed(q.id) ^ Math.imul(tin.id, 7919), seed(c.id) & 0xffff); if (r > tin.j * (near ? 0.9 : 0.06 + 0.32 * c.w) * q.f) continue; Q.push({ id: c.id, d: q.d + 1, f: q.f * 0.7, tu: q.id, la: c.la, t: q.t + (near ? 120 + r * 600 : 60 + hash(seed(c.id), tin.id) * 1200) }); } // người nhà: bữa cơm tối; hàng xóm: trong ngày
   }
   return got;
 }
@@ -63,6 +63,7 @@ export class Tin {
     const same = this.list.find((q) => q.k === e.type && q.who === (e.who || null) && t - q.t < 180 && Math.hypot(q.x - e.x, q.z - e.z) < 70); if (same) { same.n++; for (const p of w) if (!same.w.includes(p) && same.w.length < 4) { same.w.push(p); this.map.delete(same.id); } return same; }
     const q = { id: ++this.n, k: e.type, who: e.who || null, x: Math.round(e.x || 0), z: Math.round(e.z || 0), t, w, n: 1, j: j ?? clamp(0.18 + (e.nho ?? K.nho) * 0.5, 0, 0.8), xau: K.v < 0, ct, line }; this.list.push(q); if (this.list.length > 24) this.map.delete(this.list.shift().id); return q;
   }
+  idle() { for (const q of this.list) if (!this.map.has(q.id)) { this.got(q); return; } } // tính sẵn mỗi khung một tin, để lúc hỏi thì đã có
   got(q) { let m = this.map.get(q.id); if (!m) this.map.set(q.id, (m = spread(q, this.ties))); return m; }
   // Người này đã nghe được những gì tới giờ phút này. Trả về [{ k, tin, hop, tu, la, t, ngay, tone, line: [vi, en] | null, mine }], mới và rõ trước. hop 0 là tự thấy.
   heard(pid) {
@@ -70,7 +71,7 @@ export class Tin {
     return out.sort((a, b) => b.w - a.w);
   }
   // nghe kể về mình thì nghĩ về mình thế nào (cộng vào thiện cảm tự có): -0,3..0,3
-  rep(pid) { let s = 0; for (const h of this.heard(pid)) if (h.mine && h.hop) s += EV[h.k].v * h.w * HEARSAY; return clamp(s, -0.3, 0.3); }
+  rep(pid) { let s = 0; const T = this.sim.clock.t; for (const q of this.list) { if (q.who !== 'minh') continue; const m = this.map.get(q.id), g = m && m.get(pid); if (g && g.d && g.t <= T) s += EV[q.k].v * HEARSAY * (1 + Math.max(0, T - g.t) / DAY) ** -0.9; } return clamp(s, -0.3, 0.3); }
   save() { return { n: this.n, l: this.list.map((q) => [q.id, q.k, q.who, q.x, q.z, Math.round(q.t), q.w, q.n, +q.j.toFixed(2), q.xau ? 1 : 0, q.ct, q.line]) }; }
   load(o) { this.n = o.n; this.map.clear(); this.list = o.l.filter((a) => EV[a[1]]).map(([id, k, who, x, z, t, w, n, j, xau, ct, line]) => ({ id, k, who, x, z, t, w, n, j, xau: !!xau, ct, line })); }
 }

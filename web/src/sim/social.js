@@ -28,10 +28,10 @@ export class Social {
   // ----- gặp nhau trên đường -----
   greet(now) {
     const S = this.sim, p = S.g.player.pos, m = this.mind, A = S.g.crowd.all, rain = S.clock.rain > 0.15; if (S.g.story && S.g.story.busy) return;
-    for (const a of S.g.crowd.people) { if (a.gone || a.mate || !a.b || a.vendor || (a.sp || 0) < 0.3 || (a.x - p.x) ** 2 + (a.z - p.z) ** 2 > 1200 || a.re || this.busy(a)) continue;
+    for (const a of S.g.crowd.people) { if (a.gone || a.mate || !a.b || a.vendor || (a.sp || 0) < 0.3 || (a.x - p.x) ** 2 + (a.z - p.z) ** 2 > 1200 || a.re || (a.chaoT || 0) > now || this.busy(a)) continue;
       for (const b of A) { if (b === a || !b.b || b.gone || b === a.friend || b.mate === a || m.vip(b)) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > 5.5 || d < 0.3 || (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / d < 0.35) continue;
         const k = key(a.pid, b.pid); if (this.met.get(k) > now) continue; const T = m.ties.of(a.pid, b.pid); this.met.set(k, now + (T ? 240 : 40)); if (this.met.size > 500) this.met.delete(this.met.keys().next().value); if (!T || T.la === 'cung') continue;
-        const e = S.bus.emit('chao', { x: a.x, z: a.z, who: a.pid, to: b.pid, mag: 0.5, la: T.la }); if (!e || !e.show) continue; this.stats.chao++; const r = (i) => hash(a.b.s ^ b.b.s ^ e.id, 160 + i), rush = Math.max(a.b.tinh.voi, b.idle ? 0 : b.b.tinh.voi), mid = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+        const e = S.bus.emit('chao', { x: a.x, z: a.z, who: a.pid, to: b.pid, mag: 0.5, la: T.la }); if (!e || !e.show) continue; this.stats.chao++; a.chaoT = now + 40; b.chaoT = now + 15; const r = (i) => hash(a.b.s ^ b.b.s ^ e.id, 160 + i), rush = Math.max(a.b.tinh.voi, b.idle ? 0 : b.b.tinh.voi), mid = [(a.x + b.x) / 2, (a.z + b.z) / 2];
         if (!rain && T.w > 0.35 && rush < 0.45 + 0.3 * r(1) && !this.busy(b) && this.C.filter((c) => c.k === 'duong').length < 2 && !S.g.nav.onRoad(...mid)) { this.open(a, b, 'duong', 7 + 16 * r(2), e); this.stats.dung++; return; }
         const wave = r(3) < 0.35 + 0.4 * a.b.tinh.coi; m.react(a, { t: wave ? 1.3 : 1, look: b, v: wave ? 0 : 0.35, clip: wave ? 'wave' : 'nod', mat: 'cuoi', pri: 1, ten: wave ? 'vay' : 'gat' }, e); m.later(b, 0.45 + 0.45 * r(4), { t: 1.2, look: a, clip: r(5) < 0.5 ? 'wave' : 'nod', mat: 'cuoi', pri: 1, ten: 'gat', ...(b.idle ? null : { v: 0.35 }) }, e); return; } }
   }

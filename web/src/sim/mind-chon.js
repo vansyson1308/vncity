@@ -2,19 +2,19 @@
 // Hàm thuần: vào là hoàn cảnh, ra là tên lựa chọn; hoá thành động tác ở acts().
 import { hash } from '../core/util.js';
 
-const LOOK = new Set(['va', 'do', 'tu_tap', 'bong', 'giup', 'tra_do', 'chuyen']); // việc đáng đứng lại xem
+export const LOOK = new Set(['va', 'do', 'tu_tap', 'bong', 'giup', 'tra_do', 'chuyen']); // việc đáng đứng lại xem
 const SHOW = new Set(['tau', 'bong', 'tu_tap', 'chim_bay', 'giup']);              // việc đáng giơ máy lên chụp
 // c: { b, e, K, p: { l, ear, saw }, d, m: tâm trạng -1..1, n: đã gặp cớ này mấy lần, lv: quen mình tới đâu, like: thiện cảm với mình, sit, walk, busy, rain, to: việc nhắm vào mình ta, gap: có đang nguội không }
 export function choose(c) {
   const { b, e, K, p, d, m, n } = c, t = b.tinh, r = (k) => hash(b.s ^ Math.imul(e.id, 40503), k), s = p.l * K.a, S = {}, minh = e.who === 'minh';
-  S.lo = 0.3 + 0.3 * t.voi + 0.18 * n + (c.busy ? 0.12 : 0) - 0.35 * s - (c.to ? 0.4 : 0);
-  S.liec = 0.36 + 0.3 * t.to + 0.2 * p.l - 0.05 * n;
-  if (!p.saw || (p.ear && d > 5)) S.ngoai = 0.3 + 0.38 * t.to + 0.25 * s + (b.kid ? 0.25 : 0) - 0.12 * n - (c.busy ? 0.1 : 0);
-  if (p.ear && !c.gap) S.giat = s * 1.15 + 0.5 * t.nhat + (d < 7 ? 0.22 : 0) + (b.kid ? 0.05 : 0) - 0.28 * n - 0.22;
-  if (K.v < 0 && !b.kid && (minh || c.to || K.v < -0.15) && K.r < 90) S.cau = 0.02 + -K.v * (minh ? 1 : 0.5) + 0.55 * t.nong + (b.old ? 0.34 : 0) - 0.45 * m - 0.25 * t.coi - 0.25 * Math.max(0, c.like) + (d < 9 ? 0.16 : 0) + (c.to ? 0.35 : 0) - (b.foreign ? 0.25 : 0) + 0.08 * Math.min(n, 2);
-  if (K.v > 0) S.cuoi = 0.2 + 0.5 * K.v + 0.4 * t.coi + 0.3 * m;
-  if ((e.type === 'suyt' || (e.type === 'va' && d < 6)) && c.walk) S.ne = 0.45 + 0.4 * t.nhat + 0.4 * s;
-  if (LOOK.has(e.type) && p.saw && c.walk && !c.rain) { S.dung = 0.3 + 0.35 * t.to + 0.25 * s - 0.4 * t.voi; if (d > 3 && d < 15) S.xem = 0.22 + 0.62 * t.to + 0.2 * e.mag - 0.5 * t.voi - 0.3 * t.nhat + (b.kid ? 0.1 : 0); }
+  S.lo = 0.36 + 0.32 * t.voi + 0.18 * n + (c.busy ? 0.12 : 0) - 0.35 * s - (c.to ? 0.4 : 0);
+  S.liec = 0.3 + 0.32 * t.to + 0.2 * p.l - 0.05 * n;
+  if (!p.saw || (p.ear && d > 5)) S.ngoai = 0.24 + 0.38 * t.to + 0.25 * s + (b.kid ? 0.25 : 0) - 0.12 * n - (c.busy ? 0.1 : 0);
+  if ((p.ear || c.to) && K.v <= 0.05 && !c.gap) S.giat = s * 1.15 + 0.5 * t.nhat + (d < 7 ? 0.24 : 0) + (b.kid ? 0.05 : 0) - 0.28 * n - 0.14;
+  if (K.v < 0 && !b.kid && (minh || c.to || K.v < -0.15) && K.r < 90) S.cau = 0.08 + -K.v * (minh ? 1 : 0.5) + 0.55 * t.nong + (b.old ? 0.34 : 0) - 0.45 * m - 0.25 * t.coi - 0.25 * Math.max(0, c.like) + (d < 9 ? 0.16 : 0) + (c.to ? 0.35 : 0) - (b.foreign ? 0.25 : 0) + 0.08 * Math.min(n, 2);
+  if (K.v > 0.05) S.cuoi = 0.2 + 0.5 * K.v + 0.4 * t.coi + 0.3 * m;
+  if ((e.type === 'suyt' || (e.type === 'va' && d < 6)) && c.walk) S.ne = 0.5 + 0.4 * t.nhat + 0.4 * s + (c.to ? 0.42 : 0);
+  if (LOOK.has(e.type) && p.saw && c.walk && !c.rain) { S.dung = 0.45 + 0.35 * t.to + 0.25 * s - 0.4 * t.voi; if (d > 3 && d < 15) S.xem = 0.46 + 0.62 * t.to + 0.2 * e.mag - 0.5 * t.voi - 0.3 * t.nhat + (b.kid ? 0.1 : 0); }
   if (SHOW.has(e.type) && p.saw && !b.old && !b.kid) S.chup = (b.job === 'khach' ? 0.62 : b.age < 30 ? 0.34 : 0.1) + 0.35 * t.to;
   if (e.type === 'chup' && c.to) { S.tao = 0.1 + 0.75 * t.coi + 0.2 * m + (b.foreign ? 0.15 : 0); S.quay = 0.35 + 0.6 * t.nhat - 0.2 * c.lv; }
   if (e.type === 'chao' && c.to) { S.vay = 0.6 + 0.4 * t.coi + 0.15 * c.lv; S.gat = 0.95; }
