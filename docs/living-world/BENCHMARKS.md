@@ -2,25 +2,23 @@
 
 Máy dựng: 4 nhân dùng chung, không có GPU, vẽ bằng phần mềm. Khung hình mỗi giây ở đây vô nghĩa; số so được là mili giây JavaScript, lệnh vẽ, tam giác và các phép đếm hành vi. **Chưa đo trên điện thoại thật.**
 
-## Mốc xuất phát: bản trước khi có phần sống
+## Hành vi trên phố, trước và sau
 
 Mười một chỗ, giờ khác nhau, mỗi chỗ một lượt 2 đến 3 phút mô phỏng; bản cũ dùng ngẫu nhiên nên số nhỏ có thể lệch.
 
-| Điều đo | Bản cũ | Ngưỡng nhắm tới ở bản 5 |
-|---|---|---|
-| Người trong 25 m ngoái lại khi mình bóp còi | 0/380 | ≥ 60% người trong 12 m, trong 1,5 giây |
-| Người đi bộ đổi hướng khi bị xe chạm | 0/120 | mọi người |
-| Đi xuyên người đang ngồi | 99/99 | 0 |
-| Ô đồ vật thấp đi xuyên được | 94% | đồ có thân chặn hoặc lăn |
-| Lần đổi việc mỗi 3 phút, mỗi chỗ | 0 | ≥ 1 lần mỗi người mỗi 5 phút |
-| Người đi bộ gặp lại sau khi đi xa rồi về | 0 | ≥ 70% theo đúng lịch |
-| Người đi bộ dịch nhanh hơn 4 m/s | 1.255 lần/30 phút | 0 |
-| Thời gian xe đè lên xe khác | tới 28% (Hàng Bông 17:47) | < 2% |
-| Xe biến mất vì đường cụt giả | tới 168 xe/2 phút | 0 trong tầm nhìn |
-| Người thấy trong một khung điện thoại (mức Nhẹ) | 0 đến 1,3 | ≥ 3 ở phố cổ ban ngày |
-| Khung điện thoại không có người lẫn xe | 9/11 chỗ quá nửa | < 20% |
+| Điều đo | Bản cũ | Ngưỡng nhắm tới | Bản 5, mức Đẹp | Bản 5, mức Nhẹ |
+|---|---|---|---|---|
+| Người nghe còi trong 12 m có phản ứng trong 1,5 giây | 0/380 (trong 25 m) | ≥ 60% | 48/61 (79%) | 33/41 (80%) |
+| Đi xuyên người đang ngồi | 99/99 lần | 0 | **5 lần** trong 33 phút, đều ở một chỗ | 0 |
+| Lần đổi việc mỗi người, mỗi 5 phút | 0 | ≥ 1 | ≥ 5,1 | ≥ 4,9 |
+| Đi xa năm phút rồi về, gặp lại người còn quanh đấy | 0 | ≥ 70% | 349/349 | 134/134 |
+| Người đi bộ dịch nhanh hơn 4 m/s | 1.255 lần/30 phút | 0 | 0 | 0 |
+| Thời gian xe đè lên xe khác, chỗ nặng nhất | tới 28% | < 2% | 0,6% đến **2,6%** tuỳ lượt (Hàng Bông 17:47) | 0,99% |
+| Người, xe hiện ra hay biến mất trước mắt | tới 168 xe/2 phút | 0 | 0 | 0 |
+| Người thấy trong một khung, bốn chỗ phố cổ | 0 đến 1,3 (Nhẹ) | ≥ 3 | 24,7 · 21 · 5,8 · 8 | 5,5 · 6,6 · **2,1** · 4,0 |
+| Khung không có người lẫn xe | 9/11 chỗ quá nửa (Nhẹ) | < 20% | ≤ 1% | **44%** ở Hồ Gươm 6:18, **20%** ở Ngõ Phất Lộc, chín chỗ còn lại ≤ 2% |
 
-Ngưỡng do nhóm tự đặt, chưa kiểm là đạt được. Kết quả bản 5 sẽ điền vào cột riêng khi ghép xong.
+Đo lại bằng `node tools/nguong.mjs --dist=… --q=high|low`. Chữ đậm là chưa đạt. Phần người đổi hướng khi bị xe chạm và đồ thấp có thân chặn nằm trong bài kiểm `body` và `props`.
 
 ## Hiệu năng, trước và sau
 

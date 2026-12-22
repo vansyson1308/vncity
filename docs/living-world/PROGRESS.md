@@ -55,3 +55,6 @@ Hai bài kiểm mới chơi bằng chính phím bấm trong trình duyệt: `exp
 - **Xem hết truyện, đóng game, mở lại thì rơi về chương ba.** Phần vá bản lưu hỏng ghim số chương tối đa là 3, trong khi truyện có bảy chương. Lỗi chỉ nằm trên nhánh, chưa ra bản mạng. Giờ `sim_check` thử mở lại đủ bảy chương.
 - **Kẹt giữa hai mâm ngồi thì đi xuyên qua.** Giờ vòng ra phía lòng đường trước, bảy giây không thoát mới len qua.
 - **Bà hàng nước kể tin đồn được nửa chừng thì câu chào chèn vào**, và ghế đổ ngay cạnh mà không nhắc vì quanh đó đông người.
+- **Một bà cụ gọi bảy suất trong hai giờ.** Cứ đứng lên nhặt ghế rồi ngồi lại là game coi như khách mới. Giờ hàng ăn một người một suất, trả tiền một lần, khi đi thật.
+- **Vào ghế trong, hay vừa đứng dậy, thì bước xuyên người ngồi cạnh.** Hai lúc ấy từng được miễn né. Giờ vòng quanh.
+- **Mưa xuống mà hiếm ai mặc áo mưa trước mắt mình.** Hai lỗi chồng nhau: xe khuất mắt mặc ngay, nên tới trước mặt thì đã mặc xong; còn xe đã tấp vào lề thì đứng mấy giây rồi đi tiếp mà không mặc gì, vì lúc đỗ đoạn mã mặc áo không được gọi. Giờ phần lớn chạy cố thêm một đoạn rồi tấp vào, khoác áo xong mới đi. `exp_ad` đếm riêng số người mặc xong ngay trong tầm mắt.

@@ -222,6 +222,7 @@ export class Flow {
   // ----- chuyện dọc đường -----
   errands(a, h, d2, rem) {
     if ((a.pal !== a.palT || a.box !== a.boxT) && (d2 > 900 || !this.seen(a.x, a.z))) { a.pal = a.palT; a.box = a.boxT; } // khách lên xuống: đổi lúc ở xa hoặc khuất, không hiện ra trên yên ngay trước mắt
+    if (a.dwell > 0 && a.dwell < 2.5 && a.type < 3 && a.why.endsWith('áo mưa')) { const on = a.why.startsWith('dừng mặc'); if (a.wear !== on) { a.wear = on; a.coat = on ? a.coatC : null; a.dress = a.tre = 0; } } // đã tấp vào lề: loay hoay một lúc rồi khoác lên, xong mới đi
     const N = this.net, R = a.route, last = a.i === R.length - 1; if (a.stop || a.dwell > 0) return;
     if (last && !a.xa && !a.over && a.end - a.s < 26 && a.end - a.s > -1) { a.stop = { i: a.i, s: Math.max(a.s + 2, a.end), t: a.ma === 'giao' ? 12 + this.r() * 14 : 8 + this.r() * 16, why: a.ma === 'giao' ? 'giao hàng, đợi khách ra lấy' : a.ma === 'om' ? 'trả khách' : `tới nơi: ${a.toi}` }; a.over = true; return; }
     // áo mưa: mỗi người một lúc. Dừng đèn đỏ thì mặc luôn, không thì tấp vào lề, có người cứ đội mưa chạy tới khi khuất mắt mới mặc
