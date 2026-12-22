@@ -69,7 +69,7 @@ export class Chunks {
     if (m.near) this.addDetail(c, m);
     if (m.far.idx.length) { c.far = place(new THREE.Mesh(propGeometry(m.far), M.prop)); c.far.visible = false; }
     // tường chắn hai bên dốc cầu cũng là vật cản như tường rào
-    c.folk = (m.extra && m.extra.folk) || null; c.shade = (m.extra && m.extra.shade) || null; c.venues = (m.extra && m.extra.venues) || []; c.doors = (m.extra && m.extra.doors) || new Float32Array(0); let walls = m.extra && m.extra.walls;
+    c.folk = (m.extra && m.extra.folk) || null; c.shade = (m.extra && m.extra.shade) || null; c.venues = (m.extra && m.extra.venues) || []; c.doors = (m.extra && m.extra.doors) || new Float32Array(0); c.props = (m.extra && m.extra.props) || null; let walls = m.extra && m.extra.walls;
     if (m.ramp && m.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + m.ramp.length); if (walls) w.set(walls); w.set(m.ramp, walls ? walls.length : 0); walls = w; }
     this.nav.addChunk(key, m.col, m.shore, walls);
     this.loaded.set(key, c); this.lampsDirty = true;
@@ -126,6 +126,7 @@ export class Chunks {
       this.pending.set(key, 1); this.worker.postMessage({ type: 'chunk', cx, cz, detail: Math.hypot(this.world.bounds.x0 + (cx + 0.5) * CS - px, this.world.bounds.z0 + (cz + 0.5) * CS - pz) < this.q.near + 70 });
     }
     if (this.lampsDirty && this.onLamps && !this.pending.size) { this.lampsDirty = false; this.onLamps([...this.loaded.values()].map((c) => c.lamps)); }
+    if (this.onDo) this.onDo(); // đồ rời của các ô vừa hiện, vừa khuất (sim/props.js): chạy cả lúc chưa vào game
   }
 
   // Số ô còn thiếu trong bán kính r quanh điểm (để màn hình tải biết khi nào vào game được).

@@ -69,7 +69,7 @@ export class Spray {
 
 // ----- vết trên mặt đường. Tô kiểu nhân màu nên nắng, đèn, mưa của mặt đường bên dưới vẫn đúng -----
 // Khi mặt đường đã tự dán nắp cống, song chắn rác (từ roadMarks của world/holes.js) thì bớt hai loại ấy ở đây, chỉ còn ổ gà.
-export const TU_VE = ['oga', 'cong', 'song'];
+export const TU_VE = ['oga'];
 const MAXQ = 200, SEE = 46;
 export class RoadMarks {
   constructor(scene, holes) {

@@ -151,7 +151,7 @@ export class Crowd {
   }
 
   // một chiếc ghế còn trống của quán, gần cửa vào nhất
-  freeSeat(v, a) { let best = null, bd = 1e9, n = 0; for (const s of v.seats) { if (s.role || (s.pose !== 1 && s.pose !== 2 && s.pose !== 13)) continue; if (this.folk.some((f) => (f.x - s.x) ** 2 + (f.z - s.z) ** 2 < 0.2) || this.people.some((q) => q !== a && q.spot && q.spot.x === s.x && q.spot.z === s.z)) continue; n++; const d = (s.x - a.x) ** 2 + (s.z - a.z) ** 2; if (d < bd) { bd = d; best = s; } } return n > 1 ? best : null; } // luôn chừa một ghế cho mình
+  freeSeat(v, a) { let best = null, bd = 1e9, n = 0; for (const s of v.seats) { if (s.off || s.role || (s.pose !== 1 && s.pose !== 2 && s.pose !== 13)) continue; if (this.folk.some((f) => (f.x - s.x) ** 2 + (f.z - s.z) ** 2 < 0.2) || this.people.some((q) => q !== a && q.spot && q.spot.x === s.x && q.spot.z === s.z)) continue; n++; const d = (s.x - a.x) ** 2 + (s.z - a.z) ** 2; if (d < bd) { bd = d; best = s; } } return n > 1 ? best : null; } // luôn chừa một ghế cho mình
   // hết giờ ngồi: đứng dậy đi về chứ không tan biến
   getUp(f) { const T = this.life.leaveSeat(f); if (!T || this.life.active.has(f.pid)) return false; const o = this._w || (this._w = []); this.life.pointAt(T, 0, o); const leg = T.legs[0], a = Object.assign(f, { trip: T, act: T.act, v: T.v, hand: T.side0 * leg.dir, off: 0.9, mid: 0.3, path: leg.path, s: o[5], dir: leg.dir, idle: false, seat: false, clip: 'stand', dist: 0, pause: 0.8, vendor: false, id: undefined }); a.lat = this.laneOf(a, leg.path, a.dir); this.life.active.set(a.pid, a); this.people.push(a); return true; }
 
@@ -188,6 +188,7 @@ export class Crowd {
         const leg0 = a.path; let tx, tz, gx, gz, arrived = false;
         if (a.mate) { // đi cùng: cứ kè kè bên người kia
           const q = a.mate, side = a.sideOf || (a.sideOf = h1(a.phase * 7) < 0.5 ? -1 : 1); tx = Math.sin(q.yaw); tz = Math.cos(q.yaw); gx = q.x + tz * 0.58 * side - tx * 0.1; gz = q.z - tx * 0.58 * side - tz * 0.1; const g = Math.hypot(gx - a.x, gz - a.z); v = g < 0.12 ? 0 : Math.min(v * 1.7 + 0.3, g * 2.4); a.path = q.path; a.lat = q.lat; if (g > 7) { a.mate = null; a.gone = pd > 30; }
+        } else if (a.di) { gx = a.di.x; gz = a.di.z; tx = gx - a.x; tz = gz - a.z; const g = Math.hypot(tx, tz) || 1; tx /= g; tz /= g; v = g < 0.08 ? 0 : Math.min(v, g * 2.5 + 0.2); if (!v) { tx = Math.sin(a.yaw); tz = Math.cos(a.yaw); } // có việc: bước thẳng tới a.di (sim/don_dep.js đặt)
         } else if (T) {
           const gap = Math.hypot((a.gx ?? a.x) - a.x, (a.gz ?? a.z) - a.z);
           if (T.wait > 0) { T.wait -= dt; v = 0; } else if (!(re && re.to)) T.s += v * dt * T.dir * clamp(1.6 - gap * 0.8, 0, 1);
