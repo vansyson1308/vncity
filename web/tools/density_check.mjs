@@ -7,4 +7,15 @@ for (const q of ['low', 'medium']) for (const [ten, h, at] of NOI) {
   for (let i = 0; i < 600; i++) { const t0 = performance.now(); C.update(1 / 30, G.player, { position: { x: p.x, y: 2, z: p.z }, getWorldDirection: (v) => v.set(0, 0, -1) }); const d = performance.now() - t0; ms += d; k++; dinh = Math.max(dinh, d); }
   const f = S.khung; ok(S.gan / f >= (q === 'low' ? 3 : 6), `${q} ${ten}: ${(S.n / f).toFixed(0)} người đi, ${(S.gan / f).toFixed(1)} trong tầm mắt dưới 45 m, thêm ${(S.ghe / f).toFixed(1)} người ngồi; ${((S.dan / S.n) * 100).toFixed(0)}% là dân phố; hiện ra trước mắt ${S.bat} lần; ${(ms / k).toFixed(2)} ms, đỉnh ${dinh.toFixed(1)}`); ok(S.bat <= 1, `${q} ${ten}: không ai hiện ra trước mắt`);
 }
+// Có ai giậm chân một chỗ không, có ai đi xuyên qua người đang ngồi không
+{
+  let ket = 0, tong = 0, xuyen = 0, khung = 0; for (const [h, at] of [[9.5, [150, -405]], [7.6, [165, -426]], [18.4, [124, -300]], [20.5, [-16, -700]]]) {
+    const G = town({ h, at, warm: 1, quality: 'medium' }), C = G.C; G.run(10);
+    for (let r = 0; r < 6; r++) {
+      const cu = new Map(C.people.map((a) => [a, [a.x, a.z]])); G.run(15, () => { for (const a of C.people) { if (!a.mov || a.sat || a.den || a.ghost > 0) continue; khung++; const s = a.spot; if (s && (s.x - a.x) ** 2 + (s.z - a.z) ** 2 < 1.4 || a.trip && a.trip.s < 1.6) continue; for (const f of C.folk) if ((f.x - a.x) ** 2 + (f.z - a.z) ** 2 < 0.05) { xuyen++; break; } } });
+      for (const [a, c] of cu) if (C.people.includes(a) && a.trip && !a.mate && !(a.trip.wait > 0) && !a.den) { tong++; if (Math.hypot(a.x - c[0], a.z - c[1]) < 1.5) ket++; }
+    }
+  }
+  ok(ket / tong < 0.03, `giậm chân một chỗ quá 15 giây: ${ket}/${tong} lượt người`); ok(xuyen / khung < 0.001, `đi xuyên qua người đang ngồi: ${xuyen}/${khung} khung hình người`);
+}
 console.log(bad ? `HỎNG ${bad}` : 'Phố có người'); process.exit(bad ? 1 : 0);
