@@ -27,11 +27,10 @@ export const WALK = { speed: 1.45, run: 4.4, accel: 3.5, decel: 5.5 }; // ngư�
 
 export const bikeMass = (passenger) => BIKE.mass + BIKE.rider + (passenger ? BIKE.passenger : 0);
 
-// Gia tốc dọc của xe (m/s²).
-//   v: vận tốc hiện tại (m/s, dương là tiến)        thr: tay ga 0..1         full: mở hết ga (true) hay vặn vừa
-//   brake: lực phanh 0..1 so với giới hạn bám        m: tổng khối lượng (kg)   slope: độ dốc mặt đường theo hướng chạy (dy/ds)
-//   aLat: gia tốc ngang đang dùng khi vào cua (m/s²) mu: hệ số bám
-export function bikeAccel(v, thr, full, brake, m, slope = 0, aLat = 0, mu = BIKE.mu) {
+// Gia tốc dọc do máy và các lực cản (m/s²), chưa kể phanh (phanh tính theo từng bánh ở bike-dyn.js).
+//   v: vận tốc hiện tại (m/s, dương là tiến)   thr: tay ga 0..1   full: mở hết ga (true) hay vặn vừa
+//   m: tổng khối lượng (kg)                    slope: độ dốc mặt đường theo hướng chạy (dy/ds)
+export function bikeAccel(v, thr, full, m, slope = 0) {
   const B = BIKE, s = v >= 0 ? 1 : -1, av = Math.abs(v);
   // lực kéo: ở tốc độ thấp bị giới hạn bởi lực kéo lớn nhất, ở tốc độ cao bị giới hạn bởi công suất (F = P / v)
   const drive = thr > 0 && v > -0.2 ? thr * Math.min(B.thrust * (full ? 1 : B.launch), (B.power * (full ? 1 : B.cruise)) / Math.max(av, 0.5)) : 0;
@@ -40,33 +39,19 @@ export function bikeAccel(v, thr, full, brake, m, slope = 0, aLat = 0, mu = BIKE
   const aero = 0.5 * RHO * B.cdA * v * v;                           // cản gió, tỉ lệ với v²
   const eng = thr <= 0 && av > 0.3 ? B.engineBrake[0] + B.engineBrake[1] * av : 0; // nhả ga: máy hãm xe
   const grav = m * G0 * slope * cos;                                 // thành phần trọng lực dọc dốc (lên dốc thì cản)
-  // phanh: tổng lực bám của lốp là có hạn (vòng tròn ma sát); đang vào cua thì phần còn lại cho phanh ít đi
-  const grip = m * G0 * mu * cos, used = m * aLat, room = Math.sqrt(Math.max(0, grip * grip - used * used));
-  const brk = brake * room;
-  return (drive - grav - s * (roll + aero + eng + brk)) / (m * B.inertia);
-}
-
-// Tích phân một bước dt. Lực cản và phanh chỉ làm xe dừng lại, không đẩy xe chạy ngược.
-export function bikeStep(v, dt, thr, full, brake, m, slope = 0, aLat = 0, mu = BIKE.mu) {
-  const a = bikeAccel(v, thr, full, brake, m, slope, aLat, mu);
-  let nv = v + a * dt;
-  if (thr <= 0 && v !== 0 && nv * v <= 0) {
-    // vừa dừng hẳn: người lái chống chân, bóp phanh giữ xe (dốc tới 12% vẫn giữ được), không tự trôi ngược
-    nv = 0;
-  }
-  if (thr <= 0 && v === 0) { const hold = (BIKE.mu * G0) / 4; if (Math.abs(G0 * slope) < hold) nv = 0; }
-  return nv;
+  return (drive - grav - s * (roll + aero + eng)) / (m * B.inertia);
 }
 
 // Độ cong quỹ đạo (1/m, cùng dấu với tay lái) từ góc nghiêng phi và tay lái st (-1..1) ở vận tốc v.
 // Chạy chậm: xe rẽ theo góc ghi-đông (tan δ / chiều dài cơ sở). Chạy nhanh: xe rẽ nhờ nghiêng, lực hướng tâm cân với
 // trọng lực: v²·κ = g·tan φ. Giữa hai chế độ là đoạn chuyển tiếp từ 2 tới 5,5 m/s.
-export function bikeCurvature(v, phi, st) {
+// mu: độ bám tại chỗ bánh đang đứng. Lốp không cho hơn μ·g, người lái cũng không ngả quá 35°, nên lấy số nhỏ hơn.
+export function bikeCurvature(v, phi, st, mu = BIKE.mu) {
   const B = BIKE, av = Math.abs(v), kMax = Math.tan(B.steerMax) / B.wheelbase;
   const low = Math.tan(st * B.steerMax) / B.wheelbase, lean = av > 0.5 ? (G0 * Math.tan(phi)) / (av * av) : low;
   const t = Math.min(1, Math.max(0, (av - 2) / 3.5)), w = t * t * (3 - 2 * t);
-  // không bao giờ đòi lực hướng tâm quá sức bám của lốp: v²·κ ≤ g·tan(góc nghiêng lớn nhất)
-  const cap = Math.min(kMax, (G0 * Math.tan(B.leanMax)) / Math.max(av * av, 0.01));
+  // không bao giờ đòi lực hướng tâm quá sức bám của lốp: v²·κ ≤ g·min(μ, tan góc nghiêng lớn nhất)
+  const cap = Math.min(kMax, (G0 * Math.min(mu, Math.tan(B.leanMax))) / Math.max(av * av, 0.01));
   return Math.max(-cap, Math.min(cap, low * (1 - w) + lean * w));
 }
 // Góc nghiêng cân bằng khi chạy vận tốc v trên cung có độ cong k: tan φ = v²·k / g.
