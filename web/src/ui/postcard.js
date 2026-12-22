@@ -2,7 +2,7 @@
 // Điện thoại thì mở bảng chia sẻ của máy (navigator.share), không có thì tải hai tệp ảnh về.
 import { T, lang } from './i18n.js';
 import { photos } from '../story/photos.js';
-import { byK } from '../story/frames.js';
+import { byK, peeled } from '../story/frames.js';
 import { at } from '../story/script.js';
 import { oldSrc } from './talk.js';
 
@@ -32,7 +32,7 @@ export function back(card, text) {
   x.save(); x.translate(sx - 30, sy + 210); x.rotate(-0.22); x.strokeStyle = x.fillStyle = 'rgba(30,34,60,.72)'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 98, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 70, 0, 7); x.stroke(); x.font = `800 24px ${F}`; x.fillText(hour(card.hour) || 'HÀ NỘI', 0, 8); x.font = `600 15px ${F}`; x.fillText(T('pc_mark'), 0, 36); for (let i = 0; i < 4; i++) { x.beginPath(); for (let a = 0; a <= 130; a += 5) x.lineTo(104 + a, -30 + i * 20 + Math.sin(a / 11) * 5); x.stroke(); } x.restore(); return c;
 }
 export const momentCard = async (m, moments) => { const k = lang() === 'en' ? 1 : 0, h = moments.found[m.id]; return { id: `m-${m.id}`, name: m.name[k], note: m.note[k], hour: h, src: await photos.url(`m-${m.id}`), thumb: moments.thumb(m.id) }; };
-export const storyCard = async (k, h) => { const f = byK[k]; return { id: `story-${k}`, name: T('pc_pair'), note: `“${at(f.back, lang())}”`, hour: h, src: await photos.url(`story-k${k}`), old: f.dark || f.blank ? '' : oldSrc(k), blank: f.blank }; };
+export const storyCard = async (k, h) => { const f = byK[k]; return { id: `story-${k}`, name: T('pc_pair'), note: peeled[k] === false ? '' : `“${at(f.back, lang())}”`, hour: h, src: await photos.url(`story-k${k}`), old: f.dark || f.blank ? '' : oldSrc(k), blank: f.blank }; };
 
 export class Postcards {
   constructor(hud) {
@@ -40,6 +40,6 @@ export class Postcards {
   }
   async show(card, from) { this.card = card; this.from = from; $('pc-text').value = ''; $('pc-text').placeholder = T('pc_ph'); this.F = await front(card); this.hud.open('post'); $('pc-front').replaceChildren(this.F); this.draw(); let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] })); } catch { /* */ } $('pc-share').classList.toggle('hidden', !can); }
   draw() { this.B = back(this.card, $('pc-text').value.trim()); $('pc-back').replaceChildren(this.B); }
-  async files() { const out = []; for (const [n, c] of [['truoc', this.F], ['sau', this.B]]) { const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); out.push(new File([b], `buu-thiep-ha-noi-${this.card.id}-${n}.jpg`, { type: 'image/jpeg' })); } return out; }
-  async send(share) { const fs = await this.files(); if (share) { try { await navigator.share({ files: fs, title: 'Hà Nội Dạo Phố' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); await new Promise((r) => setTimeout(r, 350)); } this.hud.toast(T('pc_saved'), 4, '', '💌', true); }
+  async files() { const out = []; for (const [n, c] of (lang() === 'en' ? [['front', this.F], ['back', this.B]] : [['truoc', this.F], ['sau', this.B]])) { const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)); out.push(new File([b], `${lang() === 'en' ? 'hanoi-postcard' : 'buu-thiep-ha-noi'}-${this.card.id}-${n}.jpg`, { type: 'image/jpeg' })); } return out; }
+  async send(share) { const fs = await this.files(); if (share) { try { await navigator.share({ files: fs, title: document.title }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); await new Promise((r) => setTimeout(r, 350)); } this.hud.toast(T('pc_saved'), 4, '', '💌', true); }
 }

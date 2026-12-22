@@ -8,8 +8,9 @@ import { WHITE_UV } from '../signs.js';
 
 // Những phố có loài cây ai cũng biết: [loài, tỉ lệ], phần còn lại theo khu. Nguồn từng phố: docs/19, mục Bốn mùa.
 const BANG = [['bang', 0.55]], HOASUA = [['hoasua', 0.75]];
+// Phan Đình Phùng từ Cửa Bắc tới Hàng Đậu ngoài đời là hàng nhội: chưa có dáng cây riêng, tạm mượn cây sấu (cùng thường xanh, tán tròn, thay lá mùa xuân).
 const STREET_TREES = {
-  'Phố Phan Đình Phùng': (x) => (x < -1066 ? [['sau', 0.88], ['sua', 0.08]] : [['xacu', 0.7], ['sau', 0.15], ['sua', 0.08]]), 'Phố Trần Phú': [['sau', 0.85]], 'Đường Hoàng Diệu': [['xacu', 0.7], ['sau', 0.15], ['ban', 0.06]], 'Đường Bắc Sơn': [['ban', 0.9]],
+  'Phố Phan Đình Phùng': (x) => (x < -1066 ? [['sau', 0.88], ['sua', 0.08]] : [['sau', 0.6], ['xacu', 0.22], ['sua', 0.12]]), 'Phố Trần Phú': [['sau', 0.85]], 'Đường Hoàng Diệu': [['xacu', 0.7], ['sau', 0.15], ['ban', 0.06]], 'Đường Bắc Sơn': [['ban', 0.9]],
   'Phố Quán Thánh': HOASUA, 'Phố Quang Trung': HOASUA, 'Phố Nguyễn Du': HOASUA, 'Đường Thụy Khuê': HOASUA, 'Đường Hoàng Hoa Thám': [['sua', 0.35], ['xacu', 0.4]], 'Đường Thanh Niên': [['phuong', 0.35], ['banglang', 0.25], ['lieu', 0.15], ['ban', 0.1]],
   'Phố Đinh Tiên Hoàng': [['locvung', 0.3], ['phuong', 0.2], ['banglang', 0.15], ['lieu', 0.15]], 'Phố Lê Thái Tổ': [['locvung', 0.25], ['xacu', 0.2], ['banglang', 0.15]],
   'Phố Tràng Thi': BANG, 'Phố Hàng Cân': BANG, 'Phố Cửa Nam': BANG, 'Phố Phùng Hưng': BANG, 'Phố Nguyễn Thái Học': BANG, 'Phố Cao Bá Quát': BANG,

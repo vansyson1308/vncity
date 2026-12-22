@@ -16,7 +16,7 @@ export const PLAN = {
   ho: { on: (d, h) => { const w = d * 24 + h; return w >= 115 && w < 168; }, close: (n, r) => LAKE.includes(n) || (n === 'Phố Lê Lai' && r.bb[0] < 380) || (n === 'Phố Tràng Tiền' && r.bb[2] < 330) || (n === 'Phố Lò Sũ' && r.bb[2] < 260) }, // 19 giờ thứ Sáu tới hết Chủ nhật
   cho_dem: { on: (d, h) => d >= 4 && h >= 18, close: (n) => ['Phố Hàng Đào', 'Phố Hàng Ngang', 'Phố Hàng Đường', 'Phố Đồng Xuân'].includes(n) },
   ta_hien: { on: (d, h) => d >= 4 && h >= 19, close: (n) => ['Phố Tạ Hiện', 'Phố Lương Ngọc Quyến', 'Phố Mã Mây', 'Phố Đào Duy Từ', 'Phố Hàng Buồm', 'Phố Hàng Giầy'].includes(n) },
-  hoa_tet: { on: (d, h, m) => m >= 0.6 && m < 1.2 && h >= 8 && h < 22, close: (n) => n === 'Phố Hàng Lược' },
+  hoa_tet: { on: (d, h, m, tet) => (tet === null ? m >= 0.6 && m < 1.05 : tet >= 1 && tet <= 15) && h >= 8 && h < 22, close: (n) => n === 'Phố Hàng Lược' },
   long_bien: { on: (d, h) => h >= 23 || h < 5.5 },
   xe_hoa: { on: (d, h) => h >= 5 && h < 11 },
 };
@@ -76,7 +76,7 @@ export class Hours {
     return out;
   }
 
-  at(k, h = this.season.sky.hours) { return PLAN[k].on(this.season.dow, h, this.season.month); }
+  at(k, h = this.season.sky.hours) { return PLAN[k].on(this.season.dow, h, this.season.month, this.season.tet); }
   // đang ở trong phố cấm xe?
   walkOnly(x, z) { if (!this.closed) return false; const h = this.nav.nearestRoad(x, z, 9, (r) => r.veh && r.kind <= K.residential); return !!h && !!h.r.closed && h.d < h.r.w / 2 + 1.5; }
 
@@ -98,7 +98,7 @@ export class Hours {
 
   update(dt, px, pz) {
     const sky = this.season.sky, h = sky.hours, d = this.season.dow; this.t -= dt; if (this.t <= 0) { this.t = 1; this.refreshPlan(); }
-    // đèn trang trí quanh hồ: 22 giờ ngày thường, 23 giờ tối thứ Bảy, Chủ nhật (phỏng đoán theo quy định chung về đèn trang trí, xem docs/19)
+    // đèn trang trí quanh hồ: 22 giờ ngày thường, 23 giờ tối thứ Bảy, Chủ nhật theo quy định chung về đèn trang trí của thành phố (Chỉ thị 06/CT-UBND, 17/4/2026); văn bản không nêu riêng Tháp Rùa
     const off = d >= 5 ? 23 : 22, want = h > 12 && h < off ? 1 : 0; this.glow += (want - this.glow) * Math.min(1, dt * 1.4); if (this.snap) { this.glow = want; this.snap = false; } skyU.uLake.value = this.glow;
     const wet = this.crowd.rain > 0.2; if (wet !== this.wet) { this.wet = wet; this.last.x = 1e9; }
     if (Math.hypot(px - this.last.x, pz - this.last.z) > 9) { this.last.x = px; this.last.z = pz; this.fill(px, pz); }

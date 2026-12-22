@@ -2,7 +2,7 @@
 // Kèm màn chuyển cảnh (mờ tối, đề thời gian) dùng cho đổi mùa và “ngồi tới…”.
 import { T, lang } from './i18n.js';
 import { WHO, at } from '../story/script.js';
-import { byK } from '../story/frames.js';
+import { byK, backOf } from '../story/frames.js';
 import { photos } from '../story/photos.js';
 
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -13,7 +13,7 @@ export function print(k, side = 'old', cls = '') {
   const d = el('div', `print ${cls}`); d.dataset.k = k; if (k === 0) { d.classList.add('env'); d.append(el('i', '', at(['Giao cho người trong ảnh', 'Deliver to the person in the photo'], lang()))); return d; }
   const f = byK[k]; if (side === 'back') { d.classList.add('back'); d.append(el('b', '', k), el('i', '', at(f.back, lang()))); return d; }
   if (side === 'old' && (f.dark || f.blank)) { d.classList.add(f.dark ? 'dark' : 'white'); return d; }
-  const i = el('img'); i.alt = side === 'old' ? at(f.back, lang()) : ''; d.append(i); if (side === 'old' || side === 'dot') { i.src = oldSrc(k); if (side === 'dot') d.classList.add('dot'); } else { d.classList.add('mine'); photos.url(`story-k${k}`).then((u) => { if (u) i.src = u; else i.remove(); }); } return d;
+  const i = el('img'); i.alt = side === 'old' ? at(backOf(f), lang()) : ''; d.append(i); if (side === 'old' || side === 'dot') { i.src = oldSrc(k); if (side === 'dot') d.classList.add('dot'); } else { d.classList.add('mine'); photos.url(`story-k${k}`).then((u) => { if (u) i.src = u; else i.remove(); }); } return d;
 }
 export class Talk {
   constructor(input, audio) {

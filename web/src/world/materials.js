@@ -79,7 +79,7 @@ export function buildMaterials(renderer, quality, atlas) {
         // cỏ công viên: chỗ xanh chỗ úa, gốc cây trơ đất
         if (gl > 2.5 && gl < 3.5) { gtx.rgb = mix(vec3(dot(gtx.rgb, vec3(0.35, 0.5, 0.15))), gtx.rgb, 0.62) * mix(vec3(1.0, 1.02, 0.9), vec3(1.5, 1.22, 0.86), smoothstep(0.35, 0.8, gn3.g * 0.6 + gn2.r * 0.4)); gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(1.0, 0.72, 0.5), gocc.g * smoothstep(0.4, 0.75, gn2.b) * 0.8); }
         gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gl, 2.5) * 0.55);
-        gtx.rgb = litter(gtx.rgb, vWPos, gocc.g, gn2.g * 0.6 + gn3.r * 0.4, isAsph > 0.5 ? 0.55 : 1.0, length(vWPos - cameraPosition));
+        if (vWN.y > 0.5) gtx.rgb = litter(gtx.rgb, vWPos, gocc.g, gn2.g * 0.6 + gn3.r * 0.4, isAsph > 0.5 ? 0.55 : 1.0, length(vWPos - cameraPosition));
         diffuseColor.rgb *= gtx.rgb;
         // ----- ướt: chỗ có mái che thì khô, chỗ trũng thì đọng vũng, nước rút dần từ chỗ cao -----
         vec2 wt = wetness(vWPos, gocc, hard, isAsph, uNoise); float gwet = wt.x, gpud = wt.y;

@@ -23,12 +23,14 @@ const T = {
   hoasua:   { leaf: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], turn: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], to: [0.3, 0.3, 0.05], young: [0, 0, 0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0], bloom: [0, 0, 0, 0, 0, 0, 0, 0, 0.3, 1, 0.65, 0.1], bc: [0.5, 0.54, 0.33] },
   sua:      { leaf: [0.7, 0.35, 0.5, 0.95, 1, 1, 1, 1, 1, 1, 1, 0.9], turn: [0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1], to: [0.34, 0.3, 0.06], young: [0, 0.3, 0.9, 0.7, 0.1, 0, 0, 0, 0, 0, 0, 0], bloom: [0, 0.1, 1, 0.05, 0, 0, 0, 0, 0, 0, 0, 0], bc: [0.72, 0.72, 0.64], cover: 0.95 }, // cover: lúc rộ, hoa phủ kín cả tán
   ban:      { leaf: [0.7, 0.3, 0.45, 0.9, 1, 1, 1, 1, 1, 1, 0.95, 0.85], turn: [0.3, 0.3, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.2], to: [0.32, 0.26, 0.05], young: [0, 0, 0.5, 0.7, 0.1, 0, 0, 0, 0, 0, 0, 0], bloom: [0, 0.35, 1, 0.15, 0, 0, 0, 0, 0, 0, 0, 0], bc: [0.62, 0.36, 0.6], cover: 0.5 },
-  locvung:  { leaf: [1, 0.95, 0.6, 0.85, 1, 1, 1, 1, 1, 1, 1, 1], turn: [0, 0.25, 0.95, 0.2, 0, 0, 0, 0, 0, 0, 0, 0], to: [0.48, 0.24, 0.03], young: [0, 0, 0.1, 0.8, 0.2, 0, 0, 0, 0, 0, 0, 0], bloom: [0, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0.45, 0.45, 0], bc: [0.55, 0.05, 0.05] },
+  locvung:  { leaf: [1, 0.95, 0.6, 0.85, 1, 1, 1, 1, 1, 1, 1, 1], turn: [0, 0.25, 0.95, 0.2, 0, 0, 0, 0, 0, 0, 0, 0], to: [0.48, 0.24, 0.03], young: [0, 0, 0.1, 0.8, 0.2, 0, 0, 0, 0, 0, 0, 0], bloom: [0, 0, 0, 0, 0, 0.4, 0.4, 0, 0, 0.5, 0.5, 0.2], bc: [0.55, 0.05, 0.05] },
 };
 // lá rụng, cánh hoa rụng cả thành phố: [lượng], màu chính, màu phụ theo tháng
-const LITTER = [0.32, 0.36, 0.7, 0.95, 0.3, 0.34, 0.16, 0.05, 0.1, 0.4, 0.34, 0.34];
-const LCOL = [[0.3, 0.09, 0.03], [0.34, 0.16, 0.03], [0.46, 0.3, 0.05], [0.5, 0.33, 0.05], [0.36, 0.16, 0.44], [0.5, 0.06, 0.03], [0.4, 0.1, 0.1], [0.2, 0.2, 0.05], [0.24, 0.2, 0.05], [0.5, 0.5, 0.33], [0.46, 0.44, 0.27], [0.32, 0.12, 0.03]];
-const LCOL2 = [[0.24, 0.15, 0.05], [0.42, 0.26, 0.04], [0.36, 0.18, 0.04], [0.5, 0.36, 0.07], [0.24, 0.24, 0.05], [0.33, 0.13, 0.42], [0.22, 0.2, 0.05], [0.24, 0.2, 0.05], [0.3, 0.2, 0.05], [0.26, 0.2, 0.05], [0.28, 0.16, 0.04], [0.26, 0.17, 0.05]];
+const LITTER = [0.32, 0.36, 0.7, 0.95, 0.26, 0.24, 0.14, 0.05, 0.1, 0.4, 0.34, 0.34];
+const LCOL = [[0.3, 0.09, 0.03], [0.34, 0.16, 0.03], [0.46, 0.3, 0.05], [0.5, 0.33, 0.05], [0.32, 0.25, 0.06], [0.3, 0.24, 0.06], [0.28, 0.23, 0.06], [0.2, 0.2, 0.05], [0.24, 0.2, 0.05], [0.33, 0.27, 0.07], [0.33, 0.24, 0.06], [0.32, 0.12, 0.03]];
+const LCOL2 = [[0.24, 0.15, 0.05], [0.42, 0.26, 0.04], [0.36, 0.18, 0.04], [0.5, 0.36, 0.07], [0.27, 0.14, 0.33], [0.42, 0.08, 0.05], [0.3, 0.12, 0.08], [0.24, 0.2, 0.05], [0.3, 0.2, 0.05], [0.46, 0.46, 0.3], [0.42, 0.4, 0.25], [0.26, 0.17, 0.05]];
+// ngày mùng 1 Tết (dương lịch) theo lịch Việt Nam, để chế độ ngày thật biết còn mấy hôm nữa là Tết
+const TET = { 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-02', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08', 2036: '01-28', 2037: '02-15', 2038: '02-04', 2039: '01-24', 2040: '02-12' };
 const NOM = [0, 0.6, 1, 0.35, 0, 0, 0, 0, 0, 0, 0, 0];   // nồm: hơi ẩm đọng trên nền, tường
 const COLD = [1, 0.85, 0.45, 0.1, 0, 0, 0, 0, 0, 0.05, 0.4, 0.85]; // áo ấm ngoài phố
 export const SEASONS = { xuan: 2.85, ha: 5.5, thu: 9.6, dong: 0.85 }; // tháng tiêu biểu khi chọn thẳng một mùa
@@ -77,7 +79,7 @@ export class Season {
   }
   get name() { return seasonOf(this.month); }
   set(m) {
-    m = ((m % 12) + 12) % 12; this.month = m; const U = skyU;
+    m = ((m % 12) + 12) % 12; this.month = m; this.tet = null; const U = skyU;
     for (const k in SP) { const i = SP[k], t = T[k]; const c = t.to; U.uSpC.value[i].set(c[0], c[1], c[2], at(t.turn, m)); U.uSpD.value[i].set(at(t.leaf, m), t.bloom ? at(t.bloom, m) : 0, at(t.young, m), t.cover ? at(t.bloom, m) * t.cover : 0); if (t.bc) U.uSpB.value[i].set(...t.bc); }
     const a = at(LCOL, m), b = at(LCOL2, m); U.uLitA.value.set(a[0], a[1], a[2], at(LITTER, m)); U.uLitB.value.set(...b); U.uPetal.value.w = at(T.sua.bloom, m);
     this.nom = U.uNom.value = at(NOM, m); this.cold = at(COLD, m); this.hoasua = at(T.hoasua.bloom, m);
@@ -89,11 +91,11 @@ export class Season {
   // bốn mốc "đổi giờ" theo mặt trời của mùa: sớm mai, trưa, chiều vàng, phố đêm
   times() { return [this.sky.rise + 0.45, 12, this.sky.setAt - 1.05, Math.max(20.2, this.sky.setAt + 1.9)]; }
 
-  nextDay() { this.dow = (this.dow + 1) % 7; this.day++; if (this.onDay) this.onDay(); }
+  nextDay() { this.dow = (this.dow + 1) % 7; this.day++; if (this.tet !== null) this.tet--; if (this.onDay) this.onDay(); }
   // tua tới giờ h sắp tới (đã qua thì là ngày mai)
   advanceTo(h) { if (h <= this.sky.hours) this.nextDay(); this.sky.setHours(h); this.lastH = this.sky.hours; }
   // đặt đúng ngày thật ở Hà Nội (chế độ “Hà Nội lúc này”)
-  setDate(d) { this.dow = (d.getUTCDay() + 6) % 7; this.set(d.getUTCMonth() + (d.getUTCDate() - 1) / 30.5); this.lastH = this.sky.hours; }
+  setDate(d) { this.dow = (d.getUTCDay() + 6) % 7; this.set(d.getUTCMonth() + (d.getUTCDate() - 1) / 30.5); const y = d.getUTCFullYear(), t = TET[y]; this.tet = t ? Math.round((Date.parse(`${y}-${t}T00:00:00Z`) - Date.UTC(y, d.getUTCMonth(), d.getUTCDate())) / 864e5) : null; this.lastH = this.sky.hours; } // tet: còn mấy ngày tới mùng 1 (âm là đã qua)
 
   update(dt) {
     const h = this.sky.hours; if (h < this.lastH - 20) this.nextDay(); this.lastH = h;

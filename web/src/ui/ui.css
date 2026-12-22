@@ -104,3 +104,4 @@ button { font: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color:
 @media (max-width: 640px) { #hud.soi #toast { top: calc(max(14px, env(safe-area-inset-top)) + 39vw); } #wait { left: 50%; width: 94vw; } #hud.sit > #minimap, #hud.sit > #street { display: none; } }
 @media (max-width: 460px) { #b-env:not(.hidden) + #wallet { display: none; } }
 @media (max-width: 640px) { #talk-skip { top: auto; right: 42px; bottom: 7px; } #talk-text { margin: 6px 0 20px; } }
+#talk-pic .print.back { width: 170px; aspect-ratio: auto; min-height: 132px; }
