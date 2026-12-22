@@ -1,6 +1,7 @@
 // Kiểm lòng người bằng số, không cần trình duyệt: node tools/mind_check.mjs [-v]
 // Dựng đúng phố cổ quanh Hàng Bè (nhà, tường, cửa, ghế từ bộ sinh của game) rồi chạy chính actors/crowd.js với sim/mind.js, chỉ bỏ phần vẽ. Hỏi: ai nghe, ai thấy, bao lâu, làm gì, có nhớ không, tin đi tới đâu.
 import fs from 'node:fs';
+import * as THREE from 'three';
 import { decodeWorld, CS } from '../src/world/data.js';
 import { buildContext } from '../src/world/gen/context.js';
 import { genBuildings } from '../src/world/gen/buildings.js';
@@ -18,7 +19,9 @@ import { EV } from '../src/sim/kinds.js';
 import { spread } from '../src/sim/mind-tin.js';
 import { patience, way } from '../src/sim/mind-mua.js';
 import { hash } from '../src/core/util.js';
+import { loadGlb } from './glb_node.mjs';
 
+const [FULL, LOD, THUA] = await Promise.all(['human', 'human_lod', 'human_far'].map((n) => loadGlb(new URL(`../public/models/${n}.glb`, import.meta.url))));
 const loud = process.argv.includes('-v'), t00 = performance.now(); let bad = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; }, say = (m) => console.log('    ' + m), q = (L, f) => { const s = [...L].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : 0; };
 let rs = 7; Math.random = () => (rs = (rs * 16807) % 2147483647) / 2147483647; // crowd.js bốc thăm bằng Math.random: ghim lại cho lần nào chạy cũng như nhau
 const world = decodeWorld(JSON.parse(fs.readFileSync(new URL('../public/world/hanoi.json', import.meta.url), 'utf8'))), P0 = [162, -412], b = world.bounds, CX = Math.floor((P0[0] - b.x0) / CS), CZ = Math.floor((P0[1] - b.z0) / CS), loaded = new Map(), nav = new Nav(world), ctx = buildContext(world, resolveSites(world));
@@ -26,11 +29,8 @@ for (let cx = CX - 2; cx <= CX + 2; cx++) for (let cz = CZ - 2; cz <= CZ + 2; cz
 
 // một phố không vẽ: đám đông thật, thời tiết và người chơi giả
 export function town({ h = 8, day = 0, quality = 'medium', at = P0, yaw = 3.1, storage = null, warm = 6 } = {}) {
-  const Q = { low: 10, medium: 20, high: 32 }[quality], C = Object.create(Crowd.prototype), none = { needsUpdate: false }, arr = (n) => ({ array: new Float32Array(400 * n), needsUpdate: false }), ranges = new Proxy({}, { get: (_, k) => (['walk', 'stand', 'sit', 'tea', 'phone', 'talk', 'work', 'lean', 'sitphone', 'sitwork'].includes(k) ? [0, 11] : undefined) });
-  const gear = () => ({ instanceMatrix: arr(16), geometry: { attributes: { aTint: arr(3) } }, userData: {}, count: 0 });
-  Object.assign(C, { nav, world, max: Q, max0: Q, maxFolk: { low: 10, medium: 30, high: 54 }[quality], cap: 300, bake: { ranges, heads: new Float32Array(3000) }, anim: arr(4), look: arr(4), meshes: [{ instanceMatrix: arr(16) }], gear: { hat: gear(), hair: gear(), umb: gear(), pole: gear() }, paths: [], cast: [], vip: [], busy: 0, life: null, away: new Set(), due: [], guest: null, folk: [], all: [], folkT: 0, hours: h, cold: 0, rain: 0, coat: 0, chunks: { loaded }, people: [], near: [], nearT: 0, _m: { compose() {}, toArray() {} }, _q: { setFromAxisAngle() {} }, _s: { set() {} }, _p: { set() {} }, _up: {}, none });
-  for (const r of world.roads) { if (r.skip || r.bridge || r.len < 12 || (r.veh && r.kind > 5) || r.kind === 8) continue; const p = r.p, cum = [0]; for (let i = 0; i < p.length - 2; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1])); C.paths.push({ r, p, cum, len: cum[cum.length - 1], foot: !r.veh }); }
-  const player = { pos: { x: at[0], z: at[1] }, y: 0, yaw, speed: 0, mode: 'walk' }, camera = { position: { x: at[0], y: 2, z: at[1] }, getWorldDirection: (v) => { v.x = 0; v.y = 0; v.z = -1; return v; } }, weather = { v: { rain: 0, wind: 0.2 } }, sky = { hours: h, speed: 1 / 360, night: 0 }, season = { day, dow: (4 + day) % 7, month: 9.55, cold: 0, nom: 0 };
+  const Q = { low: 10, medium: 20, high: 32 }[quality], C = new Crowd({ add() {} }, world, nav, LOD, { crowd: Q, name: quality, shadow: 0 }, null, FULL, THUA); C.chunks = { loaded }; C.hours = h; C.cold = C.rain = C.coat = 0; C.weather = { month: 9.55, v: { over: 0.1 } };
+  const player = { pos: { x: at[0], z: at[1] }, y: 0, yaw, speed: 0, mode: 'walk' }, camera = { position: new THREE.Vector3(at[0], 2, at[1]), getWorldDirection: (v) => { v.x = 0; v.y = 0; v.z = -1; return v; } }, weather = { v: { rain: 0, wind: 0.2 } }, sky = { hours: h, speed: 1 / 360, night: 0 }, season = { day, dow: (4 + day) % 7, month: 9.55, cold: 0, nom: 0 };
   const mem = new Map(), sim = new Sim({ world, nav, crowd: C, player, camera, weather, sky, season, chunks: { loaded }, quality: { name: quality }, story: { busy: null }, fields: { shelter: (x, z) => (hash(Math.floor(x / 3), Math.floor(z / 3)) < 0.3 ? 1 : 0) }, passport: { money: 0, save() {} }, counts() {} }, { storage: storage || { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) } });
   const mind = sim.add(new Mind()); C.fields = sim.g.fields;
   const G = { C, sim, mind, player, weather, sky, season, step(dt = 1 / 30, fn = null) { sim.tick(dt); C.rain = weather.v.rain; C.hours = sky.hours; C.update(dt, player, camera); sim.update(dt); sky.hours += dt * sky.speed; if (fn) fn(); }, run(sec, fn, dt = 1 / 30) { for (let t = 0; t < sec; t += dt) this.step(dt, fn); } };

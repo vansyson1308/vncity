@@ -94,7 +94,7 @@ export class DonDep {
   doi(n, pha) { n.pha = pha; n.t = 0; n.x0 = n.a.x; n.z0 = n.a.z; }
   // món kế tiếp của cùng quán, gần tay nhất
   tiep(n) { const a = n.a; let best = null, bd = 144; if (n.so < 14 && !this.ban()) for (const o of this.P.viec) { if (o.quan !== n.quan || this.khongLay(o) || o.dong || this.xaQua(o) || this.P.taiGoc(o) || !this.lamDuoc(o) || (o.t0 > this.sim.clock.play + 12 && !o.bi)) continue; if (!o.bi && o.cho && this.C.folk.some((f) => f.pid === o.cho)) continue; const d = (o.x - a.x) ** 2 + (o.z - a.z) ** 2 + (o.kind === 'ban' ? -9 : 0); if (d < bd) { bd = d; best = o; } } if (best && !(n.ghe === null && n.so > 1)) { n.viec = best; best.nguoi = a.pid; this.doi(n, 'toi'); } else this.doi(n, 've'); }
-  clip(n, t) { const R = this.C.bake.ranges; this.sim.react(n.a, { t, clip: R.pickup ? 'pickup' : 'work', look: n.viec || n.a.di }); }
+  clip(n, t) { const R = this.C.bake.ranges; this.sim.react(n.a, { t, clip: R.nhat ? 'nhat' : 'work', look: n.viec || n.a.di }); }
   tua(n, g, r) { const a = n.a, dx = g.x - a.x, dz = g.z - a.z, d = Math.hypot(dx, dz) || 1; if (d > r) { a.di.x = g.x - (dx / d) * r * 0.85; a.di.z = g.z - (dz / d) * r * 0.85; return false; } a.di.x = a.x; a.di.z = a.z; return true; } // bước tới cách g một tầm tay
   buoc(n, dt) {
     const a = n.a, W = this.P, D = W.D, o = n.viec; n.t += dt; a.pause = 0; a.wait = false; const het = n.t > PHA[n.pha];

@@ -19,9 +19,9 @@ export class Ties {
     if (p === q || !p || !q) return null; if (p === `${q}:m` || q === `${p}:m`) return { la: 'cung', w: 1 }; if (p.endsWith(':m') || q.endsWith(':m')) return null; // người đi cùng chỉ biết người mình đi cùng
     const P = p.split(':'), Q = q.split(':'), a = P[0], b = Q[0]; if (a === 'v' || b === 'v' || a === 'n' || b === 'n') return null;
     const A = this.cell(P), B = this.cell(Q), far = Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]); if (far > 1) return null; const h = u2(p, q, 7);
-    if (a === 'd' && b === 'd') { if (far) return h < 0.012 ? { la: 'quen', w: 0.3 } : null; const g = Math.floor(+P[3] / 3) - Math.floor(+Q[3] / 3); if (!g) { const k = kin(p).find((r) => r.id === q); return { la: k ? k.la : 'anhem', w: 0.95 }; } return Math.abs(g) === 1 && h < 0.6 ? { la: 'xom', w: 0.6 } : h < 0.07 ? { la: 'xom', w: 0.4 } : null; }
+    if (a === 'd' && b === 'd') { if (far) return h < 0.012 ? { la: 'quen', w: 0.3 } : null; const g = Math.floor(+P[3] / 3) - Math.floor(+Q[3] / 3); if (!g) { const k = kin(p).find((r) => r.id === q); return { la: k ? k.la : 'anhem', w: 0.95 }; } return Math.abs(g) === 1 && h < 0.6 ? { la: 'xom', w: 0.6 } : h < (Math.abs(g) < 8 ? 0.16 : 0.07) ? { la: 'xom', w: 0.4 } : null; } // cùng ngõ thì quen nhiều, xa dần thì thưa dần
     if (a === 's' && b === 's') return Math.hypot(P[1] - Q[1], P[2] - Q[2]) < 60 && h < 0.8 ? { la: 'quan', w: 0.6 } : null;
-    if (far) return null; if (a === 's' || b === 's') return h < 0.1 ? { la: 'quan', w: 0.5 } : null; return h < 0.06 ? { la: 'quen', w: 0.3 } : null;
+    if (far) return null; if (a === 's' || b === 's') return h < 0.14 ? { la: 'quan', w: 0.5 } : null; return h < 0.06 ? { la: 'quen', w: 0.3 } : null;
   }
   // những người mà người này hay gặp: [{ id, la, w }]
   contacts(p) {
