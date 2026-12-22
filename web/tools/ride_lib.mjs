@@ -40,6 +40,8 @@ export const pilot = () => {
     const end = path[path.length - 1], left = Math.hypot(end[0] - P.pos.x, end[1] - P.pos.z) + (i < path.length - 6 ? 20 : 0); let vt = Math.min(vmax, bend > 0.5 ? 3 : bend > 0.2 ? 4.5 : vmax, Math.sqrt(2 * 1.3 * Math.max(0, left - 1.5)));
     for (const L2 of [g.traffic.agents, g.crowd.all]) for (const a of L2) { const ax = a.x - P.pos.x, az = a.z - P.pos.z, f = ax * fx + az * fz, s = ax * fz - az * fx; if (f > 0.4 && f < 11 && Math.abs(s) < 0.9 + (a.r || 0.3) * 0.6) vt = Math.min(vt, Math.max(0, (f - 3.2 - (a.r || 0)) * 0.55)); }
     if (v < 0.4) stuck += dt; else stuck = Math.max(0, stuck - dt * 2); if (stuck > 4) { vt = Math.max(vt, 1.8); st += 0.5 * (Math.floor(stuck / 6) & 1 ? 1 : -1); }
+    if (stuck > 45) { // người lái máy không biết lách như người thật: kẹt quá 45 giây thì nhấc xe qua chỗ kẹt, và ghi lại là vì cái gì
+      const near = (L2) => L2.filter((a) => Math.hypot(a.x - P.pos.x, a.z - P.pos.z) < 6).length; (window.__ket ||= []).push({ x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), xe: near(g.traffic.agents), nguoi: near(g.crowd.all) }); i = Math.min(path.length - 2, i + 8); const [ax, az] = path[i], [bx, bz] = path[i + 1]; P.teleport(ax, az, Math.atan2(bx - ax, bz - az), false); stuck = 0; }
     if (Math.abs(err) > 1.4) { vt = Math.min(vt, 2); st = Math.sign(err); }
     I.keys.clear(); I.stick.x = Math.max(-1, Math.min(1, st)); let y = v < vt - 0.2 ? Math.min(0.95, (vt - v) * 0.55 + 0.12) : v > vt + 0.6 ? -Math.min(0.9, (v - vt) * 0.4) : 0; if (act === 'phanh') { I.keys.add(' '); y = 0; } if (act === 'vot') { I.keys.add('shift'); y = 1; } I.stick.y = -y; return left;
   };

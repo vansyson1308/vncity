@@ -89,7 +89,7 @@ export class Khach {
     if (this.calm > 40 && this.t > 40 && x.v > 3 && !this.n.em) this.hit('em', 1);
     this.quiet -= dt; const w = this.wait; if (!w || this.t < w.t) return { lose, line: null }; if (this.quiet > 0 && (w.kind === 'mua' || w.kind === 'tanh') && this.t < w.t + 10) return { lose, line: null }; this.wait = null; // trời mưa thì lát nữa nói vẫn đúng, không như cú xóc
     const g = goc(w.kind), again = this.t - (this[`_${g}`] ?? -999) < (w.pri >= 8 ? 12 : 28) * (this[`_n${g}`] || 1); // chuyện nào nói rồi thì lần sau thưa hơn, khỏi thành cái máy
-    if ((this.quiet > 0 && w.pri < 8) || again) return { lose, line: null };
+    if ((this.quiet > 0 && w.pri < 7) || again) return { lose, line: null };
     const L = CAU[w.kind] || CAU[g]; if (!L) return { lose, line: null }; let u = this.used[w.kind]; if (u === undefined) u = Math.floor(this.rnd() * L.length); this.used[w.kind] = u + 1; this[`_${g}`] = this.t; this[`_n${g}`] = (this[`_n${g}`] || 0) + 2; this.quiet = 7; w.e.said = w.kind; return { lose, line: noi(L[u % L.length], this.k), kind: w.kind };
   }
   // Tiền thưởng theo cách đi thật: mỗi cú xóc, cú phanh trừ đi một ít; đội mưa mà vẫn êm thì thêm.
