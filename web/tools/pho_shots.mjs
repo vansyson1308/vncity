@@ -3,6 +3,7 @@
 // Đo luôn: số lệnh vẽ, tam giác, thời gian vẽ một khung (phần mềm, chỉ để so trước/sau trên cùng máy).
 import fs from 'node:fs';
 import path from 'node:path';
+import { Buffer } from 'node:buffer';
 import { launch } from './postcards.mjs';
 import { decodeWorld, alongAt } from '../src/world/data.js';
 
@@ -21,7 +22,8 @@ await page.goto(`${url}?shot&fresh&first&lang=vi&dpr=1&q=${opt.q || 'medium'}&h=
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 150000 }); await page.evaluate(() => { document.getElementById('hud').style.visibility = 'hidden'; window.__game.player.bike.visible = false; }); console.log('nạp xong', sec());
 for (let i = 0; i < Q.length; i++) { const k = Q[i];
   if (i) await page.evaluate(async ([x, z, yaw]) => { const g = window.__game; g.warp(x, z, yaw); for (let n = 0; n < 900 && g.warping; n++) await new Promise((r) => setTimeout(r, 50)); g.player.pos.x = x; g.player.pos.z = z; for (let n = 0; n < 200 && g.chunks.missingNear(x, z, 150)[0]; n++) await new Promise((r) => setTimeout(r, 50)); }, at[i]);
-  for (const hh of H) { const r = await page.evaluate(([hh, yaw]) => new Promise((res) => { const g = window.__game; g.sim.g.jumpTo(hh); g.cam.yaw = yaw + Math.PI; g.cam.pyaw = yaw; const f0 = g.R.frame; window.__norender = false; const t = setInterval(() => { if (g.R.frame - f0 < 5) return; clearInterval(t); window.__norender = true; const q = g.R.r.info.render; res({ calls: q.calls, tris: q.triangles }); }, 10); }), [hh, at[i][2]]);
-    await page.evaluate(() => { window.__norender = false; }); await page.screenshot({ path: path.join(out, `${k}_${String(hh).replace('.', 'g')}.jpg`), type: 'jpeg', quality: 88, timeout: 90000 }); await page.evaluate(() => { window.__norender = true; }); rep[`${k}_${hh}`] = r; fs.writeFileSync(rf, JSON.stringify(rep, null, 1)); }
+  for (const hh of H) { // vài khung cho trường đèn, bóng đổ kịp dựng, rồi vẽ thêm một khung và lấy thẳng ảnh từ canvas
+    const [r, jpg] = await page.evaluate(([hh, yaw]) => new Promise((res) => { const g = window.__game; g.sim.g.jumpTo(hh); g.cam.yaw = yaw + Math.PI; g.cam.pyaw = yaw; const f0 = g.R.frame; window.__norender = false; const t = setInterval(() => { if (g.R.frame - f0 < 3) return; clearInterval(t); window.__norender = true; g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); const c = g.R.r.domElement.toDataURL('image/jpeg', 0.88), q = g.R.r.info.render; res([{ calls: q.calls, tris: q.triangles }, c]); }, 10); }), [hh, at[i][2]]);
+    fs.writeFileSync(path.join(out, `${k}_${String(hh).replace('.', 'g')}.jpg`), Buffer.from(jpg.split(',')[1], 'base64')); rep[`${k}_${hh}`] = r; fs.writeFileSync(rf, JSON.stringify(rep, null, 1)); }
   console.log(k, sec(), JSON.stringify(rep[`${k}_${H[0]}`]), er.length ? `LỖI ${er.join(' | ')}` : ''); er.length = 0; }
 await close(); process.exit(0);

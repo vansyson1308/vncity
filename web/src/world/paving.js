@@ -34,15 +34,16 @@ vec3 pavement(vec3 grain, vec2 p, float kind, float pick, vec4 oc, vec3 n, vec3 
     c = mix(c, mix(vec3(0.17, 0.145, 0.11), vec3(0.31, 0.3, 0.28), step(0.5, fract(h2 * 13.0))) * (0.7 + 0.6 * n2.g), hole * fade); }
   if (kind > 4.5) { float cr = abs(n2.b * 0.6 + n.b * 0.4 - 0.5); c *= 1.0 - 0.4 * smoothstep(0.006, 0.0, cr) * smoothstep(0.03, 0.01, px); }` : ''}
   c = mix(c, vec3(0.105, 0.1, 0.088), jo * 0.8);
-  c *= 1.0 - 0.3 * smoothstep(0.5, 0.85, n.b * 0.45 + n2.g * 0.55); // vệt bẩn loang
-  c = mix(c, c * vec3(0.6, 0.66, 0.45), clamp(oc.b * 1.2 + oc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, n2.r) * 0.6); // rêu, nước ố chân tường
+  ${rich ? `c *= 1.0 - 0.3 * smoothstep(0.5, 0.85, n.b * 0.45 + n2.g * 0.55); // vệt bẩn loang
+  c = mix(c, c * vec3(0.6, 0.66, 0.45), clamp(oc.b * 1.2 + oc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, n2.r) * 0.6); // rêu, nước ố chân tường` : 'c *= 1.12 - 0.3 * n2.g;'}
   return c; }
 vec3 roadway(vec3 c, vec2 p, float edge, vec3 n, vec3 n2, vec3 n3) {
-  c *= mix(vec3(1.16, 1.12, 1.07), vec3(1.72, 1.62, 1.46), n3.r) * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5));
+  c *= mix(vec3(1.16, 1.12, 1.07), vec3(1.72, 1.62, 1.46), n3.r)${rich ? ' * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5))' : ''};
   if (edge < 0.02) return c;
   float d = (1.0 - edge) * ${EDGE.toFixed(1)};
-  c = mix(c, c * vec3(1.16, 1.06, 0.88), smoothstep(1.4, 0.3, d) * (0.35 + 0.65 * n2.r)); // bụi đất dồn vào mép
-  ${rich ? `if (d > 0.28 && d < 1.5) { vec2 o = p * 1.15, oi = floor(o); float oh = hash12(oi + 3.0); if (oh > 0.62) { float r = 0.07 + 0.26 * fract(oh * 37.0), od = length(fract(o) - 0.5 - (vec2(fract(oh * 91.0), fract(oh * 53.0)) - 0.5) * 0.45) + (n2.g - 0.5) * 0.16; c *= 1.0 - 0.42 * fract(oh * 17.0) * smoothstep(r, r * 0.35, od) * smoothstep(1.5, 1.2, d); } }` : ''}
+  ${rich ? `c = mix(c, c * vec3(1.16, 1.06, 0.88), smoothstep(1.4, 0.3, d) * (0.35 + 0.65 * n2.r)); // bụi đất dồn vào mép
+  if (d > 0.28 && d < 1.5) { vec2 o = p * 1.15, oi = floor(o); float oh = hash12(oi + 3.0); if (oh > 0.62) { float r = 0.07 + 0.26 * fract(oh * 37.0), od = length(fract(o) - 0.5 - (vec2(fract(oh * 91.0), fract(oh * 53.0)) - 0.5) * 0.45) + (n2.g - 0.5) * 0.16; c *= 1.0 - 0.42 * fract(oh * 17.0) * smoothstep(r, r * 0.35, od) * smoothstep(1.5, 1.2, d); } }` : ''}
+  if (d > 0.36) return c;
   float gut = smoothstep(0.34, 0.3, d); c = mix(c, vec3(0.25, 0.24, 0.215) * (0.65 + 0.7 * n2.r) * (0.75 + c.g * 2.5), gut * 0.85); // rãnh bê tông bẩn
   c *= 1.0 - 0.62 * smoothstep(0.13, 0.0, d); // đường nước đen sát chân bó vỉa
   return c; }

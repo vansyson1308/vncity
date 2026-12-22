@@ -134,7 +134,7 @@ vec3 groundBounce(vec3 p, vec3 n) {
   float h = max(p.y, 0.0); vec2 q = p.xz + n.xz * (2.0 + 0.3 * min(h, 10.0)), s = uSunDir.xz / max(uSunDir.y, 0.14);
   vec2 a = occUV(q + s * 3.5), b = occUV(q + s * 8.5), e = abs(b - 0.5); if (max(e.x, e.y) > 0.48) return vec3(0.0);
   float lit = smoothstep(5.0, 2.2, texture2D(uHgt, a).r * ${HMAX}.0) * smoothstep(11.0, 7.0, texture2D(uHgt, b).r * ${HMAX}.0);
-  return uSunCol * vec3(0.66, 0.56, 0.42) * (uSunDir.y * lit * exp(-h * 0.17) * (0.75 - 0.25 * n.y));
+  return uSunCol * vec3(0.62, 0.56, 0.46) * (uSunDir.y * lit * exp(-h * 0.17) * (0.75 - 0.25 * n.y));
 }
 `;
 export function litFragment(fs) {

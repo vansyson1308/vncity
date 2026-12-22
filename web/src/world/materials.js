@@ -74,7 +74,7 @@ export function buildMaterials(renderer, quality, atlas) {
         else if (gl > 14.5) { vec2 cm = abs(vLay.yz - 0.5) * 2.0; gtx.rgb *= mix(vec3(0.6, 0.585, 0.55), vec3(0.8, 0.78, 0.73), vLay.x) * (0.8 + 0.4 * gn2.r) * (1.0 - 0.35 * smoothstep(0.88, 1.0, max(cm.x, cm.y) + (gn2.g - 0.5) * 0.1)); }
         else if (gl > 5.5 && gl < 7.5) { // sơn kẻ đường mòn dần, lộ nhựa bên dưới
           vec3 rd_ = roadway(texture(uGround, vec3(guv * GS[0], 0.0)).rgb * gvar, vWPos.xz, 0.0, gn, gn2, gn3); gtx.rgb = mix(gtx.rgb * 0.82, rd_, clamp(0.12 + smoothstep(0.42, 0.72, ${lo ? 'gn2.g' : 'texture(uNoise, vWPos.xz * 0.61).g * 0.6 + gn2.r * 0.4'}) * 0.95, 0.0, 1.0)); }
-        else if (gl == 2.0) gtx.rgb *= vWN.y > 0.5 ? vec3(0.98, 0.95, 0.9) : vec3(0.86, 0.82, 0.75) * mix(0.42, 1.0, smoothstep(0.0, 0.11, vWPos.y));
+        else if (gl == 2.0) gtx.rgb *= vWN.y > 0.5 ? vec3(0.96, 0.95, 0.93) : vec3(0.78, 0.775, 0.76) * mix(0.42, 1.0, smoothstep(0.0, 0.11, vWPos.y));
         // cỏ công viên: chỗ xanh chỗ úa, gốc cây trơ đất
         if (gl > 2.5 && gl < 3.5) { gtx.rgb = mix(vec3(dot(gtx.rgb, vec3(0.35, 0.5, 0.15))), gtx.rgb, 0.62) * mix(vec3(1.0, 1.02, 0.9), vec3(1.5, 1.22, 0.86), smoothstep(0.35, 0.8, gn3.g * 0.6 + gn2.r * 0.4)); gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(1.0, 0.72, 0.5), gocc.g * smoothstep(0.4, 0.75, gn2.b) * 0.8); }
         gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gb, 2.5) * 0.4);

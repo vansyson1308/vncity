@@ -31,6 +31,14 @@ function poleKit(ctx, g, seed, x, z, gx, gz) {
   g.pop();
 }
 
+// Phố cổ hẹp mắc đèn đường luôn vào cột điện: cột nào quanh 15 m chưa có đèn thì thêm một cần đèn với ra lòng đường.
+function poleLamp(ctx, g, lamps, x, z, gx, gz) {
+  for (let i = 0; i < lamps.length; i += 6) if (lamps[i + 4] < 2 && (lamps[i] - x) ** 2 + (lamps[i + 2] - z) ** 2 < 225) return;
+  const rd = ctx.nearestRoad(x, z, 14, (q) => q.veh && !q.elev); if (!rd) return; const l = rd.d || 1, dx = (rd.px - x) / l, dz = (rd.pz - z) / l, r = Math.min(1.7, l); g.push().move(gx, CURB, gz).rotY(Math.atan2(dx, dz));
+  g.rgb(0.3, 0.31, 0.31).tube([0, 6.2, 0], [0, 6.75, r - 0.3], 0.03, 4).box(-0.11, 6.72, r - 0.35, 0.11, 6.84, r + 0.2, 'xXYZz').rgb(1, 0.72, 0.4).glow(1).box(-0.09, 6.7, r - 0.3, 0.09, 6.72, r + 0.15, 'y').glow(0); g.pop();
+  lamps.push(x + dx * r, 6.7 + CURB, z + dz * r, 11, 0, 0);
+}
+
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
   const W = ctx.world, extraWalls = [], folk = [];
@@ -141,7 +149,7 @@ export function decorate(ctx, env) {
       const seed = (r.i * 131 + i) | 0, gx = x - X0, gz = z - Z0;
       near.rgb(0.42, 0.41, 0.38).cyl(gx, CURB, gz, 0.15, 0.1, 8.6, 6, true);
       near.rgb(0.25, 0.25, 0.24).cube(gx, CURB + 7.5, gz, 1.3, 0.08, 0.08).cube(gx, CURB + 6.6, gz, 0.08, 0.08, 1.0);
-      shade.push(x, CURB, z, 0, 0.42, 0.42); poleKit(ctx, near, seed, x, z, gx, gz);
+      shade.push(x, CURB, z, 0, 0.42, 0.42); poleKit(ctx, near, seed, x, z, gx, gz); poleLamp(ctx, near, lamps, x, z, gx, gz);
       far.rgb(0.42, 0.41, 0.38).cyl(gx, CURB, gz, 0.13, 0.1, 8.6, 3, false);
       const nx = pts[i + 1]; if (!nx || nx.bad === true) continue;
       if (!free(nx[0], nx[1]) || nx[2] > r.len - 6) continue;

@@ -445,7 +445,7 @@ export function facadeMaterial(tex, noise, quality) {
         if (!isRoof && fuv.y >= ffl) { layer = ${L.PARAPET}.0; fuv.y -= ffl; }
         vec3 tint = PAL[int(vVar.z + 0.5)];
         // mỗi tầng một chủ: tầng này vừa sơn lại màu khác, tầng kia để nguyên vôi cũ
-        float own = hash12(vec2(fseed * 1.7 + 3.0, fl + 41.0)), fresh = 0.0; if (!isRoof && fl > 0.5 && fst < 15.5 && own > 0.74) { fresh = 1.0; if (vVar.z < 11.5) tint = PAL[int(mod(floor(vVar.z + 0.5) + 2.0 + floor(own * 37.0), 12.0))]; }
+        float own = ${rich ? 'hash12(vec2(fseed * 1.7 + 3.0, fl + 41.0))' : 'fract((fseed * 7.0 + fl * 13.0) * 0.6180)'}, fresh = 0.0; if (!isRoof && fl > 0.5 && fst < 15.5 && own > 0.74) { fresh = 1.0; if (vVar.z < 11.5) tint = PAL[int(mod(floor(vVar.z + 0.5) + 2.0 + floor(own * 37.0), 12.0))]; }
         // giờ mở cửa: ngoài giờ thì kéo cửa cuốn hoặc cửa xếp
         float kind = mod(flagv, 16.0), slot = floor(flagv / 16.0), isShop = step(${L.SHOP - 0.5}, layer) * step(layer, ${L.SHOP + L.N_SHOP - 0.5});
         if (isShop > 0.5 && kind > 0.5) { float cl = 17.5 + slot * 0.5, op = slot > 11.5 ? 9.5 : 6.2 + mod(slot, 4.0) * 0.7; if (uHour > cl || uHour < op) { float ch_ = hash12(vec2(fseed, bay + 17.0)); layer = ch_ < 0.42 ? ${L.SHOP + 1}.0 : ch_ < 0.74 ? ${L.SHOP + 4}.0 : ${L.WOOD}.0; } }
@@ -472,7 +472,7 @@ export function facadeMaterial(tex, noise, quality) {
             float ak = mod(fseed * 7.0 + fl * 13.0, 10.0); if (fl > 0.5 && ak < 2.5 && (fst == 10.0 || fst == 13.0 || fst == 15.0)) { float ax = mod(fseed + fl, 2.0) < 0.5 ? 0.14 : 0.86, dr = abs(ff.x - ax + (nm.g - 0.5) * 0.03); fcol = mix(fcol, fcol * vec3(0.36, 0.38, 0.28), smoothstep(0.05, 0.012, dr) * smoothstep(0.72, 0.69, ff.y) * (0.35 + 0.65 * ff.y) * (1.0 - fglass)); }
             vec2 pc = vec2(fract(own * 71.0), fract(own * 13.7)), ps = abs(ff - 0.2 - pc * 0.6) - vec2(0.08 + 0.12 * pc.y, 0.05 + 0.1 * pc.x); if (fract(own * 29.0) < 0.2 && fst < 12.5) fcol = mix(fcol, vec3(0.34, 0.33, 0.31) * (0.8 + 0.4 * nm.r), plast * smoothstep(0.012, 0.0, max(ps.x, ps.y) + (nm.g - 0.5) * 0.03)); }` : ''}
           float damp_ = smoothstep(1.7, 0.0, vWPos.y) * (0.5 + 0.7 * nm.r); fcol = mix(fcol, fcol * vec3(0.5, 0.55, 0.42), clamp(damp_, 0.0, 1.0) * 0.62 * (1.0 - fglass) * (1.0 - flit));
-          fcol = mix(fcol, vec3(0.42, 0.4, 0.36) * (0.7 + 0.5 * nm.g), plast * smoothstep(0.735, 0.755, ns.b * 0.55 + nm.r * 0.45 + 0.09 * age * exp(-max(vWPos.y - 0.3, 0.0) * 0.9)) * step(0.45, age) * 0.75);
+          fcol = mix(fcol, vec3(0.42, 0.4, 0.36) * (0.7 + 0.5 * nm.g), plast * smoothstep(0.735, 0.755, ns.b * 0.55 + nm.r * 0.45 ${rich ? ' + 0.09 * age * exp(-max(vWPos.y - 0.3, 0.0) * 0.9)' : ''}) * step(0.45, age) * 0.75);
           fcol *= 0.6 + 0.4 * smoothstep(0.1, 0.55, vWPos.y); // chân tường sát hè tối lại, nhà mới bám đất
           ${rich ? 'if (flod < 3.5) { float ck = abs(nm.b * 0.62 + ns.g * 0.38 - 0.5); fcol *= 1.0 - 0.32 * plast * age * smoothstep(0.007, 0.0, ck) * smoothstep(3.5, 2.0, flod) * smoothstep(0.42, 0.6, ns.r); } // vết nứt chân chim' : ''}
         } else fcol = mix(fcol, fcol * vec3(0.6, 0.68, 0.45), smoothstep(0.5, 0.85, ns.b * 0.6 + nm.g * 0.4) * 0.65);
