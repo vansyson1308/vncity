@@ -128,7 +128,10 @@ Bảy "ảnh cũ" do chính game vẽ ra (`tools/oldphotos.mjs`), ít xe, ít d�
 
 ## 8. Đo và kiểm
 
-@@DO@@
+Truyện được chơi thử tự động bằng `tools/story.mjs`: đi hết các phần từ a tới g trên màn máy tính bằng tiếng Việt, rồi phần a, c, g trên màn điện thoại dọc và phần b, d, e trên màn điện thoại ngang bằng tiếng Anh. Lời nói lấy từng câu trong sách truyện ra so.
+
+- Số đo hiệu năng, lệnh vẽ và bộ nhớ nằm chung ở [living-world/BENCHMARKS.md](living-world/BENCHMARKS.md), vì truyện chạy trên cùng thành phố ấy.
+- Chưa có người thật nào chơi thử trọn truyện ngoài nhóm làm. Truyện dài bao lâu với một người chơi thường, chỗ nào chậm, chỗ nào khó hiểu thì chưa biết.
 
 ## 9. Kiểm thử
 
