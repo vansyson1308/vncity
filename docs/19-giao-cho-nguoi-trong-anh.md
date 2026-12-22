@@ -67,11 +67,44 @@ một tổ khác soi mã, câu chữ tiếng Việt, bản tiếng Anh, sự th�
 Cả thành phố dùng chung một con số tháng. Shader của cây tự thu lá, đổi màu, ra hoa; không dựng lại ô phố nào. Mùa đổi theo truyện; hết truyện,
 ngồi quán bà Nụ rồi chọn. "Hà Nội lúc này" lấy ngày thật của máy.
 
-@@MUA@@
+Nguồn đều là báo chí, đọc qua phần trích của công cụ tìm kiếm, chưa mở được trọn bài. Ai sửa tiếp nên mở lại từng đường dẫn.
+
+| Trong game | Tháng | Phố | Nguồn |
+|---|---|---|---|
+| Hoa sữa, có mùi về đêm | 9 đến giữa 11, đậm nhất tháng 10 | Quán Thánh, Quang Trung, Nguyễn Du, Thụy Khuê | [Dân Việt](https://danviet.vn/hoa-sua-no-ro-khap-cac-tuyen-pho-ha-noi-chia-doi-vi-yeu--ghet-d1377144.html) |
+| Sấu thay lá, lá vàng rụng mà cây không trơ | cuối 3 đến 4 | Phan Đình Phùng, Trần Phú | [Nhân Dân](https://nhandan.vn/anh-noi-mua-sau-thay-la-post750229.html), [VnExpress](https://vnexpress.net/ha-noi-mua-thay-la-4438362.html) |
+| Hoa sưa trắng, rụng kín đường | tháng 3, chừng hai tuần | Phan Đình Phùng, Hoàng Hoa Thám | [Đại Đoàn Kết](https://daidoanket.vn/mua-hoa-thang-3-10096323.html), [VnEconomy](https://vneconomy.vn/ha-noi-lai-mot-mua-hoa-sua.htm) |
+| Hoa ban | giữa 2 đến 3 | Bắc Sơn, Hoàng Diệu, ít hơn ở Thanh Niên | [Nhân Dân](https://nhandan.vn/post-739667.html), [VnExpress](https://vnexpress.net/mua-hoa-ban-ha-noi-4249469.html) |
+| Bàng đỏ lá | cuối đông | Tràng Thi, Hàng Cân, Cửa Nam, Phùng Hưng, Nguyễn Thái Học, Cao Bá Quát | [VietNamNet](https://vietnamnet.vn/ngam-ha-noi-dep-nhu-tranh-trong-mua-la-bang-do-ruc-214928.html) |
+| Bằng lăng, phượng | 5 đến 6 | quanh Hồ Gươm, Thanh Niên | [Tuổi Trẻ](https://tuoitre.vn/bang-lang-mong-mo-nhuom-tim-pho-phuong-ha-noi-20240513162018217.htm) |
+| Nồm: tường và nền đọng nước | 2 đến 4 | cả thành phố | báo thời tiết, xem ghi chú dưới |
+| Áo rét, trời xám | 12 đến đầu 2 | cả thành phố | phỏng dựng theo nhiệt độ trung bình |
+
+Chỗ chưa chắc, nói rõ để người sau sửa:
+
+- **Phan Đình Phùng, đoạn Cửa Bắc tới Hàng Đậu.** [Người Quan Sát](https://nguoiquansat.vn/moi-tuyen-pho-ha-noi-se-co-loai-cay-xanh-chu-dao-321463.html) (10/2026) ghi là hàng nhội; báo khác lại kể xà cừ. Game chưa có dáng cây nhội nên mượn dáng sấu.
+- **Lộc vừng Hồ Gươm.** Ai cũng nói có đợt cuối thu. Đợt mùa hè thì các bài trái nhau ([VnExpress](https://vnexpress.net/hoa-loc-vung-ho-guom-do-ruc-cuoi-thu-2206149.html), [VnExpress](https://vnexpress.net/loc-vung-trai-tham-do-ben-ho-guom-2157754.html), [Pháp Luật](https://baophapluat.vn/chop-mat-mua-hoa-loc-vung-post452914.html)). Game cho nở cả hai đợt, đợt thu đậm hơn.
+- **Nguyễn Du** trồng dày hoa sữa là theo tiếng tăm của phố. Có bài nói phố chỉ còn vài ba cây; tháng 10/2026 thành phố đang bàn thay loài khác.
+- **Xà cừ** rụng lá tháng nào chưa có nguồn nêu rõ. **Nồm** dựng theo lời tả chung (nền "đổ mồ hôi", quần áo không khô), không theo số đo.
+- Giờ mặt trời mọc, lặn thì **tính bằng công thức** cho toạ độ Hà Nội, không phải phỏng đoán.
 
 ## 4. Phố theo giờ
 
-@@GIO@@
+| Trong game | Khi nào | Độ chắc và nguồn |
+|---|---|---|
+| Phố đi bộ Hồ Gươm: rào, biển, hát rong, tò he, ô ăn quan, bóng bay | 19 giờ thứ Sáu đến hết Chủ nhật | Cao: [Báo Quốc Tế](https://baoquocte.vn/tu-19-ha-noi-co-26-pho-di-bo-35181.html) |
+| Chợ đêm Hàng Đào, Hàng Ngang, Hàng Đường, Đồng Xuân | thứ Sáu, Bảy, Chủ nhật, 18 đến 24 giờ | Cao về ngày; giờ tan mỗi nơi ghi một khác ([Vietnam Airlines](https://www.vietnamairlines.com/vi/plan-book/travel/travel-guide/hanoi-night-market), [Vinpearl](https://vinpearl.com/vi/cho-dem-pho-co-ha-noi-cho-phien-cuoi-tuan-tap-nap-thu-hut-du-khach)) |
+| Sáu phố quanh Tạ Hiện cấm xe | ba tối cuối tuần, từ 19 giờ | Vừa: [Thanh Tra](https://thanhtra.com.vn/du-lich-E19590D86/mo-rong-khong-gian-di-bo-phia-nam-khu-pho-co-ha-noi-tu-ngay-1-1-2021-B10C49D1.html) (2020) ghi mùa đông từ 18 giờ; game dùng 19 giờ quanh năm |
+| Đèn quanh hồ và Tháp Rùa tắt | 22 giờ; thứ Bảy, Chủ nhật 23 giờ | Vừa: phụ lục [Chỉ thị 06/CT-UBND](https://sovhtt.hanoi.gov.vn/wp-content/uploads/2026/04/phu-luc-kem-theo-chi-thi-so-06ct-ubnd-ngay-1742026-cua-chu-tich-ubnd-thanh-pho.pdf) nói về đèn trang trí nói chung, không nêu riêng Tháp Rùa |
+| Chợ đầu mối Long Biên | 23 giờ đến 5 rưỡi sáng | Cao về đêm, vừa về giờ vãn: [Vinpearl](https://vinpearl.com/vi/cho-long-bien-ha-noi), [VnBusiness](https://vnbusiness.vn/chuyen-tet-cua-nhung-nguoi-phu-nu-cuu-van-cho-long-bien.html) |
+| Chợ hoa Tết Hàng Lược | 8 đến 22 giờ, 15 tháng Chạp đến 30 Tết | Cao: [Nhân Dân](https://nhandan.vn/ocop/to-chuc-giao-thong-phuc-vu-cho-hoa-hang-luoc-post731803.html). Chạy theo ngày thật thì tính đúng ngày âm; theo truyện hay ghim mùa đông thì mở trong tháng của truyện |
+| Xe đạp hoa sáng sớm | 5 đến 11 giờ | Phan Đình Phùng: [Tạp chí Công Thương](https://tapchicongthuong.vn/cuoi-tuan--checkin--cung-nhung-xe-hoa-ruc-ro-tren-pho-dep-nhat-ha-noi-109376.htm). Khung giờ và các phố Hoàng Diệu, Thụy Khuê là phỏng đoán |
+
+**Rút gọn so với ngoài đời.** Khu đi bộ thật còn có Trần Nguyên Hãn, Lương Văn Can, Bảo Khánh, Tràng Thi, Hàng Trống; game để mấy phố ấy mở cho xe
+thoát. Chợ hoa Tết thật kéo sang Hàng Khoai, Hàng Rươi, Hàng Mã; game chỉ dựng Hàng Lược. Chợ hoa Quảng Bá nằm ngoài bản đồ nên không có.
+
+**Cách làm.** Phố đóng là một cờ trên con đường; dòng xe, cuốc xe và người đi bộ cùng đọc cờ ấy. Xe thấy phố rào thì rẽ từ ngã tư trước. Rào tự lùi vào
+để không lấn phố đang mở. Mưa thì đồ chơi thu dọn, sạp có bạt vẫn bán. Ngồi quán nước nào cũng bấm "Ngồi đến…" để đợi sang buổi khác.
 
 ## 5. Bà hàng nước nhớ mặt
 
@@ -90,7 +123,7 @@ Bảy "ảnh cũ" do chính game vẽ ra (`tools/oldphotos.mjs`), ít xe, ít d�
 
 - **Theo dữ liệu:** chỗ đứng của từng kiểu ảnh, phố, cầu, hồ, ray tàu (OSM).
 - **Theo báo chí, qua trích đoạn:** tháng hoa, phố nào cây nấy, lịch phố đi bộ và các chợ (mục 3, 4).
-- **Phỏng đoán:** giờ tắt đèn ở Hồ Gươm, giờ xe hoa về phố, mật độ sạp, chỗ đứng từng gốc cây khi OSM không ghi loài.
+- **Phỏng đoán:** Tháp Rùa tắt đèn cùng giờ với đèn trang trí, giờ xe hoa về phố, mật độ sạp, chỗ đứng từng gốc cây khi OSM không ghi loài.
 - **Tưởng tượng:** mọi nhân vật, quán nước, ngôi nhà có ròng rọc, mọi lời thoại.
 
 ## 8. Đo và kiểm
@@ -99,6 +132,6 @@ Bảy "ảnh cũ" do chính game vẽ ra (`tools/oldphotos.mjs`), ít xe, ít d�
 
 ## 9. Kiểm thử
 
-- `npm run story` chơi trọn truyện trong trình duyệt thật, năm đoạn chạy riêng được: `parts=a|b|c|d|e`, `touch=1`, `size=390x844`, `lang=en`, `shots=thư mục`.
+- `npm run story` chơi trọn truyện trong trình duyệt thật, bảy đoạn chạy riêng được: `parts=a,b,c,d,e,f,g` (f: bỏ ngang rồi quay lại; g: phố theo giờ), `touch=1`, `size=390x844`, `lang=en`, `shots=thư mục`.
 - `npm run oldphotos` vẽ lại bảy tấm ảnh cũ khi phố đổi.
 - `npm test`, `npm run accept`, `npm run physics`, `npm run reach`, `npm run studio` như cũ.

@@ -6,6 +6,7 @@ không bắn súng, không thua. Mã nguồn ở `web/`, bản chạy được �
 <https://vansyson1308.github.io/vncity/>.
 
 Bản 3 (ánh sáng, thời tiết, con người, đoàn tàu, khoảnh khắc): xem [docs/18](18-ha-noi-song.md).
+Bản 4 (truyện "Giao cho người trong ảnh", bốn mùa, phố theo giờ, bưu thiếp): xem [docs/19](19-giao-cho-nguoi-trong-anh.md).
 
 | | |
 |---|---|
