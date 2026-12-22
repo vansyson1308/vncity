@@ -27,7 +27,7 @@ export class Flow {
     this.net.R.forEach((r, i) => { if (r.kind > K.residential) return; const p = r.p, e = { r, p, cum: r.cum, len: r.len, w: r.w, kind: r.kind, oneway: r.flags & F_ONEWAY ? (r.flags & F_REVERSE ? -1 : 1) : 0, n0: key(p[0], p[1]), n1: key(p[p.length - 2], p[p.length - 1]), i: this.edges.length, trap: false }; this.edges.push(e); this.byEdge[i] = e; for (const n of [e.n0, e.n1]) { let l = this.nodes.get(n); if (!l) this.nodes.set(n, (l = [])); l.push(e); } });
     this.agents = []; this.near = []; this.nearW = []; this.nearT = 0; this.honks = []; this.honkT = 0; this.touch = 0; this.density = 1; this.rain = 0; this.coat = 0; this.train = null; this.sim = null; this.epoch = 0; this.damp = false;
     this.t = 0; this.tick = 0; this.id = 1; this.head = new Array(2048).fill(null); this.hazards = []; this.walkers = []; this.pool = []; this.walkT = 0; this.slotT = 0; this.cam = { x: 0, z: 0, fx: 0, fz: 1 }; this.eye = { x: 0, z: 0 };
-    this.hub = []; this.nl = []; this.L = []; this.WL = []; this.o = [0, 0, 0, 0]; this.stats = { ghost: 0, force: 0, jam: 0, pop: 0, done: 0, red: 0, cross: 0, near: 0 };
+    this.hub = []; this.nha = []; this.gan = 0; this.nl = []; this.L = []; this.WL = []; this.o = [0, 0, 0, 0]; this.stats = { ghost: 0, force: 0, jam: 0, pop: 0, done: 0, red: 0, cross: 0, near: 0 };
     this.me = { me: true, id: 0, type: 1, x: 0, z: 0, y: 0, yaw: 0, v: 0, Q: new Float32Array(NS * 4), nq: 6, bb: [0, 0, 0, 0], tk: -1e9, blk: null, hold: 0, dwell: 0, stuck: 0, force: 0, gx: 0, gz: 0, nx: null, vl: 0 }; this.mine = false;
   }
 
@@ -51,7 +51,7 @@ export class Flow {
   survey(px, pz, h) {
     const N = this.net, W = this.nearW; this.near.length = W.length = 0; let all = 1, open = 1, sum = 0;
     for (let e = 0; e < N.ne; e++) { const r = N.R[e], b = r.bb; if (b[0] > px + FAR || b[2] < px - FAR || b[1] > pz + FAR || b[3] < pz - FAR) continue; const kd = N.kind[e]; if (kd < K.service) all += r.len; if (this.shut(e * 2) || !N.main[N.ends[e * 2]] || !N.main[N.ends[e * 2 + 1]]) continue; if (kd < K.service) open += r.len; if (r.len < 3) continue; this.near.push(e); W.push((sum += r.len * [3, 3, 2, 1, 0.1][kd])); }
-    this.hub.length = 0; for (const e of this.near) { if (N.len[e] < 8 || N.kind[e] > K.residential) continue; for (const k of [e * 2, e * 2 + 1]) if (N.ok(k)) { N.along(k, N.len[e] / 2, this.o); if ((this.o[0] - px) ** 2 + (this.o[1] - pz) ** 2 < 14400) for (let i = [4, 4, 2, 1][N.kind[e]]; i--;) this.hub.push(k); } } // cung ngay quanh người chơi: một phần dòng xe đi ngang qua đây
+    this.hub.length = 0; this.nha.length = 0; for (const e of this.near) { if (N.len[e] < 8 || N.kind[e] > K.residential) continue; for (const k of [e * 2, e * 2 + 1]) if (N.ok(k)) { N.along(k, N.len[e] / 2, this.o); if ((this.o[0] - px) ** 2 + (this.o[1] - pz) ** 2 < 14400) for (let i = [4, 4, 2, 1][N.kind[e]]; i--;) this.hub.push(k); if ((this.o[0] - px) ** 2 + (this.o[1] - pz) ** 2 < 3600 && N.len[e] > 14 && N.kind[e] >= K.tertiary) this.nha.push(k); } } // cung ngay quanh người chơi: một phần dòng xe đi ngang qua đây
     const g = (m, s) => Math.exp(-((h - m) ** 2) / (2 * s * s)); // phố đi bộ đóng bớt đường thì dòng xe cũng thưa theo, không dồn hết vào mấy phố còn lại
     this.density = clamp(0.42 + 0.58 * Math.max(g(8, 1.4), g(17.9, 1.7)) + 0.2 * g(12, 2), 0.15, 1) * (h > 22.5 || h < 5 ? 0.3 : 1) * (0.1 + 0.9 * (open / all));
   }
@@ -64,7 +64,8 @@ export class Flow {
       if (d > 90 && (dx * tx + dz * tz) / d < -0.1 && r() < 0.7) continue; // ở rìa thì ưu tiên xe đang chạy vào
       const y = N.R[e].elev ? this.height(k, s) : 0; if (!this.clearAt(x, z, y, car ? (type === 5 ? 200 : 80) : 16)) continue;
       const see = this.warming ? 0 : this.seen(x, z); if (see && see < 160) continue;
-      const via = type !== 5 && this.hub.length && r() < 0.45 ? this.hub[Math.floor(r() * this.hub.length)] : -1, T = (via >= 0 && this.trips.make(k, s, type, h, null, null, null, via)) || this.trips.make(k, s, type, h); if (!T) { if (!this.warming) return false; continue; } const a = this.add(type, T, 0, s); if (see) a.grow = 0; return a;
+      const vang = this.nha.length && this.gan < 8 * this.density && r() < 0.6, H = vang ? this.nha : this.hub, via = type !== 5 && H.length && (vang || r() < 0.45) ? H[Math.floor(r() * H.length)] : -1, // phố ngay trước mặt đang thưa thì mời thêm người đi ngang, đủ rồi thì thôi để khỏi dồn cục
+         T = (via >= 0 && this.trips.make(k, s, type, h, null, null, null, via)) || this.trips.make(k, s, type, h); if (!T) { if (!this.warming) return false; continue; } const a = this.add(type, T, 0, s); if (see) a.grow = 0; return a;
     }
     return false;
   }
@@ -244,9 +245,9 @@ export class Flow {
     this.t += dt; this.tick++; this.cam = cam; const px = P.pos.x, pz = P.pos.z, A = this.agents, E = this.eye; E.x = px; E.z = pz; this.sigOn = !Mang.asleep(h);
     if ((this.nearT -= dt) <= 0) { this.nearT = 1; this.survey(px, pz, h); const S = this.sim; this.damp = this.rain > 0.05 || !!(S && S.by && S.by.surface && S.surface(px, pz).wet > 0.08); /* tạnh rồi vũng vẫn còn */ }
     // thôi vẽ những xe đã xa, đã tới nơi, hoặc còn kẹt trong phố vừa rào; đang trong tầm mắt thì để nguyên
-    let bikes = 0, cars = 0, buses = 0; for (let i = A.length - 1; i >= 0; i--) { const a = A[i], d2 = (a.x - px) ** 2 + (a.z - pz) ** 2; let out = a.dead || d2 > OUT * OUT; if (!out && !(a.dwell > 0 && a.slot) && ((a.over && a.dwell > 0 && d2 > 1600) || (a.stuck > 20 && d2 > 1600) || (this.epoch && this.shut(a.route[a.i])))) { if (this.warming) out = true; else if (((this.tick + a.id) & 15) === 0 && !this.seen(a.x, a.z)) { out = true; if (a.stuck > 20) this.stats.jam++; } } if (out) { if (!this.warming && d2 < 22500 && this.seen(a.x, a.z)) this.stats.pop++; A[i] = A[A.length - 1]; A.pop(); continue; } if (a.type < 3) bikes++; else if (a.type === 5) buses++; else cars++; }
+    let bikes = 0, cars = 0, buses = 0, gan = 0; for (let i = A.length - 1; i >= 0; i--) { const a = A[i], d2 = (a.x - px) ** 2 + (a.z - pz) ** 2; let out = a.dead || d2 > OUT * OUT; if (!out && !(a.dwell > 0 && a.slot) && ((a.over && a.dwell > 0 && d2 > 1600) || (a.stuck > 20 && d2 > 1600) || (this.epoch && this.shut(a.route[a.i])))) { if (this.warming) out = true; else if (((this.tick + a.id) & 15) === 0 && !this.seen(a.x, a.z)) { out = true; if (a.stuck > 20) this.stats.jam++; } } if (out) { if (!this.warming && d2 < 22500 && this.seen(a.x, a.z)) this.stats.pop++; A[i] = A[A.length - 1]; A.pop(); continue; } if (d2 < 3600) gan++; if (a.type < 3) bikes++; else if (a.type === 5) buses++; else cars++; }
     const wantB = Math.round(this.maxBikes * this.density), wantC = Math.round(this.maxCars * this.density); if ((this.slotT -= dt) <= 0) { this.slotT = 1.3; this.post(h, day); }
-    for (let k = 0; k < (this.warming ? 12 : 2) && bikes < wantB; k++) { const u = this.r(); if (this.spawn(u < 0.5 ? 0 : u < 0.88 ? 1 : 2, h)) bikes++; } if (cars < wantC && (this.warming || this.tick % 7 === 0)) this.spawn(this.r() < 0.6 ? 3 : 4, h); if (buses < Math.min(3, Math.ceil(wantC / 6)) && this.r() < 0.05) this.spawn(5, h);
+    this.gan = gan; for (let k = 0; k < (this.warming ? 12 : 2) && bikes < wantB; k++) { const u = this.r(); if (this.spawn(u < 0.5 ? 0 : u < 0.88 ? 1 : 2, h)) bikes++; } if (cars < wantC && (this.warming || this.tick % 7 === 0)) this.spawn(this.r() < 0.6 ? 3 : 4, h); if (buses < Math.min(3, Math.ceil(wantC / 6)) && this.r() < 0.05) this.spawn(5, h);
     this.gather(dt, P);
     // lưới 8 m (bảng băm, danh sách nối) để hỏi xe lân cận
     if (this.tick % 3 === 0 || dt > 0.03) { const H = this.head; H.fill(null); for (const a of A) { const gx = Math.floor(a.x / 8), gz = Math.floor(a.z / 8), k = (gx * 73 + gz * 1021) & 2047; a.gx = gx; a.gz = gz; a.nx = H[k]; H[k] = a; } }

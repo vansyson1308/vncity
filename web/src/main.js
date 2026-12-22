@@ -142,7 +142,7 @@ async function boot() {
   if (params.has('zoom')) cam.zoom = +params.get('zoom');
 
   camera.position.set(player.pos.x - Math.sin(player.yaw) * 5, 3, player.pos.z - Math.cos(player.yaw) * 5); camera.lookAt(player.pos.x, 1.5, player.pos.z); camera.updateMatrixWorld();
-  crowd.dress(season.cold); hours.update(1, sx, sz); sim.tick(0); crowd.hours = sky.hours; traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera);
+  crowd.dress(season.cold); hours.update(1, sx, sz); sim.tick(0); crowd.hours = sky.hours; traffic.prewarm(player, camera, sky.hours);
 
   // ----- trạng thái và sự kiện lối chơi -----
   const moments = new Moments(passport), stoolG = new G3(); stool(stoolG, 0, 0, true); const stoolMesh = new THREE.Mesh(propGeometry(stoolG.pack()), mats.propSolid); stoolMesh.visible = false; stoolMesh.castShadow = true; scene.add(stoolMesh);
@@ -252,7 +252,7 @@ async function boot() {
   train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
 
-  Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim);
+  Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
   const eat = () => { if (!passport.pending) return; if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
   const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings }));
 
