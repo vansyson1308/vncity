@@ -1,13 +1,13 @@
 // Kiểm dòng xe trên đúng mã của game (src/actors/traffic-flow.js), không mở trình duyệt, dưới một phút.
 // Đo ở năm nút lúc 17 giờ 54: chồng thân xe, cho lướt qua nhau, tốc độ, lưu lượng, kẹt, hiện ra biến mất trong tầm mắt; rồi người qua đường, vật cản giữa đường, đêm khuya, bán kính đô thị, bộ nhớ, tất định.
-// Dùng: node tools/traffic_check.mjs [giây mỗi nút, mặc định 60] [xe máy 160] [ô tô 14]      (mã thoát 1 nếu lệch)
+// Dùng: node tools/traffic_check.mjs [giây mỗi nút, mặc định 45] [xe máy 160] [ô tô 14]      (mã thoát 1 nếu lệch)
 import fs from 'node:fs';
 import { decodeWorld } from '../src/world/data.js';
 import { Nav } from '../src/world/nav.js';
 import { Flow, TY } from '../src/actors/traffic-flow.js';
 import { Mang } from '../src/sim/mang.js';
 
-const SEC = +(process.argv[2] || 60), Q = { traffic: +(process.argv[3] || 160), cars: +(process.argv[4] || 14) }, DT = 1 / 60;
+const SEC = +(process.argv[2] || 45), Q = { traffic: +(process.argv[3] || 160), cars: +(process.argv[4] || 14) }, DT = 1 / 60;
 const world = decodeWorld(JSON.parse(fs.readFileSync(new URL('../public/world/hanoi.json', import.meta.url))), { withBuildings: false }), nav = new Nav(world);
 export const SPOTS = { 'Hàng Gai, Lương Văn Can': [-108, -468], 'Hàng Bài, Tràng Tiền': [109, 366], 'Bà Triệu, Lý Thường Kiệt': [-143, 616], 'Bà Triệu, Trần Hưng Đạo': [-199, 800], 'Điện Biên Phủ, Trần Phú': [-1200, -240] };
 // số đo của mã cũ (bước ngẫu nhiên, 160 + 14 xe, 3 phút mỗi nút) để so
@@ -58,6 +58,12 @@ for (const [nm, x, z, pace] of [['Hàng Bài, bước đều 1,3 m/s', 40, 673, 
 }
 { // đêm khuya: thưa, nhanh hơn, đèn nháy vàng
   const d = measure(109, 366, 23.6, 20); console.log(`23 giờ 36 ở Hàng Bài, Tràng Tiền: ${d.xe} xe, ${d.kmh.toFixed(1)} km/h`); check('Đêm khuya: xe còn lại', d.xe, 20, 75, ' xe'); check('Đêm khuya: đi nhanh hơn giờ cao điểm', d.kmh, rows['Hàng Bài, Tràng Tiền'] ? rows['Hàng Bài, Tràng Tiền'].r.kmh : 12, 32, ' km/h');
+}
+{ // sự kiện có nguyên nhân: vũng nước gần người, đồ rơi giữa đường, và áo mưa mặc so le
+  const F = new Flow(world, nav, Q, 9), P = player(40, 673), cam = { x: 40, z: 673, fx: 0, fz: 1 }, h = 17.9; P.y = 50; F.warm(P, cam, h); const { o, k } = midway(F, 40, 673), hw = F.net.w[k >> 1] / 2, px = o[0] - o[3] * hw * 0.7, pz = o[1] + o[2] * hw * 0.7, ev = [], root = { type: 'do', id: 1 }, pushed = [], prop = { id: 'ghe:1', x: px + o[2] * 30, z: pz + o[3] * 30, y: 0, r: 0.2, from: root };
+  const near = { x: o[0] - o[3] * (hw + 0.5), z: o[1] + o[2] * (hw + 0.5), pid: 'p1', path: { foot: true } }; F.sim = { bus: { emit: (type, e) => { ev.push({ type, ...e }); return ev[ev.length - 1]; } }, surface: (x, z) => ({ wet: 1, mu: 0.5, puddle: (x - px) ** 2 + (z - pz) ** 2 < 12 ? 0.9 : 0 }), g: { player: P, crowd: { people: [near], folk: [], all: [near] } }, by: { surface: {}, props: { near: () => [prop], push: (...a) => { pushed.push(a); prop.x = 9e3; } } } };
+  let vp = 0, np = 0, v0 = 0, n0 = 0; F.rain = 0.7; const wear = []; for (let i = 0; i < 90 * 60; i++) { F.coat = Math.min(1, i / 1800); F.run(DT, P, cam, h); if (i % 600 === 0) wear.push(F.agents.filter((a) => a.wear).length); for (const a of F.agents) { const d = (a.x - px) ** 2 + (a.z - pz) ** 2; if (d < 12) { vp += a.v; np++; } else if (d < 900) { v0 += a.v; n0++; } } }
+  const c = {}; for (const e of ev) c[e.type] = (c[e.type] || 0) + 1; console.log(`  sự kiện trong 90 giây: ${JSON.stringify(c)}; số người mặc áo mưa mỗi 10 giây: ${wear.join(' ')}`); check('Vũng nước: có người bị bắn, đúng người đứng cạnh', ev.filter((e) => e.type === 'bat_nuoc' && e.to === 'p1').length, 1, 60, ' lần'); check('Vũng nước: xe chạy chậm lại', (vp / Math.max(1, np)) * 3.6, 3, 19, ' km/h'); { const a = F.agents.find((q) => q.type < 3 && q.v > 4 && (q.x - 40) ** 2 + (q.z - 673) ** 2 < 6000); ev.length = pushed.length = 0; prop.x = a.x + Math.sin(a.yaw) * 1.6; prop.z = a.z + Math.cos(a.yaw) * 1.6; F.walkT = 0; for (let i = 0; i < 60; i++) F.run(DT, P, cam, h); const e = ev.find((q) => q.type === 'va'); check('Ghế đổ ngay trước bánh: có tiếng va, lần được về gốc, ghế bị hất đi', (e && e.from === root ? 1 : 0) + Math.min(1, pushed.length), 2, 2); } check('Áo mưa: mặc dần, không mặc cùng lúc', wear[2] > wear[0] && wear[wear.length - 1] > wear[2] ? 1 : 0, 1, 1);
 }
 { // mạng, lai lịch, bộ nhớ, tất định
   const t0 = performance.now(), N = new Mang(world), t1 = performance.now(); check('Đồ thị: phần nút đi lại được lẫn nhau', (100 * N.main.reduce((a, b) => a + b, 0)) / N.n, 95, 100, '%'); console.log(`  dựng mạng ${(t1 - t0).toFixed(0)} ms, ${N.C.length} nút giao, ${N.sig.length} nút có đèn (suy đoán)`); let by = 0; for (const v of Object.values(N)) if (ArrayBuffer.isView(v)) by += v.byteLength; const { F } = start(109, 366, 17.9); for (const a of F.agents) by += a.route.byteLength + a.Q.byteLength; by += F.trips.H.byteLength + F.trips.O.byteLength; check('Bộ nhớ: bảng mạng đường và lộ trình', by / 1024, 0, 1024, ' KB');

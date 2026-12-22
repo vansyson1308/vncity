@@ -13,7 +13,8 @@ export const CAR_W = 5.5;                    // đường hẹp hơn thế này 
 // chỗ mà cấp đường gợi ý có đèn nhưng nhiều khả năng ngoài đời không có, hoặc có mà không như thế: [x, z, bán kính, vì sao]
 export const NO_LIGHT = [
   [-1700, -930, 520, 'quanh Quảng trường Ba Đình'], [-900, -1990, 90, 'Yên Phụ, Cửa Bắc: đường đê, nút khác mức'], [888, 511, 70, 'cửa khẩu Vạn Kiếp'], [594, -45, 45, 'nhánh lên cầu Chương Dương'], [473, -228, 60, 'gầm dốc Hàm Tử Quan'],
-  [546, -57, 30, 'nhánh lên cầu Chương Dương'], [582, 15, 30, 'lối phụ Trần Quang Khải'], [953, 814, 40, 'lối phụ Trần Khánh Dư'], [-1669, -225, 40, 'cổng khu Chu Văn An'], [-1354, -427, 40, 'vườn hoa, không cắt trục lớn'], [-359, -1434, 60, 'dốc lên cầu Long Biên'], [517, 478, 50, 'vòng quanh quảng trường Nhà hát'],
+  [-1564, 1074, 40, 'cắt ngang chỉ là ngõ và phố nhỏ'], [140, 177, 40, 'phố nhỏ ra hồ'], [617, 95, 40, 'phố nhỏ ra đê'], [732, 427, 40, 'đường không tên sát quảng trường Nhà hát'], [-103, -1226, 40, 'gầm cầu'], [-460, -1245, 40, 'chỉ có phố nhỏ cắt vào'],
+  [-123, -288, 40, 'quảng trường Đông Kinh Nghĩa Thục, xe tự đan'], [119, -277, 40, 'phố nhỏ ra hồ'], [-1650, -1539, 25, 'trùng nút Thanh Niên bên cạnh'], [546, -57, 30, 'nhánh lên cầu Chương Dương'], [582, 15, 30, 'lối phụ Trần Quang Khải'], [953, 814, 40, 'lối phụ Trần Khánh Dư'], [-1669, -225, 40, 'cổng khu Chu Văn An'], [-1354, -427, 40, 'vườn hoa, không cắt trục lớn'], [-359, -1434, 60, 'dốc lên cầu Long Biên'], [517, 478, 50, 'vòng quanh quảng trường Nhà hát'],
 ];
 export const CYCLE = 64, YEL = 3, ALLRED = 2; // chu kỳ đèn, vàng, đỏ cả hai phía (giây)
 
