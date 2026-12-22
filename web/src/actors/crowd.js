@@ -74,6 +74,8 @@ export class Crowd {
   // Thêm một người đi đường: hỏi phần mô phỏng xem ai đang có chuyến qua đây; hết dân phố thì tới khách vãng lai
   khach(px, pz, cam) { for (let k = 0; k < (this.warming ? 3 : 1); k++) { const T = this.life.passer(px, pz, this.near); if (T && this.vao(T, px, pz, cam)) return T; } return null; }
   // từ (x0, z0) có trông thấy (x, z) không: tường nhà che thì thôi
+  // chỗ dành cho người ngồi mà quanh đây không có quán (bờ hồ, vườn hoa) thì nhường cho người đi: tổng số người không đổi
+  du() { return (this.hem || 1) < 1 ? 0 : 0.7 * Math.max(0, this.maxFolk - this.folk.length) * (this.max / this.max0); }
   thay(x0, z0, x, z) { const dx = x - x0, dz = z - z0, d = Math.hypot(dx, dz); return d < 1 || this.nav.raycast(x0, z0, dx / d, dz / d, d, 1.7) > d - 0.4; }
   // Chuyến đi này có đáng chiếm một suất trên phố không? 2: trong nửa phút tới sẽ đi qua chỗ mình thấy được, cách dưới 26 m (thêm một phần ba số người tới 42 m, để quảng trường, bờ hồ có người xa người gần) · 1: thấy được nhưng xa · 0: chỉ đi sau dãy nhà.
   // Máy chỉ kham nổi mươi, hai mươi người đi bộ; để họ ở phố bên cạnh thì phố trước mặt vắng tanh (đo 22/12: 75 tới 95% số người đi ở chỗ không ai thấy).
@@ -98,7 +100,7 @@ export class Crowd {
   }
   // Ai đi cùng ai: vợ chồng, bạn bè hai ba người, học trò tan trường một tốp, người lớn dắt trẻ con. Người có chuyến đi dẫn đầu, những người kia theo.
   company(a, b, T, r) {
-    const room = () => this.people.length < this.max * (1 + 0.6 * this.busy), L = [], u = h1(r * 17 + T.day), h = h1(r * 23), dao = T.act === 'dao' || T.act === 'choi' || T.act === 'thamquan' || T.act === 'an' || T.act === 'tra';
+    const room = () => this.people.length < this.max * (1 + 0.6 * this.busy) + this.du(), L = [], u = h1(r * 17 + T.day), h = h1(r * 23), dao = T.act === 'dao' || T.act === 'choi' || T.act === 'thamquan' || T.act === 'an' || T.act === 'tra';
     if (a.kid && b.age < 10) L.push({ job: h < 0.5 ? 'noitro' : 'vanphong', age: b.age + 24 + Math.round(h * 12) }); // bé quá thì có người lớn đưa đi
     else if (b.job === 'hocsinh') { if (u < 0.62) for (let i = 0; i < (u < 0.16 ? 3 : u < 0.36 ? 2 : 1); i++) L.push({ job: 'hocsinh', age: clamp(b.age + (((h * 7 + i * 1.7) % 3) | 0) - 1, 7, 17), fem: h1(r * 5 + i) < 0.75 ? b.fem : !b.fem }); }
     else if ((T.act === 'don' && T.dir < 0) || (b.con && b.age < 46 && dao && u < 0.4)) { L.push({ job: 'hocsinh', age: 6 + ((h * 5) | 0) }); if (b.vo && dao && h < 0.5) L.push({ job: b.job === 'noitro' ? 'tho' : b.job, age: b.age + 2, fem: !b.fem }); }
@@ -173,7 +175,7 @@ export class Crowd {
     for (let i = P.length - 1; i >= 0; i--) { const a = P[i]; if (a.gone || (a.x - px) ** 2 + (a.z - pz) ** 2 > 11025) this.drop(i); }
     const nghi = (this.nghi = (this.nghi || 0) - dt) <= 0; if (nghi) this.nghi = 0.4;
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    const h = this.hours, want = Math.round(this.max * (this.hem || 1) * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } if (this.warming) this.hut = 0; if ((this.hut = (this.hut || 0) - dt) <= 0) for (let k = 0; k < 3 && P.length < want; k++) { const n = P.length; this.spawn(px, pz, cam); if (P.length > n) this.truot = 0; else if (!this.warming) { this.truot = (this.truot || 0) + 1; this.hut = 0.4; break; } } // tìm một chuyến đi tốn công: hụt thì nghỉ một nhịp, đừng thử lại mỗi khung
+    const h = this.hours, want = Math.round((this.max * (this.hem || 1) * (1 + 0.6 * this.busy) + this.du()) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } if (this.warming) this.hut = 0; if ((this.hut = (this.hut || 0) - dt) <= 0) for (let k = 0; k < 3 && P.length < want; k++) { const n = P.length; this.spawn(px, pz, cam); if (P.length > n) this.truot = 0; else if (!this.warming) { this.truot = (this.truot || 0) + 1; this.hut = 0.4; break; } } // tìm một chuyến đi tốn công: hụt thì nghỉ một nhịp, đừng thử lại mỗi khung
     // ai đã khuất hẳn và nửa phút tới cũng không đi qua đây thì về sổ tay đi tiếp trên giấy, nhường suất cho người sắp tới
     if (nghi && P.length >= want - 1 && P.length) { const i = (this.soat = ((this.soat || 0) + 1) % P.length), a = P[i], T = a.trip; if (T && !a.mate && !a.re && !a.di && !a.sat && !a.spot && !(T.wait > 0) && Math.hypot(a.x - px, a.z - pz) > 28 && !this.lo(a.x, a.z, cam) && !this.bo(T, T.s, T.dir, px, pz)) this.drop(i); }
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }

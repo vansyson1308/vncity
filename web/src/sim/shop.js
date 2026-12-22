@@ -123,7 +123,7 @@ export class Shop {
     this.ses = { q, ghe: e, pid: S.pid, b: S.b, bill: 0, ly: 0, goi: null, mon: null, t0: this.sim.clock.t, vang: null }; if (e.s) { const k = this.sim.life.sitter(e.s.x, e.s.z, e.s.role, e.s.h0, e.s.h1); if (k && !g.crowd.away.has(k.b.id)) { g.crowd.away.add(k.b.id); this.ses.vang = k.b.id; } } // khách quen của ghế này hôm nay ngồi chỗ khác
     this.mo1(q, cuoi === 'ke' ? 'ke' : cuoi ? 'cuoi' : null);
   }
-  thieuGhe(e) { const P = this.sim.by.props, l = P && P.near ? P.near(e.x, e.z, 0.4) : null; return !!(e.s === undefined && e.gia) || (Array.isArray(l) && l.some((o) => (o.kind === 'ghe' || o.k === 'ghe') && Math.hypot(o.x - e.x, o.z - e.z) > 0.3)); }
+  thieuGhe(e) { const P = this.sim.by.props, l = P && P.near ? P.near(e.x, e.z, 0.4) : null; return !(Array.isArray(l) && l.some((o) => (o.kind === 'ghe' || o.k === 'ghe') && Math.hypot(o.x - e.x, o.z - e.z) <= 0.3)); }
   // chào một câu theo đúng những gì chủ quán biết về mình, rồi mở thực đơn
   chao(q, S, vi) {
     const C = this.sim.clock, r = this.r(q, true), lan = r.d !== C.day, quen = r.n > 0 && r.mon, cach = C.day - r.d, v = quen ? { mon: this.monTen(r.mon[0], r.mon[1]) } : {}; const a = this.chuQuan(q, S); this.sim.memory.meet(S.pid, 0.35); if (lan) { r.n++; r.d = C.day; }
