@@ -72,7 +72,7 @@ export class Mind {
     if (minh && a.pid[0] !== 'v') { // nhớ điều mình đã làm trước mắt người ta
       const nho = Math.max((e.nho ?? K.nho) * (0.5 + 0.5 * e.mag) * (to ? 1.15 : 0.7), k === 'cau' ? 0.36 : 0); if (nho >= 0.14) mem.learn(a.pid, e.type, { w: Math.min(1, nho), src: 'thay', x: e.ct ?? null }); if (Math.abs(w) > 0.03) mem.like(a.pid, w * (to ? 0.5 : 0.25)); }
     if (minh && k === 'cau' && n >= 2 && K.nho < 0.2) this.tin.add(e, [a.pid], { j: 0.45 }); // chọc mãi thì thành chuyện để kể
-    if (k === 'giat' || k === 'ne') M.cool = now + 20; if (k === 'lo') return; if (k === 'giat' && walk && p.saw && LOOK.has(e.type) && b.tinh.to > 0.45 && b.tinh.voi < 0.6 && C.rain < 0.2) M.q.push({ at: now + 1 + 1.5 * hash(b.s ^ e.id, 184), e, tiep: 1 }); // hoàn hồn rồi thì tò mò lại gần xem
+    if (k === 'giat' || k === 'ne') M.cool = now + 20; if (k === 'lo') return; if ((k === 'giat' || k === 'ngoai' || k === 'liec') && walk && p.saw && s.d < 17 && LOOK.has(e.type) && b.tinh.to - 0.6 * b.tinh.voi > 0.1 && C.rain < 0.2) M.q.push({ at: now + 1 + 1.5 * hash(b.s ^ e.id, 184), e, tiep: 1 }); // hoàn hồn rồi thì tò mò lại gần xem
     if (k === 'xem' && this.watch(M, e)) return;
     const src = e.who === 'minh' && p.saw ? this.sim.g.player.pos : { x: e.x, z: e.z }; this.run(M, k === 'xem' ? 'dung' : k, e, src, p);
     if (k === 'cau' && !e.said && (e.who === 'minh' || to) && hash(e.id, 181) < 0.6 * this.sim.bus.fade(e)) { e.said = 1; this.sim.bus.emit('can_nhan', { x: a.x, z: a.z, who: a.pid, to: e.who || null, mag: 0.5, from: e }); }
@@ -80,13 +80,13 @@ export class Mind {
   // diễn một lựa chọn: xếp chuỗi động tác, cái sau nối cái trước
   run(M, k, e, look, p = null, pri = 2) {
     const a = M.a, b = a.b, r = (i) => hash(b.s ^ Math.imul(e.id, 15485863), 190 + i), seq = acts(k, { b, e, look, walk: !this.sits(a) && !a.idle, p, r, spot: a }); if (!seq.length) return false;
-    for (const q of seq) { q.pri = pri; q.ten = k; q.e = e; } if (!this.react(a, seq[0], e)) return false; M.cur = a.re; M.seq = seq.slice(1); return true;
+    for (const q of seq) { q.pri = pri; q.ten = q.ten || k; q.e = e; } if (!this.react(a, seq[0], e)) return false; M.cur = a.re; M.seq = seq.slice(1); return true;
   }
   // xúm lại xem: mỗi đám đông vài chỗ đứng trên một vòng quanh việc ấy, ai xem chán thì đi, không cùng lúc
   watch(M, e) {
     const a = M.a, now = this.sim.clock.play, nav = this.sim.g.nav; let h = this.hubs.find((q) => (q.x - e.x) ** 2 + (q.z - e.z) ** 2 < 16); if (!h) { h = { x: e.x, z: e.z, e, n: 0, in: 0, end: now + 30, at: [] }; this.hubs.push(h); if (this.hubs.length > 4) this.hubs.shift(); }
     if (h.n >= 6 || now > h.end || a.vendor || a.mate) return false; const g0 = Math.atan2(a.x - h.x, a.z - h.z), pt = this._p || (this._p = { x: 0, z: 0 });
-    for (let i = 0; i < 9; i++) { const g = g0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.5, R = 2 + (i % 3) * 0.55 + (h.n % 2) * 0.4; pt.x = h.x + Math.sin(g) * R; pt.z = h.z + Math.cos(g) * R; if (h.at.some((q) => (q.x - pt.x) ** 2 + (q.z - pt.z) ** 2 < 0.45) || nav.onRoad(pt.x, pt.z)) continue; const x = pt.x, z = pt.z; if (nav.collide(pt, 0.3) && Math.hypot(pt.x - x, pt.z - z) > 0.4) continue;
+    for (let i = 0; i < 9; i++) { const g = g0 + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.5, R0 = 2 + (i % 3) * 0.55 + (h.n % 2) * 0.4; for (let R = R0; R < 9; R++) { pt.x = h.x + Math.sin(g) * R; pt.z = h.z + Math.cos(g) * R; if (!nav.onRoad(pt.x, pt.z)) break; } if (h.at.some((q) => (q.x - pt.x) ** 2 + (q.z - pt.z) ** 2 < 0.45) || nav.onRoad(pt.x, pt.z)) continue; const x = pt.x, z = pt.z; if (nav.collide(pt, 0.3) && Math.hypot(pt.x - x, pt.z - z) > 0.4) continue;
       const to = { x: pt.x, z: pt.z }, d = Math.hypot(a.x - to.x, a.z - to.z), r = (k) => hash(a.b.s ^ e.id, 200 + k), stay = 5 + 10 * r(1) * (0.6 + a.b.tinh.to); h.at.push(to); h.n++; const seq = [{ t: d / 1.1 + 0.8, to, look: h, v: 1.15 }, { t: stay * 0.6, v: 0, turn: 1, look: h, clip: r(2) < 0.25 ? 'phone' : r(2) < 0.45 ? 'cross' : undefined }, { t: stay * 0.4, v: 0, turn: 1, look: h, clip: r(3) < 0.4 ? 'point' : undefined }]; for (const q of seq) { q.pri = 2; q.ten = 'xem'; q.e = e; }
       if (!this.react(a, seq[0], e)) return false; M.cur = a.re; M.seq = seq.slice(1); if (h.n === 3 && e.type !== 'tu_tap') this.sim.bus.emit('tu_tap', { x: h.x, z: h.z, mag: 0.5, from: e }); return true; }
     return false;

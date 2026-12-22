@@ -32,7 +32,7 @@ export function acts(k, { b, e, look, walk, p, r, spot }) {
   const L = (t, o) => ({ t, look, mat: null, ...o }), v0 = walk ? { v: 0 } : null, slow = walk ? { v: 0.55 } : null;
   if (k === 'liec') return [L(0.8 + 1.1 * r(1), slow)];
   if (k === 'ngoai') return [L(1 + 1.3 * r(1), { turn: 1, ...v0 })];
-  if (k === 'giat') return [{ t: 0.4 + 0.3 * r(1), clip: 'startle', mat: 'giat', ...v0 }, L(0.9 + 1.4 * r(2), { turn: 1, ...v0, mat: b.kid || r(3) < 0.4 ? null : 'cau' })];
+  if (k === 'giat') return [{ t: 0.4 + 0.3 * r(1), clip: 'startle', mat: 'giat', ...v0 }, L(0.9 + 1.4 * r(2), { turn: 1, ...v0, ...(b.kid || e.mag < 0.5 || r(3) < 0.4 ? { ten: 'ngoai' } : { mat: 'cau', ten: 'cau' }) })];
   if (k === 'cau') return [...(p && p.l > 0.5 && b.tinh.nhat + r(4) > 0.8 ? [{ t: 0.4, clip: 'startle', mat: 'giat', ...v0 }] : []), L(2 + 1.6 * r(1), { turn: 1, ...v0, mat: 'cau', clip: r(2) < 0.35 ? 'point' : 'cross' })];
   if (k === 'cuoi') return [L(1.4 + r(1), { ...slow, mat: 'cuoi', clip: 'nod' })];
   if (k === 'gat') return [L(1.2 + 0.6 * r(1), { ...v0, mat: 'cuoi', clip: 'nod' })];
