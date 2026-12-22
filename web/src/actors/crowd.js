@@ -101,7 +101,9 @@ export class Crowd {
   // đi bên nào của con đường này: trên phố thì vỉa hè bên tay mình đang đi, lối dạo và phố cấm xe thì rải khắp lòng đường
   laneOf(a, path, dir) { const w = path.r.w; return path.foot || path.r.closed ? clamp(a.hand * dir * 0.25 + a.mid, -1, 1) * Math.max(0.2, w / 2 - 0.5) : a.hand * dir * (w / 2 + a.off); }
   // khuất khỏi tầm: trả thân thể, phần mô phỏng giữ chuyến đi trên giấy
-  drop(i) { const P = this.people, a = P[i]; P[i] = P[P.length - 1]; P.pop(); if (a.trip && this.life) this.life.release(a); if (a.nhom) { for (const c of a.nhom) { c.mate = null; c.dat = null; } a.nhom = null; a.friend = null; } if (a.mate && a.mate.nhom) { const q = a.mate; q.nhom = q.nhom.filter((c) => c !== a); if (q.friend === a) { q.friend = q.nhom[0] || null; q.dat = null; } } }
+  drop(i) { const P = this.people, a = P[i]; P[i] = P[P.length - 1]; P.pop(); if (a.trip && this.life) this.life.release(a); if (a.nhom) { for (const c of a.nhom.slice()) this.part(c, a); a.nhom = null; } if (a.mate) this.part(a, a.mate); }
+  // c thôi đi cùng q: nhận lấy chặng đường đang đi mà tự đi tiếp, q vào cửa nào thì c vào cửa ấy, không ai đứng trơ giữa phố hay tan biến
+  part(c, q) { c.mate = null; c.dat = null; if (q.trip && !c.trip) c.trip = { ...q.trip, id: `${q.trip.id}:${c.pid}`, b: c.b, one: 1, wait: 0 }; if (q.nhom) q.nhom = q.nhom.filter((x) => x !== c); if (q.friend === c) { q.friend = (q.nhom && q.nhom[0]) || null; q.dat = null; } }
 
   // trời đổi rét, đổi nóng hẳn: cả phố thay áo (gọi lúc màn hình tối hoặc đang mở bảng)
   dress(cold) { const d = Math.abs(cold - (this.worn ?? cold)); this.cold = cold; if (this.worn === undefined) this.worn = cold; if (d < 0.2) return; this.worn = cold; while (this.people.length) this.drop(this.people.length - 1); this.folk = []; this.folkT = 0; this.quick = this.fresh = true; }
@@ -169,7 +171,7 @@ export class Crowd {
         if (!re && !wetNo && a.push) a.push *= Math.exp(-dt * 0.35);
         const leg0 = a.path; let tx, tz, gx, gz, arrived = false;
         if (a.mate) { // đi cùng: cứ kè kè bên người kia
-          const q = a.mate, side = a.sideOf || (a.sideOf = h1(a.phase * 7) < 0.5 ? -1 : 1); tx = Math.sin(q.yaw); tz = Math.cos(q.yaw); const wide = a.dat ? HANDS : BESIDE, back = a.back ?? 0.1; gx = q.x + tz * wide * side - tx * back; gz = q.z - tx * wide * side - tz * back; const g = Math.hypot(gx - a.x, gz - a.z), qs = q.sp || 0; v = g < 0.08 && qs < 0.1 ? 0 : Math.min(a.v * 1.7 + 0.3, qs + ((gx - a.x) * tx + (gz - a.z) * tz) * 1.6 + (qs < 0.1 ? g : 0)); if (v < 0) v = 0; a.path = q.path; a.lat = q.lat; if (g > 7) { a.mate = null; a.dat = null; a.gone = pd > 30; }
+          const q = a.mate, side = a.sideOf || (a.sideOf = h1(a.phase * 7) < 0.5 ? -1 : 1); tx = Math.sin(q.yaw); tz = Math.cos(q.yaw); const wide = a.dat ? HANDS : BESIDE, back = a.back ?? 0.1; gx = q.x + tz * wide * side - tx * back; gz = q.z - tx * wide * side - tz * back; const g = Math.hypot(gx - a.x, gz - a.z), qs = q.sp || 0; v = g < 0.08 && qs < 0.1 ? 0 : Math.min(a.v * 1.7 + 0.3, qs + ((gx - a.x) * tx + (gz - a.z) * tz) * 1.6 + (qs < 0.1 ? g : 0)); if (v < 0) v = 0; a.path = q.path; a.lat = q.lat; if (g > 7) this.part(a, q);
         } else if (T) {
           const gap = Math.hypot((a.gx ?? a.x) - a.x, (a.gz ?? a.z) - a.z);
           if (T.wait > 0) { T.wait -= dt; v = 0; } else T.s += v * dt * T.dir * clamp(1.6 - gap * 0.8, 0, 1);
