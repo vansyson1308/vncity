@@ -79,7 +79,7 @@ export class Crowd {
     a.lat = this.laneOf(a, leg.path, a.dir); a.x = o[0] - o[3] * a.lat; a.z = o[1] + o[2] * a.lat; a.yaw = Math.atan2(o[2] * a.dir, o[3] * a.dir);
     if (T.dir > 0 && T.s < 1.5 && !T.from.xa) { a.x = T.from.x; a.z = T.from.z; } // vừa bước từ cửa ra
     const x = a.x, z = a.z, d = Math.hypot(x - px, z - pz), door = T.dir > 0 && T.s < 2.5 && T.from.yaw !== undefined; if (d < (this.warming ? 6 : door ? 5 : 14) || d > 98) return;
-    if (cam && !this.warming && !door && !T.seen && d < 45 && (x - cam.x) * cam.fx + (z - cam.z) * cam.fz > 0 && Math.random() < 0.8) return;
+    if (cam && !this.warming && !door && !T.seen && d < 45 && (x - cam.x) * cam.fx + (z - cam.z) * cam.fz > 0 && (d < 40 || Math.random() < 0.8)) return;
     const pt = { x, z }; if (this.nav.isWater(x, z) || (!door && this.nav.collide(pt, 0.2) && Math.hypot(pt.x - x, pt.z - z) > 0.6)) return;
     if (a.vendor) a.kid = false; L.active.set(a.pid, a); this.people.push(a);
     if (!a.vendor && T.act !== 'theduc' && T.act !== 'quet') this.company(a, b, T, r);
@@ -93,7 +93,7 @@ export class Crowd {
     else if (u < (dao ? 0.5 : 0.24)) { const cap2 = b.vo && T.act !== 'an' && h < 0.6, n = b.job === 'sinhvien' || b.job === 'khach' ? (u < 0.12 ? 3 : u < 0.24 ? 2 : 1) : 1; for (let i = 0; i < n; i++) L.push({ job: b.job, khach: b.foreign ? 1 : 0, age: Math.round(b.age + (h - 0.5) * 6 + i), fem: cap2 && !i ? !b.fem : h1(r * 31 + i) < 0.65 ? b.fem : !b.fem }); }
     a.nhom = []; for (let i = 0; i < L.length && room(); i++) {
       const c = this.embody(bio(`${b.id}:m${i || ''}`, L[i]), 0, T.act), side = i ? -a.nhom[0].sideOf : h1(a.phase * 7) < 0.5 ? -1 : 1, tay = i === 0 && a.kid !== c.kid && Math.min(a.b.age, c.b.age) < 11;
-      Object.assign(c, { act: T.act, path: a.path, s: a.s, dir: a.dir, lat: a.lat, x: a.x - Math.sin(a.yaw) * 0.6 * i, z: a.z - Math.cos(a.yaw) * 0.6 * i, yaw: a.yaw, v: a.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: a, sideOf: side, back: i ? 0.55 + 0.35 * (i - 1) : 0.1, off: a.off, hand: a.hand }); this.people.push(c); a.nhom.push(c);
+      Object.assign(c, { act: T.act, path: a.path, s: a.s, dir: a.dir, lat: a.lat, x: a.x - Math.sin(a.yaw) * 0.6 * i, z: a.z - Math.cos(a.yaw) * 0.6 * i, yaw: a.yaw, v: a.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: a, sideOf: side, back: i ? 0.55 + 0.35 * (i - 1) : 0.1, off: a.off, mid: a.mid, hand: a.hand }); this.people.push(c); a.nhom.push(c);
       if (tay) { const s = side > 0 ? 't' : 'p', o = side > 0 ? 'p' : 't'; a.dat = (a.kid ? 'con_' : 'dat_') + s; c.dat = (c.kid ? 'con_' : 'dat_') + o; for (const q of [a, c]) { q.hold = null; q.left = null; } }
     }
     a.friend = a.nhom[0] || null; if (a.friend) { if (a.kid || a.friend.kid) T.v = a.v = Math.min(a.v, 0.85); for (const c of a.nhom) c.v = a.v; }
@@ -102,6 +102,19 @@ export class Crowd {
   laneOf(a, path, dir) { const w = path.r.w; return path.foot || path.r.closed ? clamp(a.hand * dir * 0.25 + a.mid, -1, 1) * Math.max(0.2, w / 2 - 0.5) : a.hand * dir * (w / 2 + a.off); }
   // khuất khỏi tầm: trả thân thể, phần mô phỏng giữ chuyến đi trên giấy
   drop(i) { const P = this.people, a = P[i]; P[i] = P[P.length - 1]; P.pop(); if (a.trip && this.life) this.life.release(a); if (a.nhom) { for (const c of a.nhom.slice()) this.part(c, a); a.nhom = null; } if (a.mate) this.part(a, a.mate); }
+  // hết chặng mà còn trước mắt người chơi: cứ theo vỉa hè, lối dạo mà đi thẳng tiếp, tới khi khuất hẳn
+  onward(a, T) {
+    if (!a.path || (T.noi = (T.noi || 0) + 1) > 4) return false;
+    const W = this.life.walk, u = [], w = []; let e = a.path, dir = a.dir, s0 = a.s, len = 0; const legs = [];
+    while (len < 170 && legs.length < 24) {
+      const s1 = dir > 0 ? e.len : 0; legs.push({ path: e, dir, s0, s1 }); len += Math.abs(s1 - s0); W.at(e, s1, u);
+      const k = dir > 0 ? e.n1 : e.n0; let best = null, top = -0.6, bd = 1;
+      for (const q of W.nodes.get(k) || []) { if (q === e || legs.some((l) => l.path === q)) continue; const d = q.n0 === k ? 1 : -1; W.at(q, d > 0 ? 0 : q.len, w); const f = (w[2] * u[2] + w[3] * u[3]) * d * dir + (q.foot === e.foot ? 0.3 : 0); if (f > top) { top = f; best = q; bd = d; } }
+      if (!best) { if (legs.length > 1 || len > 12) break; legs.length = 0; len = 0; dir = -dir; if (T.quay) return false; T.quay = true; continue; } // ngõ cụt: quay lại
+      e = best; dir = bd; s0 = dir > 0 ? 0 : e.len;
+    }
+    if (len < 12) return false; W.at(e, legs[legs.length - 1].s1, u); T.legs = legs; T.len = len; T.s = 0; T.dir = 1; T.from = { x: a.x, z: a.z, xa: true }; T.to = { x: u[0], z: u[1], xa: true }; return true;
+  }
   // c thôi đi cùng q: nhận lấy chặng đường đang đi mà tự đi tiếp, q vào cửa nào thì c vào cửa ấy, không ai đứng trơ giữa phố hay tan biến
   part(c, q) { c.mate = null; c.dat = null; if (q.trip && !c.trip) c.trip = { ...q.trip, id: `${q.trip.id}:${c.pid}`, b: c.b, one: 1, wait: 0 }; if (q.nhom) q.nhom = q.nhom.filter((x) => x !== c); if (q.friend === c) { q.friend = (q.nhom && q.nhom[0]) || null; q.dat = null; } }
 
@@ -180,7 +193,7 @@ export class Crowd {
           const want = this.laneOf(a, leg.path, dir) + (a.push || 0) * a.hand * dir; tx = o[2] * dir; tz = o[3] * dir;
           if (leg.path !== leg0) a.lat = want; else a.lat += clamp(want - a.lat, -dt * 1.3, dt * 1.3); gx = o[0] - o[3] * a.lat; gz = o[1] + o[2] * a.lat;
           const end = T.dir > 0 ? T.to : T.from, rem = T.dir > 0 ? T.len - T.s : T.s; if (rem < 7 && !end.xa) { if (T.dir > 0 && T.to.venue && !a.spot && a.spot !== 0) a.spot = this.freeSeat(T.to.venue, a) || 0; const e = T.dir > 0 && a.spot ? a.spot : end, k = 1 - rem / 7; gx += (e.x - gx) * k; gz += (e.z - gz) * k; }
-          a.gx = gx; a.gz = gz; if (arrived && T.wait <= 0 && Math.hypot(gx - a.x, gz - a.z) < 0.5) { if (T.to.sit) { a.sat = true; T.wait = 1e9; } else if (this.life.arrive(a)) a.hand = -a.hand; else a.gone = true; }
+          a.gx = gx; a.gz = gz; if (arrived && T.wait <= 0 && Math.hypot(gx - a.x, gz - a.z) < 0.5) { if (T.to.sit) { a.sat = true; T.wait = 1e9; } else if (T.to.xa && pd < 80 && this.onward(a, T)) {} else if (this.life.arrive(a)) a.hand = -a.hand; else a.gone = true; }
           if (v > 0 && arrived && T.wait <= 0) v = Math.max(v, 0.8);
         } else { tx = Math.sin(a.yaw); tz = Math.cos(a.yaw); gx = a.x; gz = a.z; v = 0; if (pd > 30) a.gone = true; }
         // bước tới chỗ cần tới, không nhanh hơn sức chân
