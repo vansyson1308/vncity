@@ -6,17 +6,16 @@
 import { hash } from '../core/util.js';
 import { bio } from './bio.js';
 
-const SCHOOL = /^(Trường )?(Mầm [Nn]on|Tiểu học|THCS|THPT)/, MARKET = /^Chợ (Đồng Xuân|Hàng Da|Cửa Nam|Châu Long|Bắc Qua|Cầu Đông)$/;
+// trường và chợ có tên trong OpenStreetMap, tâm nhà theo toạ độ của thành phố (trình duyệt không giữ danh sách nhà nên chép sẵn; tools/env_check.mjs soát lại với dữ liệu gốc)
+export const PLACES = [['truong', 'Trường Mầm Non 1-6', -642.8, -335.4], ['truong', 'Trường Mầm non Đinh Tiên Hoàng', 478.6, -372.1], ['truong', 'Trường Mầm non Hoạ Mi', -384.5, -1148.7], ['truong', 'Trường Tiểu học Hồng Hà', -342, -781.1], ['truong', 'Trường Mầm non Hoa Mai', -941.7, -1578.7], ['truong', 'Mầm non Văn Miếu', -1665.7, 125.5],
+  ['cho', 'Chợ Đồng Xuân', -300.9, -1025.4], ['cho', 'Chợ Bắc Qua', -223, -1054.1], ['cho', 'Chợ Cầu Đông', -193.4, -1003.6], ['cho', 'Chợ Hàng Da', -608, -294.2], ['cho', 'Chợ Cửa Nam', -1081.1, 76.2], ['cho', 'Chợ Châu Long', -1071.6, -1673.2]];
 const N0 = (id, k) => `${id}:${k}`;
 
 export class Rhythm {
-  constructor() { this.name = 'nhip'; this.spots = null; this.pend = new Map(); this.near = []; this.t = 0; this.stats = { ru: 0 }; }
+  constructor() { this.name = 'nhip'; this.spots = null; this.pend = new Map(); this.fail = new Map(); this.rest = 0; this.near = []; this.t = 0; this.stats = { ru: 0 }; }
   start(sim) { this.sim = sim; sim.life.nhip = this; }
   // cổng trường, cửa chợ: điểm trên hè sát mặt nhà quay ra phố gần nhất
-  places() {
-    if (this.pl) return this.pl; const W = this.sim.g.world, out = this.pl = []; for (const b of W.buildings) { const n = b.name >= 0 ? W.names[b.name] : ''; const kind = !n ? 0 : SCHOOL.test(n) ? 'truong' : MARKET.test(n) ? 'cho' : 0; if (!kind) continue; const p = b.p; let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2; out.push({ id: `${kind}:${b.i}`, kind, name: n, x: cx, z: cz, b }); }
-    return out;
-  }
+  places() { return this.pl || (this.pl = PLACES.map(([kind, name, x, z], i) => ({ id: `${kind}:${i}`, i, kind, name, x, z }))); }
   gate(P) { // cổng: chỗ trên đường đi bộ gần nhà nhất; quay mặt vào nhà
     if (P.g !== undefined) return P.g; const L = this.sim.life, q = L.walk.snap(P.x, P.z, 90, (a) => !a.foot) || L.walk.snap(P.x, P.z, 90), o = []; if (!q) return (P.g = null); L.walk.at(q.path, q.s, o); const w = (q.path.r.w || 2) / 2 + (q.path.foot ? 0 : 1.1), side = (P.x - o[0]) * -o[3] + (P.z - o[1]) * o[2] > 0 ? 1 : -1, x = o[0] - o[3] * side * w, z = o[1] + o[2] * side * w; return (P.g = { x, z, yaw: Math.atan2(-o[3] * side, o[2] * side), hx: o[2], hz: o[3] }); } // đứng trên hè phía nhà, không đứng giữa đường
   school(from) { let best = null, bd = 420; for (const P of this.places()) if (P.kind === 'truong') { const d = Math.hypot(P.x - from.x, P.z - from.z); if (d < bd) { bd = d; best = P; } } const g = best && this.gate(best); return g ? { x: g.x, z: g.z } : null; }
@@ -35,14 +34,14 @@ export class Rhythm {
   // những chỗ đang có giờ quanh (px, pz)
   scan(px, pz) {
     const c = this.sim.clock, h = c.h, wet = c.rain > 0.1, L = []; if (h > 4.7 && h < 7 && !wet) for (const g of this.lawns(px, pz)) L.push({ ...g, h0: 4.85, h1: 6.75, act: 'theduc', n: g.slots.length });
-    for (const P of this.places()) { if (Math.abs(P.x - px) > 130 || Math.abs(P.z - pz) > 130) continue; const g = this.gate(P); if (!g || Math.hypot(g.x - px, g.z - pz) > 110) continue; if (P.kind === 'truong' && !c.weekend && h > 16.1 && h < 17.4) { const s = [], F = this.sim.by.fauna; for (let i = 0; i < 13; i++) { const r = (i - 6) * 0.95 + (hash(P.b.i, i) - 0.5) * 0.5, f = -0.3 + hash(P.b.i, i + 20) * 1.1; const q = { x: g.x + g.hx * r + Math.sin(g.yaw) * f, z: g.z + g.hz * r + Math.cos(g.yaw) * f, yaw: g.yaw + (hash(P.b.i, i + 40) - 0.5) * 0.9 }; if (F && F.ok(q.x, q.z, 0.25, 0.1)) s.push(q); } if (s.length) L.push({ id: P.id, kind: 'truong', x: g.x, z: g.z, slots: s, n: s.length, h0: 16.2, h1: 17.25, act: 'don' }); } if (P.kind === 'cho' && h > 5.2 && h < 9.6) L.push({ id: P.id, kind: 'cho', x: g.x, z: g.z, n: 14, h0: 5.2, h1: 9.6, act: 'cho', gate: { x: g.x + Math.sin(g.yaw) * 0.6, z: g.z + Math.cos(g.yaw) * 0.6, cua: true } }); }
+    for (const P of this.places()) { if (Math.abs(P.x - px) > 130 || Math.abs(P.z - pz) > 130) continue; const g = this.gate(P); if (!g || Math.hypot(g.x - px, g.z - pz) > 110) continue; if (P.kind === 'truong' && !c.weekend && h > 16.1 && h < 17.4) { const s = [], F = this.sim.by.fauna; for (let i = 0; i < 13; i++) { const r = (i - 6) * 0.95 + (hash(P.i, i) - 0.5) * 0.5, f = -0.3 + hash(P.i, i + 20) * 1.1; const q = { x: g.x + g.hx * r + Math.sin(g.yaw) * f, z: g.z + g.hz * r + Math.cos(g.yaw) * f, yaw: g.yaw + (hash(P.i, i + 40) - 0.5) * 0.9 }; if (F && F.ok(q.x, q.z, 0.25, 0.1)) s.push(q); } if (s.length) L.push({ id: P.id, kind: 'truong', x: g.x, z: g.z, slots: s, n: s.length, h0: 16.2, h1: 17.25, act: 'don' }); } if (P.kind === 'cho' && h > 5.2 && h < 9.6) L.push({ id: P.id, kind: 'cho', x: g.x, z: g.z, n: 14, h0: 5.2, h1: 9.6, act: 'cho', gate: { x: g.x + Math.sin(g.yaw) * 0.6, z: g.z + Math.cos(g.yaw) * 0.6, cua: true } }); }
     const meal = (h > 6.3 && h < 8.6) || (h > 11.2 && h < 13.2) || (h > 17.8 && h < 20.5) ? 1 : h > 20.5 && h < 23.4 ? 0.45 : 0; if (meal) for (const ch of this.sim.life.chunks.values()) for (const v of ch.venues || []) if ((v.kind === 'an' || (h > 17 && v.kind === 'bia')) && Math.abs(v.x - px) < 80 && Math.abs(v.z - pz) < 80 && hash(Math.round(v.x * 7) ^ Math.round(v.z * 7), 3) < meal * (v.kind === 'an' ? 0.8 : 0.5)) L.push({ id: `quan:${Math.round(v.x * 10)}.${Math.round(v.z * 10)}`, kind: 'quan', x: v.x, z: v.z, v, n: 3, act: v.kind === 'an' ? 'an' : 'tra', h0: Math.floor(h * 2) / 2 - 0.3, h1: Math.floor(h * 2) / 2 + 0.7 });
     this.near = L; this.nx = px; this.nz = pz; this.nh = h;
   }
   // Có chỗ nào đang thiếu người không. Trả về một chuyến như life.passer, hoặc null. warm: vừa tới khu này thì ai đã tới giờ phải có mặt là đang đứng sẵn
   lure(px, pz) {
-    const S = this.sim, life = S.life, c = S.clock; if (!this.near || Math.abs(c.h - (this.nh ?? -9)) > 0.12 || Math.hypot(px - this.nx, pz - this.nz) > 18) this.scan(px, pz); if (!this.near.length) return null;
-    this.k = (this.k || 0) + 1; for (let u = 0; u < Math.min(3, this.near.length); u++) { const G = this.near[(this.k + u) % this.near.length]; for (let t = 0; t < 4; t++) { const k = (this.k * 7 + t * 3 + u) % G.n, id = `n:${N0(G.id, G.kind === 'cho' ? `${Math.floor(c.h * 4)}.${k}` : G.kind === 'quan' ? `${G.h0}.${k}` : k)}`; if (life.active.has(id) || life.ledger.has(id) || life.done.get(id) === c.day * 100 + 1) continue; const T = this.trip(G, k, id, px, pz); if (T) { this.stats.ru++; return T; } } }
+    const S = this.sim, life = S.life, c = S.clock; if (!this.near || Math.abs(c.h - (this.nh ?? -9)) > 0.12 || Math.hypot(px - this.nx, pz - this.nz) > 18) this.scan(px, pz); if (!this.near.length || (c.play < this.rest && !(S.g.crowd && S.g.crowd.warming))) return null;
+    this.k = (this.k || 0) + 1; let tries = 0; for (let u = 0; u < Math.min(3, this.near.length); u++) { const G = this.near[(this.k + u) % this.near.length]; if (G.kind === 'quan' && hash(this.k, u) < 0.6) continue; for (let t = 0; t < 4; t++) { const k = (this.k * 7 + t * 3 + u) % G.n, id = `n:${N0(G.id, G.kind === 'cho' ? `${Math.floor(c.h * 4)}.${k}` : G.kind === 'quan' ? `${G.h0}.${k}` : k)}`; if (life.active.has(id) || life.ledger.has(id) || life.done.get(id) === c.day * 100 + 1) continue; const f = this.fail.get(id); if (f > c.play) continue; if (tries++) return null; const T = this.trip(G, k, id, px, pz); if (T) { this.stats.ru++; return T; } if (this.fail.size > 300) this.fail.clear(); this.fail.set(id, c.play + 15 + (k % 5) * 4); this.rest = c.play + 0.25; } } // tìm đường tốn công: mỗi lượt chỉ thử một người, ai không đi được thì lát nữa mới hỏi lại
     return null;
   }
   // cổng trường, cửa chợ thì đi theo phố; ngõ cụt trong khuôn viên không nối ra ngoài

@@ -7,10 +7,12 @@ import { hash, clamp } from '../core/util.js';
 
 const NB = 200, NC = 64; // số mẩu vụn, số tấm vải tối đa
 // lưới instance không dùng InstancedMesh để tự đặt đỉnh trong shader. head: khai báo; body: tính vec3 P (toạ độ thế giới), vec3 N từ thuộc tính
+let kits = 0;
 export function kit(geo, attrs, max, head, body, frag = '', opt = {}) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', geo.attributes.position); g.setAttribute('normal', geo.attributes.normal); for (const k in geo.attributes) if (!g.attributes[k]) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index);
   const A = {}; for (const [k, n] of attrs) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); A[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const m = new THREE.MeshLambertMaterial({ side: opt.side ?? THREE.DoubleSide }), decl = attrs.map(([k, n]) => `attribute ${n === 1 ? 'float' : `vec${n}`} ${k};`).join(' ');
+  const m = new THREE.MeshLambertMaterial({ side: opt.side ?? THREE.DoubleSide }), key = `kit${kits++}`, decl = attrs.map(([k, n]) => `attribute ${n === 1 ? 'float' : `vec${n}`} ${k};`).join(' ');
+  m.customProgramCacheKey = () => key; // mỗi bộ một chương trình riêng: three gộp theo chữ của onBeforeCompile, mà chữ của litMaterial thì ai cũng giống ai
   litMaterial(m, (sh) => { Object.assign(sh.uniforms, opt.uniforms || {}); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${decl}\nuniform float uTime; uniform vec3 uWind; varying vec3 vTint; ${head}`).replace('#include <beginnormal_vertex>', `vec3 P, N; ${body}\nvec3 objectNormal = N;`).replace('#include <begin_vertex>', 'vec3 transformed = P;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; ${opt.fhead || ''}`).replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= vTint; ${frag}`); });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; mesh.receiveShadow = !!opt.receive; return { mesh, geo: g, a: A, max, set(n) { g.instanceCount = n; mesh.visible = n > 0; if (n) for (const k in A) { A[k].clearUpdateRanges(); A[k].addUpdateRange(0, n * A[k].itemSize); A[k].needsUpdate = true; } } };

@@ -49,7 +49,9 @@ export function track(a, h, amp) { const lc = h > 2.4 ? Math.max(1.05, Math.min(
 const AMP = { 0: 1, 1: 1, 2: 1, 3: 0.95, 4: 0.8 };
 
 export class Ground {
-  constructor(world) { this.w = world; this.cells = new Map(); this.byRoad = new Map(); this._t = [0]; this.list = world.roads.filter(paved); }
+  constructor(world) { this.w = world; this.cells = new Map(); this.byRoad = new Map(); this._t = [0]; this.list = null; }
+  // các đường đi qua một ô 128 m; xếp một lần để dựng ô nhỏ khỏi phải rà cả thành phố
+  around(x0, z0, x1, z1) { if (!this.list) { this.list = new Map(); for (const r of this.w.roads) { if (!paved(r)) continue; const m = r.w / 2 + 1; for (let a = Math.floor((r.bb[0] - m) / 128); a <= Math.floor((r.bb[2] + m) / 128); a++) for (let b = Math.floor((r.bb[1] - m) / 128); b <= Math.floor((r.bb[3] + m) / 128); b++) { const k = a * 65537 + b; let l = this.list.get(k); if (!l) this.list.set(k, (l = [])); l.push(r); } } } return this.list.get(Math.floor((x0 + x1) / 256) * 65537 + Math.floor((z0 + z1) / 256)) || NONE; }
   // chỗ lún của một con đường: cách nhau độ chục mét, bên này hoặc bên kia, sát bó vỉa. Tất định theo toạ độ đường.
   dips(r) {
     let out = this.byRoad.get(r); if (out) return out; out = []; this.byRoad.set(r, out); const p = r.p, h = r.w / 2; if (h < 1.6) return out; const s0 = Math.imul(Math.round(p[0] * 10), 73856093) ^ Math.imul(Math.round(p[1] * 10), 19349663);
@@ -61,7 +63,7 @@ export class Ground {
   }
   cell(cx, cz) {
     const key = cx * 65537 + cz; let c = this.cells.get(key); if (c) return c; c = { segs: [], dips: [] }; const x0 = cx * CELL, z0 = cz * CELL, x1 = x0 + CELL, z1 = z0 + CELL;
-    for (const r of this.list) { const m = r.w / 2 + 1; if (r.bb[0] - m > x1 || r.bb[2] + m < x0 || r.bb[1] - m > z1 || r.bb[3] + m < z0) continue; const p = r.p, amp = r.veh ? AMP[r.kind] ?? 0.4 : 0;
+    for (const r of this.around(x0, z0, x1, z1)) { const m = r.w / 2 + 1; if (r.bb[0] - m > x1 || r.bb[2] + m < x0 || r.bb[1] - m > z1 || r.bb[3] + m < z0) continue; const p = r.p, amp = r.veh ? AMP[r.kind] ?? 0.4 : 0;
       for (let i = 0; i < p.length - 2; i += 2) if (Math.min(p[i], p[i + 2]) - m <= x1 && Math.max(p[i], p[i + 2]) + m >= x0 && Math.min(p[i + 1], p[i + 3]) - m <= z1 && Math.max(p[i + 1], p[i + 3]) + m >= z0) c.segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], r.w / 2, amp]);
       for (const d of this.dips(r)) if (Math.min(d[0], d[2]) - d[4] <= x1 && Math.max(d[0], d[2]) + d[4] >= x0 && Math.min(d[1], d[3]) - d[4] <= z1 && Math.max(d[1], d[3]) + d[4] >= z0) c.dips.push(d); }
     if (this.cells.size > 900) this.cells.delete(this.cells.keys().next().value); this.cells.set(key, c); return c;
