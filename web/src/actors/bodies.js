@@ -35,7 +35,7 @@ const BODY_PARS = /* glsl */`
 
 // ----- quần áo -----
 const WEAR_GLSL = /* glsl */`
-  varying vec4 vTint; varying vec4 vLook; varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;
+  flat varying vec4 vTint; flat varying vec4 vLook; flat varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;
   const vec3 PANT[8] = vec3[8](vec3(0.09, 0.13, 0.22), vec3(0.03, 0.03, 0.035), vec3(0.2, 0.16, 0.11), vec3(0.22, 0.23, 0.24), vec3(0.05, 0.07, 0.12), vec3(0.42, 0.4, 0.36), vec3(0.24, 0.07, 0.12), vec3(0.08, 0.14, 0.1));
   float hnH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   vec3 hnTone() { float t = vBuild.w; return t < 0.0 ? vec3(1.0) : t > 1.5 ? vec3(1.16, 1.14, 1.16) : mix(vec3(1.12, 1.08, 1.05), vec3(0.74, 0.63, 0.54), t); }
@@ -88,7 +88,7 @@ export class Bodies {
       mat.customProgramCacheKey = () => `nguoi-${g.name}`; // three nhận mặt shader bằng chữ của hàm sửa, mà ba vật liệu ở đây chung một hàm: không đặt khoá riêng thì mặt và tóc bị tô bằng shader của áo
       litMaterial(mat, (sh) => {
         Object.assign(sh.uniforms, this.uni);
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}\nvarying vec4 vTint; varying vec4 vLook; varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;`)
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}\nflat varying vec4 vTint; flat varying vec4 vLook; flat varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;`)
           .replace('#include <beginnormal_vertex>', 'vec3 hnP, objectNormal; hnSkin(hnBody(position, aReg), normal, hnP, objectNormal);')
           .replace('#include <begin_vertex>', 'vec3 transformed = hnP; vTint = aWear; vLook = aLook; vBuild = aBuild; vReg = aReg; vRest = position;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${WEAR_GLSL}`).replace('#include <map_fragment>', `#include <map_fragment>\n${code.replace('LIPY', '1.612')}`);
