@@ -1,3 +1,5 @@
+// Hai cách nhìn: sau lưng (mặc định) và bằng chính mắt mình (phím C). Đi bộ thì khung hình nhún theo nhịp bước, ngồi xe thì nghiêng theo cua,
+// tất cả rất khẽ; calm = true (Cài đặt, hoặc máy đặt giảm chuyển động) thì tắt hết nhún, nghiêng, rung và đổi góc rộng.
 // Camera góc ba: xoay quanh nhân vật bằng chuột/cảm ứng, tự về sau lưng khi đang chạy xe, không chui vào tường.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, wrapAngle } from '../core/util.js';
@@ -7,22 +9,24 @@ export class FollowCamera {
     this.cam = camera; this.nav = nav;
     this.yaw = 0; this.pitch = 0.2; this.dist = 4.6; this.zoom = 1; this.cur = 4.6;
     this.target = new THREE.Vector3(); this.shake = 0; this.fov = 58; this.cine = null; this._first = true;
-    this.sens = 0.0026;
+    this.sens = 0.0026; this.first = false; this.calm = false; this.roll = 0; this.lens = 1; this.pyaw = 0; this.bob = 0;
   }
-  snap(player) { this.yaw = player.yaw + Math.PI; this._first = true; }
+  snap(player) { this.yaw = player.yaw + Math.PI; this.pyaw = player.yaw; this._first = true; }
 
   update(dt, player, input) {
+    if (this.first) return this.updateFirst(dt, player, input);
+    this.lensTo(dt, player);
     const riding = player.mode === 'bike', speed = Math.abs(player.speed);
     if (input) {
       this.yaw -= input.look.x * this.sens; this.pitch = clamp(this.pitch + input.look.y * this.sens * 0.8, -0.35, 1.25);
-      if (input.zoom) this.zoom = clamp(this.zoom * (1 + input.zoom * 0.12), 0.55, 2.6);
+      if (this.photo) this.lens = clamp(this.lens * (1 + input.zoom * 0.09), 0.35, 1.25); else if (input.zoom) this.zoom = clamp(this.zoom * (1 + input.zoom * 0.12), 0.55, 2.6);
       // đang chạy mà không đụng chuột thì camera trôi về sau lưng
       const idle = (performance.now() - input.lastLook) / 1000;
       if (idle > (riding ? 0.9 : 2.5) && speed > (riding ? 1.2 : 2.2)) this.yaw = dampAngle(this.yaw, player.yaw + Math.PI, riding ? 2.4 : 0.9, dt);
     }
-    const want = (riding ? 5.6 + speed * 0.12 : 4.4) * this.zoom;
+    const sit = player.mode === 'sit', want = (riding ? 5.6 + speed * 0.12 : sit ? 3.5 : 4.4) * this.zoom;
     this.dist = damp(this.dist, want, 4, dt);
-    const head = riding ? 1.45 : 1.55;
+    const head = riding ? 1.45 : sit ? 1.05 : 1.55;
     const tx = player.pos.x, ty = player.y + head, tz = player.pos.z;
     if (this._first || this.target.distanceToSquared({ x: tx, y: ty, z: tz }) > 400) { this.target.set(tx, ty, tz); this._first = false; }
     else { this.target.x = damp(this.target.x, tx, 18, dt); this.target.z = damp(this.target.z, tz, 18, dt); this.target.y = damp(this.target.y, ty, 9, dt); }
@@ -52,10 +56,35 @@ export class FollowCamera {
     }
     c.position.set(P.x, cy, P.z);
     this.close = Math.hypot(P.x - tx, P.z - tz, cy - ty); // main.js ẩn nhân vật khi camera áp sát (dưới 0,8 m)
-    if (this.shake > 0.001) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 9); }
+    if (this.shake > 0.001 && !this.calm) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 9); }
     if (this.close < 0.5) c.lookAt(tx - dx * 4, ty - dy * 4 + 0.1, tz - dz * 4); else c.lookAt(tx + rx * side, ty + 0.1, tz + rz * side);
-    const fov = 58 + clamp(speed - 3, 0, 14) * 0.85;
-    if (Math.abs(fov - this.fov) > 0.05) { this.fov = damp(this.fov, fov, 3, dt); c.fov = this.fov; c.updateProjectionMatrix(); }
+    if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
+      const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
+  }
+  // nhịp bước: -1..1, tắt dần khi đứng lại
+  step(dt, player) { const w = player.mode === 'walk' ? clamp(player.speed / 1.6, 0, 1.3) : 0; this.bob = damp(this.bob, w, 6, dt); return -Math.cos(player.stepPhase * Math.PI * 2) * this.bob; }
+  // góc ống kính: rộng dần theo tốc độ; khi chụp ảnh thì lăn chuột (hay kéo hai ngón) để kéo gần
+  lensTo(dt, player) {
+    const c = this.cam, base = this.first ? 66 : 58, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
+    const fov = this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * 0.85), near = this.first ? 0.12 : 0.3;
+    if (Math.abs(fov - this.fov) > 0.05 || c.near !== near) { this.fov = damp(this.fov, fov, this.photo ? 9 : 3, dt); c.fov = this.fov; c.near = near; c.updateProjectionMatrix(); }
+  }
+  // Nhìn bằng mắt mình: ngồi xe thì hướng nhìn quay theo xe, vẫn ngoái được; đi bộ thì người đi theo hướng nhìn.
+  updateFirst(dt, player, input) {
+    const riding = player.mode === 'bike', c = this.cam; this.lensTo(dt, player);
+    const dy = wrapAngle(player.yaw - this.pyaw); this.pyaw = player.yaw; if (riding && Math.abs(dy) < 0.5) this.yaw += dy;
+    if (input) {
+      const k = this.sens * (this.photo ? this.lens : 1); this.yaw -= input.look.x * k; this.pitch = clamp(this.pitch + input.look.y * k * 0.8, -1.2, 1.3);
+      if (this.photo) this.lens = clamp(this.lens * (1 + input.zoom * 0.09), 0.35, 1.25);
+      const idle = (performance.now() - input.lastLook) / 1000; if (riding && idle > 1.2 && Math.abs(player.speed) > 1.2) { this.yaw = dampAngle(this.yaw, player.yaw + Math.PI, 2.2, dt); this.pitch = damp(this.pitch, 0.06, 1.2, dt); }
+    }
+    const b = this.calm || this.photo ? 0 : this.step(dt, player), side = this.calm || this.photo ? 0 : Math.sin(player.stepPhase * Math.PI + (player.stepSide ? Math.PI : 0)) * this.bob;
+    const fwd = riding ? -0.2 : 0.1, eye = riding ? 1.44 : player.mode === 'sit' ? 1.02 : 1.6, tx = player.pos.x, tz = player.pos.z; this._eyeY = this._first ? player.y + eye : damp(this._eyeY, player.y + eye + (riding ? player.bump : 0), riding ? 16 : 11, dt); this._first = false;
+    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), lean = riding ? player.lean : 0, rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+    c.position.set(tx - rx * lean * 0.7 + Math.cos(this.yaw) * side * 0.012 + Math.sin(player.yaw) * fwd, this._eyeY + b * 0.022, tz - rz * lean * 0.7 - Math.sin(this.yaw) * side * 0.012 + Math.cos(player.yaw) * fwd);
+    if (this.shake > 0.001) { if (!this.calm) c.position.y += (Math.random() - 0.5) * this.shake * 0.5; this.shake *= Math.exp(-dt * 9); }
+    const cp = Math.cos(this.pitch); c.lookAt(c.position.x + fx * cp, c.position.y - Math.sin(this.pitch), c.position.z + fz * cp);
+    this.roll = damp(this.roll, this.calm ? 0 : lean * -0.32, 6, dt); c.rotateZ(this.roll + side * 0.002); this.close = 0; this.target.set(tx, player.y + eye, tz);
   }
 }
 export { wrapAngle };

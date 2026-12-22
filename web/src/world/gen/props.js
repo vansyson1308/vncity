@@ -10,7 +10,7 @@ export function genProps(ctx, cx, cz, bld) {
   const W = ctx.world, B = W.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS;
   const near = new G(), far = new G(), leaf = new G(), extra = {};
   near.u0 = far.u0 = WHITE_UV[0]; near.v0 = far.v0 = WHITE_UV[1];
-  const lamps = []; // [x,y,z, bán kính vệt sáng] toạ độ thế giới
+  const lamps = []; // [x, y, z, bán kính, loại đèn, giờ tắt] toạ độ thế giới (engine/fields.js)
   const inChunk = (x, z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
   const free = (x, z) => !ctx.buildingAt(x, z) && !ctx.isWater(x, z);
   const onRoad = (x, z, pad = 0.4) => { const r = ctx.nearestRoad(x, z, 14, (q) => q.veh || q.kind === K.pedestrian); return r && r.d < r.r.w / 2 + pad; };
@@ -88,7 +88,7 @@ export function genProps(ctx, cx, cz, bld) {
         if (!inChunk(x, z) || !free(x, z)) continue;
         // cần đèn vươn ra lòng đường: hướng từ cột về tim đường là side·(dz, -dx)
         const head = streetLamp(near, x - X0, z - Z0, Math.atan2(dx * side, dz * side), major, CURB);
-        lamps.push(x + head[0], head[1] + CURB, z + head[2], major ? 13 : 9);
+        lamps.push(x + head[0], head[1] + CURB, z + head[2], major ? 15 : 11, major && zoneAt(x, z) !== ZONE.old ? 1 : 0, 0);
         far.push().move(x - X0, CURB, z - Z0).rgb(0.2, 0.22, 0.23).cyl(0, 0, 0, 0.1, 0.06, major ? 8.6 : 5.6, 4, false);
         far.rgb(1, 0.86, 0.6).glow(1).cube(head[0], head[1] + 0.12, head[2], 0.5, 0.12, 0.3).glow(0).pop();
       }
@@ -106,7 +106,7 @@ export function genProps(ctx, cx, cz, bld) {
         const e = (r.w / 2 - 0.13) * side, x = o[0] - o[3] * e, z = o[1] + o[2] * e; if (!inChunk(x, z)) continue;
         if (ctx.deckAt(o[0] - o[3] * (e + 0.6 * side), o[1] + o[2] * (e + 0.6 * side), 0, r) > y - 1.5) continue; // mép này liền với mặt cầu khác
         const head = streetLamp(near, x - X0, z - Z0, Math.atan2(o[2] * side, o[3] * side), true, y + 0.85);
-        lamps.push(x + head[0], -y, z + head[2], 13); // cao độ âm: vệt sáng nằm trên mặt cầu ở độ cao y
+        lamps.push(x + head[0], -y, z + head[2], 15, 1, 0); // cao độ âm: vệt sáng nằm trên mặt cầu ở độ cao y
         far.push().move(x - X0, y + 0.85, z - Z0).rgb(0.2, 0.22, 0.23).cyl(0, 0, 0, 0.1, 0.06, 8.6, 4, false);
         far.rgb(1, 0.86, 0.6).glow(1).cube(head[0], head[1] + 0.12, head[2], 0.5, 0.12, 0.3).glow(0).pop();
       }
@@ -122,7 +122,7 @@ export function genProps(ctx, cx, cz, bld) {
       for (let s = Math.ceil((d + 1e-6) / 26) * 26 - d + 13; s < L; s += 26) {
         const o = r.w / 2 + 0.5, x = ax + dx * s - dz * o, z = az + dz * s + dx * o;
         if (!inChunk(x, z) || !free(x, z) || !ctx.isGreen(x, z) || onRoad(x, z)) continue;
-        parkLamp(near, x - X0, z - Z0, CURB); lamps.push(x, 3.6, z, 7);
+        parkLamp(near, x - X0, z - Z0, CURB); lamps.push(x, 3.6, z, 8, 2, 0);
         far.push().move(x - X0, CURB, z - Z0).rgb(1, 0.93, 0.78).glow(1).cube(0, 3.3, 0, 0.4, 0.4, 0.4).glow(0).pop();
       }
       d += L;

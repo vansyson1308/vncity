@@ -5,6 +5,8 @@ Hồ Gươm, lên xe luồn qua dòng xe máy, chở khách, ăn phở và đón
 không bắn súng, không thua. Mã nguồn ở `web/`, bản chạy được đưa lên GitHub Pages khi vào `main`:
 <https://vansyson1308.github.io/vncity/>.
 
+Bản 3 (ánh sáng, thời tiết, con người, đoàn tàu, khoảnh khắc): xem [docs/18](18-ha-noi-song.md).
+
 | | |
 |---|---|
 | ![Mở đầu ở Bờ Hồ, trước cổng đền Ngọc Sơn](img/web2_bo_ho.jpg) | ![Phố cổ ban đêm, ngã tư Hàng Ngang - Lãn Ông](img/web2_pho_co_dem.jpg) |
@@ -160,6 +162,8 @@ thứ quyết định độ mượt và đo được khách quan. Nên chạy th
   thưởng theo độ êm. Ba hạng: xe ôm phố cổ (3 cuốc), xe ôm thạo đường (10), thổ địa Hà Nội (25).
 - **Giờ trong ngày** chạy liên tục (một giờ game dài sáu phút); N để nhảy tới sáng, trưa, chiều vàng, đêm.
 - **Bản đồ** (M): bấm vào điểm đã có dấu để đi nhanh. **Chụp ảnh** (P): ẩn giao diện, Enter để lưu ảnh.
+- **Góc nhìn** (C): sau lưng hoặc bằng mắt mình. **Ẩn giao diện** (X). **Trà đá**: lại gần bà bán nước, bấm E. **Khoảnh khắc**: 16 lúc
+  đáng chụp, xem trong sổ hộ chiếu.
 - **Song ngữ** Việt, Anh (L hoặc ⚙️). **Điện thoại**: nửa trái màn hình là cần điều khiển, nửa phải để nhìn.
 - Tiến độ, vị trí, giờ và cài đặt lưu trong trình duyệt. Không quảng cáo, không thu thập dữ liệu.
 
@@ -175,6 +179,8 @@ node tools/smoke.mjs   # kiểm thử khói trong Chromium (đặt CHROME_PATH n
 npm run lint           # biến chưa khai báo, khai báo trùng
 npm run physics        # 25 phép thử vật lý so với số đo ngoài đời
 npm run reach          # cả 44 điểm hộ chiếu có lối đi tới
+node tools/bench.mjs   # đo tải, nhịp khung, JavaScript, bộ nhớ khi chạy nhanh (docs/18)
+node tools/postcards.mjs shots   # chụp 11 góc bưu thiếp
 node tools/accept.mjs  # nghiệm thu trên trình duyệt: đi bộ qua cầu Thê Húc, xoay camera sát tường, đi nhanh 44 điểm,
                        # khách ngồi sau, HUD 1140 × 670, âm thanh và hai công tắc, các lỗi nhẹ (chạy lâu, không nằm trong CI)
 ```
@@ -190,7 +196,7 @@ npm run assets                         # sau khi đổi viewer/assets/walker.glb
 
 Tham số đường dẫn để chụp ảnh và dò lỗi: `?q=low|medium|high`, `?h=17.2` (cố định giờ), `?street=Phố Hàng Mã`,
 `?at=x,z` (mét, gốc ở Hồ Gươm, x hướng đông, z hướng nam), `?yaw=`, `?bike`, `?lang=en`, `?fresh` (bỏ vị trí đã
-lưu), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình).
+lưu), `?wx=clear|haze|mist|cloudy|pour|drizzle|after_rain` (cố định thời tiết), `?first` (mắt mình), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình).
 
 ### Xưởng vẽ: công cụ dựng và soát mô hình
 

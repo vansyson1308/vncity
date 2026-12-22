@@ -153,26 +153,26 @@ export function waterNormals(S = 256) {
 
 // Tán lá: 4 ô (2×2) trên nền trong suốt. 0 chùm lá to, 1 chùm lá nhỏ, 2 rèm liễu rủ, 3 chùm hoa (trắng, nhuộm màu theo đỉnh).
 // Lá vẽ gần như đơn sắc sáng để màu đỉnh quyết định sắc xanh của từng loài.
-export function leafTexture(S = 512) {
-  const c = makeCanvas(S), g = c.getContext('2d'), R = rng(909), h = S / 2;
-  const leaf = (x, y, a, l, w, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, l, w, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); };
-  const tones = ['#c9d8b4', '#e4eed2', '#a9bd92', '#f2f7e6', '#b8cc9e', '#8fa67a', '#d6e4c0', '#768c62', '#9db288'];
-  const cluster = (ox, oy, n, l, w, spread) => {
-    g.save(); g.beginPath(); g.rect(ox, oy, h, h); g.clip();
-    for (let i = 0; i < n; i++) { const a = R() * 6.283, r = Math.pow(R(), 0.62) * spread * (0.82 + 0.18 * Math.sin(a * 5 + ox)), x = ox + h / 2 + Math.cos(a) * r, y = oy + h / 2 + Math.sin(a) * r * 0.92; leaf(x, y, R() * 6.283, l * (0.7 + R() * 0.6), w * (0.7 + R() * 0.6), tones[(R() * tones.length) | 0]); }
-    g.restore();
-  };
-  cluster(0, 0, 520, 17, 8.5, h * 0.47);
-  cluster(h, 0, 1300, 9, 4.6, h * 0.47);
+export function leafTexture(S = 1024) {
+  // Mỗi ô là một cành con nhìn thẳng: nhánh toả từ giữa, lá mọc hai bên nhánh, rìa thưa để lọt trời. Lá nhỏ đúng cỡ thật (thẻ rộng chừng 3 m).
+  const c = makeCanvas(S), g = c.getContext('2d'), R = rng(909), h = S / 2, u = S / 1024;
+  const tones = ['#c2cfa6', '#dbe4c0', '#a6b888', '#eef2d6', '#b4c594', '#8b9f6e', '#d0dcb0', '#74895a', '#98ab7c', '#f6f4d0'];
+  const leaf = (x, y, a, l, w, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(-l * 0.1, -w * 1.5, l, 0); g.quadraticCurveTo(-l * 0.1, w * 1.5, -l, 0); g.fill(); if (l > 7 * u) { g.fillStyle = 'rgba(30,45,15,0.2)'; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(-l * 0.1, w * 1.5, l, 0); g.fill(); } g.restore(); };
+  const cell = (ox, oy, fn) => { g.save(); g.beginPath(); g.rect(ox, oy, h, h); g.clip(); fn(ox + h / 2, oy + h / 2); g.restore(); };
+  const spray = (n, l, w, dens) => (cx, cy) => {
+    for (let layer = 0; layer < 3; layer++) for (let i = 0; i < n; i++) {
+      let a = (i / n) * 6.283 + layer * 0.7 + (R() - 0.5) * 0.7, x = cx + (R() - 0.5) * h * 0.22, y = cy + (R() - 0.5) * h * 0.22; const len = h * (0.24 + R() * 0.2), bend = (R() - 0.5) * 0.02 / u;
+      for (let t = 0; t < len; t += dens * u) { a += bend * dens * u * 0.5; x += Math.cos(a) * dens * u; y += Math.sin(a) * dens * u; if (Math.hypot(x - cx, y - cy) > h * 0.475) break;
+        if (layer < 2) { g.fillStyle = '#54472f'; g.fillRect(x - u, y - u, 2 * u, 2 * u); }
+        const k = 0.72 + R() * 0.55, tn = tones[Math.min(9, (R() * (5 + layer * 2.5)) | 0)]; for (const sd of [-1, 1]) if (R() < 0.86) leaf(x + Math.cos(a + sd * 0.9) * l * u * k, y + Math.sin(a + sd * 0.9) * l * u * k, a + sd * (0.7 + R() * 0.5), l * u * k, w * u * k, tn); }
+    } };
+  cell(0, 0, spray(15, 13, 5.4, 9)); cell(h, 0, spray(20, 7.5, 3, 5.5));
   // liễu: các sợi rủ từ trên xuống
-  g.save(); g.beginPath(); g.rect(0, h, h, h); g.clip();
-  for (let i = 0; i < 46; i++) { let x = 10 + R() * (h - 20), y = h + R() * 20; const len = h * (0.55 + R() * 0.42); for (let t = 0; t < len; t += 7) { leaf(x + Math.sin(t * 0.05 + i) * 3, y + t, 1.57 + (R() - 0.5) * 0.9, 7, 2.4, tones[(R() * tones.length) | 0]); } }
-  g.restore();
-  // hoa: lá thưa + cánh hoa trắng
-  cluster(h, h, 200, 13, 6, h * 0.44);
-  g.save(); g.beginPath(); g.rect(h, h, h, h); g.clip();
-  for (let i = 0; i < 170; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * h * 0.42; g.fillStyle = R() < 0.5 ? '#ffffff' : '#f4f4f4'; g.beginPath(); g.arc(h + h / 2 + Math.cos(a) * r, h + h / 2 + Math.sin(a) * r, 3 + R() * 4.5, 0, 7); g.fill(); }
-  g.restore();
+  cell(0, h, () => { for (let i = 0; i < 64; i++) { const x = 16 * u + R() * (h - 32 * u), y = h + R() * 30 * u, len = h * (0.5 + R() * 0.46), tn = 0.5 + R() * 0.5; for (let t = 0; t < len; t += 7 * u) { const xx = x + Math.sin(t * 0.02 / u + i) * 6 * u; g.fillStyle = '#6d6a3c'; g.fillRect(xx, y + t, 1.4 * u, 8 * u); leaf(xx, y + t, 1.57 + (R() < 0.5 ? -1 : 1) * (0.25 + R() * 0.4), 10 * u, 2.2 * u, tones[(R() * tones.length * tn) | 0]); } } });
+  // hoa: chùm cánh hoa trắng (nhân với màu hoa) đậu ngoài rìa cành, vài lá xanh lẫn vào
+  cell(h, h, (cx, cy) => { spray(8, 8, 3.2, 8)(cx, cy); for (let i = 0; i < 46; i++) { const a = R() * 6.283, r = (0.12 + Math.sqrt(R()) * 0.3) * h, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; for (let j = 0; j < 16; j++) { const b = R() * 6.283, q = Math.sqrt(R()) * 20 * u; g.fillStyle = ['#ffffff', '#f2ece6', '#ddd2ca', '#fff6e0'][(R() * 4) | 0]; g.beginPath(); g.ellipse(x + Math.cos(b) * q, y + Math.sin(b) * q, (3 + R() * 3.4) * u, (2 + R() * 2.4) * u, b, 0, 7); g.fill(); } } });
+  // màu nền trong suốt = màu lá, để mipmap không viền đen quanh lá
+  const im = g.getImageData(0, 0, S, S), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 8) { d[i] = 160; d[i + 1] = 175; d[i + 2] = 130; } g.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
   return t;
 }

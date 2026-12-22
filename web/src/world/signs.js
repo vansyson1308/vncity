@@ -5,9 +5,9 @@
 // Bảng màu vôi tường. Shader nhận cả mảng; worker chọn chỉ số theo kiểu nhà.
 export const PAL = [
   // 0..11 nhà ống: vàng đất, vàng nhạt, kem, xanh ngọc, xanh lơ, hồng đất, ghi
-  0xd6a94e, 0xe2cd8a, 0xe6dcc0, 0xc3d6b0, 0xa9cdb9, 0xb9cfe0, 0xdfbda8, 0xc4c4bc, 0xe9e6dc, 0xd29a7e, 0xd9b866, 0xdcc79a,
+  0xd9a43e, 0xe0bd62, 0xe8d9ae, 0xb9cda0, 0x8fbfa6, 0xa9c4d6, 0xdba98c, 0xc9c5b6, 0xe9e3d2, 0xc98a64, 0xdcab46, 0xe3c684,
   // 12..17 kiểu Pháp: các sắc vàng thuộc địa
-  0xd8a94a, 0xc9963a, 0xead9b0, 0xe6d2a0, 0xddb45e, 0xe9dcc0,
+  0xdca032, 0xcf9130, 0xe8cd90, 0xe6c67c, 0xe0ac44, 0xe9d8ac,
   // 18..21 tập thể, kho, chợ
   0xcfc8b4, 0xbdb8a6, 0xd9cfa8, 0xc4c9c0,
   // 22..25 kính cao ốc
@@ -47,6 +47,11 @@ export const SIGNS = [
 const idx = (t) => SIGNS.findIndex((s) => s && s[0] === t);
 // Các ngành hàng chung, có ở mọi phố.
 export const GENERIC = ['PHỞ BÒ', 'BÚN CHẢ', 'CÀ PHÊ', 'TRÀ ĐÁ', 'TẠP HOÁ', 'CẮT TÓC', 'SỬA XE MÁY', 'PHOTOCOPY', 'NHÀ NGHỈ', 'KARAOKE', 'HIỆU THUỐC', 'ĐIỆN THOẠI', 'BÁNH MÌ', 'XÔI · CHÈ', 'BÚN RIÊU', 'MIẾN LƯƠN', 'NƯỚC MÍA', 'HOA TƯƠI', 'MAY ĐO', 'KÍNH MẮT', 'GIẶT LÀ', 'CƠM BÌNH DÂN', 'BIA HƠI', 'KHÁCH SẠN', 'DU LỊCH', 'QUẦN ÁO', 'NHA KHOA', 'RỬA XE', 'BÚN ĐẬU', 'LẨU · NƯỚNG', 'TRÀ CHANH', 'ĐỒNG HỒ', 'ẢNH VIỆN', 'BÁNH CUỐN', 'CÂY CẢNH', 'GIÀY DÉP', 'SÁCH'].map(idx);
+// Ngành hàng của từng biển (xem world/layers.js): quyết định trong tiệm bày gì.
+const KIND_OF = { 2: ['PHỞ BÒ', 'BÚN CHẢ', 'BÁNH MÌ', 'XÔI · CHÈ', 'BÚN RIÊU', 'MIẾN LƯƠN', 'CƠM BÌNH DÂN', 'CHẢ CÁ', 'BÚN ĐẬU', 'LẨU · NƯỚNG', 'BÁNH CUỐN'], 3: ['CÀ PHÊ', 'TRÀ ĐÁ', 'NƯỚC MÍA', 'BIA HƠI', 'TRÀ CHANH', 'KEM', 'KARAOKE'],
+  4: ['MAY ĐO', 'LỤA TƠ TẰM', 'GIÀY DÉP', 'VẢI', 'QUẦN ÁO', 'CHĂN GA GỐI', 'GIẶT LÀ', 'TRANH THÊU'], 5: ['VÀNG BẠC', 'ĐIỆN THOẠI', 'KÍNH MẮT', 'ĐỒNG HỒ', 'ẢNH VIỆN'], 6: ['ĐỒ CHƠI', 'VÀNG MÃ', 'HƯƠNG · NẾN', 'ĐỒ ĐỒNG'],
+  7: ['PHOTOCOPY', 'SÁCH', 'TRANH DÂN GIAN'], 8: ['SỬA XE MÁY', 'ĐỒ THIẾC', 'KIM KHÍ', 'RỬA XE', 'SƠN · VÔI', 'TRE NỨA', 'CHIẾU CÓI'], 9: ['CẮT TÓC', 'NHÀ NGHỈ', 'HIỆU THUỐC', 'KHÁCH SẠN', 'DU LỊCH', 'NHA KHOA'] };
+export const SIGN_KIND = SIGNS.map((q) => (q ? +(Object.keys(KIND_OF).find((k) => KIND_OF[k].includes(q[0])) || 1) : 0));
 // Phố nghề: tên đường OSM → các biển đặc trưng (chiếm khoảng hai phần ba số cửa hàng trên phố đó).
 const T = (...a) => a.map(idx);
 export const TRADES = {

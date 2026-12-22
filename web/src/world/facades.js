@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { rng } from '../core/util.js';
 import { makeCanvas } from './textures.js';
 import { SKY_GLSL, skyU } from '../engine/sky.js';
+import { FIELD_GLSL, litFragment } from '../engine/fields.js';
 import { L } from './layers.js';
 import { PAL, SIGN_COLORS } from './signs.js';
 
@@ -210,13 +211,10 @@ export function facadeLayers(S = 512) {
     p.plaster('#dcd8cc'); p.noise(0, 0, 512, 512, 26, ['#b9b4a4', '#c9c4b4', '#a9a696'], 20, 70, 0.22);
     for (let i = 0; i < 9; i++) p.streak(p.R() * 512, 0, 180 + p.R() * 300, 10 + p.R() * 26, 0.12 + p.R() * 0.12);
     p.grad(0, 380, 512, 132, 'rgba(60,80,45,0)', 'rgba(60,80,45,0.28)');
-    p.text('KHOAN CẮT BÊ TÔNG', 150, 300, 22, 'rgba(30,30,30,0.72)').text('KHOAN CẮT BÊ TÔNG', 380, 420, 18, 'rgba(120,30,30,0.6)');
     p.rect(0, 500, 512, 12, 'rgba(0,0,0,0.12)');
   });
   add(22, (p) => {
     p.rect(0, 0, 512, 512, '#a9a79e'); p.noise(0, 0, 512, 512, 2600, ['#98968d', '#b9b7ae', '#8a887f'], 0.8, 2.6, 0.5); p.noise(0, 0, 512, 512, 18, ['#8f8d84', '#7f7d74'], 20, 70, 0.25);
-    const bx = 70, by = 150; p.rect(bx, by, 190, 150, '#9a5a44');
-    for (let j = 0; j < 150; j += 15) { p.rect(bx, by + j, 190, 2, '#c9c0b0'); for (let i = (j / 15) % 2 ? 0 : 19; i < 190; i += 38) p.rect(bx + i, by + j, 2, 15, '#c9c0b0'); }
     for (let i = 0; i < 7; i++) p.streak(p.R() * 512, 0, 200 + p.R() * 300, 12 + p.R() * 22, 0.16);
     p.rect(380, 0, 10, 512, '#7d827d'); p.grad(0, 400, 512, 112, 'rgba(50,70,40,0)', 'rgba(50,70,40,0.3)');
   });
@@ -331,6 +329,37 @@ export function facadeLayers(S = 512) {
     for (let i = 0; i < 9; i++) p.streak(p.R() * 512, y + 12, 60 + p.R() * 70, 10 + p.R() * 16, 0.2);
     p.rect(0, 0, 512, y - 4, '#8a8a84');
   });
+  // ---- 30 tường trơn có rao vặt phun sơn, mảng gạch lở vữa (thỉnh thoảng mới gặp) ----
+  add(85, (p) => {
+    p.plaster('#dcd8cc'); p.noise(0, 0, 512, 512, 26, ['#b9b4a4', '#c9c4b4', '#a9a696'], 20, 70, 0.22);
+    const bx = 330, by = 330, g = p.g, k = p.k; g.save(); g.beginPath(); for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.283, r = 58 + p.R() * 34; g.lineTo((bx + Math.cos(a) * r * 1.3) * k, (by + Math.sin(a) * r) * k); } g.clip();
+    p.rect(200, 220, 300, 260, '#94563f'); for (let j = 220; j < 480; j += 13) { p.rect(200, j, 300, 2, '#b9ad9a'); for (let i = (j / 13) % 2 ? 200 : 216; i < 500; i += 33) p.rect(i, j, 2, 13, '#b9ad9a'); } g.restore();
+    for (let i = 0; i < 9; i++) p.streak(p.R() * 512, 0, 180 + p.R() * 300, 10 + p.R() * 26, 0.12 + p.R() * 0.12);
+    p.grad(0, 380, 512, 132, 'rgba(60,80,45,0)', 'rgba(60,80,45,0.28)');
+    p.text('KHOAN CẮT', 130, 292, 26, 'rgba(24,30,60,0.62)').text('BÊ TÔNG', 130, 322, 26, 'rgba(24,30,60,0.62)').text('CẤM ĐỔ RÁC', 330, 452, 19, 'rgba(140,30,26,0.62)');
+  });
+  // ---- 31..39 trong nhà nhìn từ cửa: tường cuối tiệm theo từng ngành hàng (shader chiếu thành căn phòng có chiều sâu) ----
+  const GOODS = ['#c94a4a', '#e0b23c', '#4a78a8', '#5f9a70', '#e9e3d0', '#d98aa8', '#8a5ac0', '#f08a3a', '#f4f4ee', '#37506a', '#a3322a', '#d8d24a'];
+  const shelf = (p, x, y, w, h, rows, wood, cols, unit = 22, fill = 0.94) => { p.rect(x, y, w, h, wood); const rh = h / rows;
+    for (let r = 0; r < rows; r++) { p.rect(x + 4, y + r * rh + 4, w - 8, rh - 8, 'rgba(0,0,0,0.45)'); let cx = x + 7; while (cx < x + w - unit * 0.7) { const cw = unit * (0.5 + p.R() * 0.8), ch = (rh - 12) * (0.45 + p.R() * 0.5); if (p.R() < fill) { const c = cols[(p.R() * cols.length) | 0]; p.rect(cx, y + (r + 1) * rh - 5 - ch, cw - 2, ch, c); p.rect(cx, y + (r + 1) * rh - 5 - ch, (cw - 2) * 0.3, ch, 'rgba(255,255,255,0.16)'); if (cw > 14) p.rect(cx + 2, y + (r + 1) * rh - 5 - ch * 0.62, cw - 6, ch * 0.22, 'rgba(255,255,255,0.5)'); } cx += cw; } p.rect(x, y + (r + 1) * rh - 5, w, 4, 'rgba(255,240,210,0.28)'); } };
+  const altar = (p, x, y) => { p.rect(x, y, 74, 52, '#6a1512').rect(x + 6, y + 6, 62, 40, '#c23a1e').rect(x + 16, y + 20, 10, 22, '#e8b83c').rect(x + 48, y + 20, 10, 22, '#e8b83c').rect(x + 30, y + 14, 14, 28, '#f6d878').rect(x + 2, y + 52, 70, 6, '#3a120c'); };
+  const room = (p, wall, lower) => { p.rect(0, 0, 512, 512, wall); p.noise(0, 0, 512, 512, 60, ['#000000'], 14, 60, 0.05); if (lower) p.rect(0, 330, 512, 182, lower).rect(0, 326, 512, 5, 'rgba(0,0,0,0.25)'); };
+  add(91, (p) => { room(p, '#d8d2bc'); shelf(p, 14, 40, 300, 440, 6, '#7a6248', GOODS); shelf(p, 326, 90, 176, 390, 6, '#8a949a', GOODS, 17); altar(p, 376, 26); });
+  add(92, (p) => { room(p, '#cfd6c4', '#e8e6da'); for (let i = 0; i < 512; i += 32) p.rect(i, 330, 2, 182, 'rgba(110,120,110,0.4)'); for (let j = 330; j < 512; j += 32) p.rect(0, j, 512, 2, 'rgba(110,120,110,0.4)'); p.rect(60, 60, 220, 150, '#f2ecd6').text('THỰC ĐƠN', 170, 84, 22, '#b3261e'); for (let i = 0; i < 5; i++) p.rect(80, 106 + i * 20, 110 + p.R() * 20, 7, '#4a3a2c').rect(236, 106 + i * 20, 26, 7, '#b3261e'); p.rect(330, 60, 90, 110, '#3f6f9a').rect(338, 68, 74, 60, '#d8c690'); altar(p, 430, 40); p.rect(20, 380, 150, 132, '#aeb6ba').rect(20, 376, 150, 8, '#dfe6e8').rect(50, 330, 70, 48, '#8f979c').rect(330, 300, 160, 212, '#dfe3e0').rect(338, 310, 144, 120, '#7ea7b8'); p.noise(338, 320, 144, 104, 60, ['#5f9a4a', '#c23a2e', '#e8d8a8'], 4, 9, 0.9); });
+  add(93, (p) => { room(p, '#8a5a38', '#5a3820'); for (let i = 0; i < 512; i += 40) p.rect(i, 0, 3, 512, 'rgba(0,0,0,0.25)'); for (const [x, y, w, h, c] of [[40, 70, 90, 70, '#e9dcc0'], [150, 50, 60, 84, '#3a4a5a'], [230, 80, 110, 70, '#d8b878'], [360, 56, 70, 90, '#8a2a22']]) p.rect(x - 5, y - 5, w + 10, h + 10, '#2c1a10').rect(x, y, w, h, c); shelf(p, 40, 190, 190, 120, 2, '#4a2d1a', ['#d8b878', '#7a3a1e', '#e9dcc0', '#3a5a3a', '#c98a4a'], 14); p.rect(260, 200, 220, 110, '#22201e').text('CÀ PHÊ TRỨNG', 370, 228, 20, '#f2e6c8').text('NÂU · ĐEN · BẠC XỈU', 370, 260, 14, '#d8c8a0').text('SỮA CHUA', 370, 284, 14, '#d8c8a0'); p.rect(20, 380, 300, 132, '#6a4226').rect(14, 370, 312, 12, '#c89a5e'); p.rect(60, 330, 60, 40, '#b9bfc4').rect(150, 340, 24, 30, '#8a2a22'); });
+  add(94, (p) => { room(p, '#e6e0d2'); for (let r = 0; r < 2; r++) { p.rect(10, 60 + r * 220, 492, 6, '#8f979c'); for (let i = 0; i < 24; i++) { const c = [...GOODS, '#1f2a44', '#efe6d6', '#7a1f2c'][(p.R() * 15) | 0], x = 14 + i * 20.4, h = 120 + p.R() * 60; p.rect(x, 68 + r * 220, 18, h, c).rect(x, 68 + r * 220, 4, h, 'rgba(0,0,0,0.2)').rect(x + 13, 68 + r * 220, 4, h, 'rgba(255,255,255,0.13)'); } } });
+  add(95, (p) => { room(p, '#7a1a1e', '#5a1014'); p.rect(20, 40, 472, 200, '#3a0c0e'); for (let r = 0; r < 3; r++) for (let i = 0; i < 22; i++) { const x = 32 + i * 21, y = 56 + r * 60; p.rect(x, y, 13, 36, '#f0c24a').rect(x + 3, y + 6, 7, 18, '#fff2b8'); } p.rect(10, 330, 492, 182, '#c9a24a').rect(20, 340, 472, 90, '#fff4d6'); for (let i = 0; i < 40; i++) p.rect(28 + (i % 20) * 23, 352 + ((i / 20) | 0) * 36, 12, 12, p.R() < 0.6 ? '#e0a82c' : '#b8c8d0'); });
+  add(96, (p) => { room(p, '#8a2018', '#4a120e'); const g = p.g, k = p.k; for (let i = 0; i < 46; i++) { const x = p.R() * 500, y = 20 + p.R() * 250, r = 16 + p.R() * 18; g.fillStyle = ['#e0321e', '#f0b02c', '#e85a8a', '#f27a24'][(p.R() * 4) | 0]; g.beginPath(); g.ellipse(x * k, y * k, r * k, r * 1.15 * k, 0, 0, 7); g.fill(); p.rect(x - 5, y - r * 1.2, 10, 5, '#f8e08a').rect(x - 1, y + r, 2, 18, '#f0b02c'); } shelf(p, 10, 310, 492, 196, 4, '#5a1a12', ['#e0321e', '#f0b02c', '#f8e08a', '#c02a4a', '#3a8a5a', '#f4f0dc'], 20); });
+  add(97, (p) => { room(p, '#e2dccb'); shelf(p, 8, 24, 496, 480, 7, '#8a6a48', ['#b33a2c', '#2f5f8f', '#e9e3d0', '#3f7a52', '#d9a832', '#6a4a7a', '#f4f0e4', '#24303c'], 9, 0.98); });
+  add(98, (p) => { room(p, '#8f958f', '#5a5f5c'); p.rect(20, 60, 300, 200, '#6a5a44'); for (let i = 0; i < 34; i++) p.rect(30 + p.R() * 270, 70 + p.R() * 150, 5 + p.R() * 9, 22 + p.R() * 34, ['#9aa4aa', '#c23a2e', '#3a4248', '#d8a832'][(p.R() * 4) | 0]); shelf(p, 336, 50, 166, 440, 6, '#4a5056', ['#2f6f9a', '#c23a2e', '#8f979c', '#d8a832', '#2a2e32'], 20); const g = p.g, k = p.k; g.lineWidth = 9 * k; g.strokeStyle = '#17191b'; for (const [x, y] of [[70, 420], [130, 400], [220, 430]]) { g.beginPath(); g.arc(x * k, y * k, 40 * k, 0, 7); g.stroke(); } });
+  add(99, (p) => { room(p, '#eef0ea', '#cfe0d8'); p.rect(40, 70, 190, 200, '#b8ccd2').rect(40, 70, 190, 6, '#8f979c').rect(46, 78, 178, 60, 'rgba(255,255,255,0.35)'); shelf(p, 270, 60, 220, 260, 5, '#dfe6e2', ['#ffffff', '#2f8f5a', '#4a90c0', '#e05a4a', '#f0e8d0'], 14); p.rect(20, 390, 300, 122, '#f4f6f2').rect(14, 380, 312, 12, '#7ab09a'); p.text('✚', 90, 450, 50, '#2f8f5a'); });
+  // ---- 40..43 lớp giữa phòng (nền trong suốt): người, quầy hàng, bàn ghế, xe dựng trong nhà ----
+  const addCut = (seed, fn) => { const p = new Pen(S, seed); fn(p); out.push(p.c); masks.push(null); };
+  const person = (p, x, y, s, shirt, seated, hair = '#1c1512') => { const g = p.g, k = p.k; p.rect(x - 24 * s, y, 48 * s, 74 * s, shirt).rect(x - 24 * s, y, 10 * s, 74 * s, 'rgba(0,0,0,0.18)'); p.rect(x - 32 * s, y + 8 * s, 11 * s, 52 * s, shirt).rect(x + 21 * s, y + 8 * s, 11 * s, 52 * s, shirt); if (seated) p.rect(x - 26 * s, y + 70 * s, 58 * s, 24 * s, '#2a3040').rect(x + 16 * s, y + 90 * s, 16 * s, 50 * s, '#2a3040'); else p.rect(x - 20 * s, y + 72 * s, 17 * s, 100 * s, '#262b38').rect(x + 3 * s, y + 72 * s, 17 * s, 100 * s, '#262b38'); g.fillStyle = '#c99670'; g.beginPath(); g.ellipse(x * k, (y - 24 * s) * k, 17 * s * k, 22 * s * k, 0, 0, 7); g.fill(); g.fillStyle = hair; g.beginPath(); g.ellipse(x * k, (y - 33 * s) * k, 19 * s * k, 15 * s * k, 0, 0, 7); g.fill(); };
+  addCut(101, (p) => { person(p, 330, 252, 1.05, '#d8c6a0', true); p.rect(40, 350, 220, 162, '#9fb8c0').rect(40, 342, 220, 12, '#e9eef0').rect(40, 430, 220, 82, '#6a5a48'); for (let i = 0; i < 16; i++) p.rect(48 + (i % 8) * 26, 362 + ((i / 8) | 0) * 32, 20, 24, GOODS[(p.R() * 12) | 0]); p.rect(292, 392, 80, 10, '#5a3a24').rect(298, 400, 9, 112, '#4a2e1c').rect(358, 400, 9, 112, '#4a2e1c'); });
+  addCut(102, (p) => { for (const [x, sh] of [[120, '#c94a4a'], [372, '#4a78a8']]) { person(p, x - 66, 300, 0.95, sh, true); p.rect(x - 34, 398, 96, 9, '#cfd4d6').rect(x + 8, 406, 8, 106, '#8f979c'); p.rect(x - 16, 384, 26, 14, '#f4f4f0').rect(x + 20, 376, 10, 22, '#c23a2e'); for (const o of [-84, 78]) p.rect(x + o, 440, 38, 8, '#2f6fb0').rect(x + o + 3, 448, 6, 64, '#265a90').rect(x + o + 29, 448, 6, 64, '#265a90'); } person(p, 446, 296, 0.95, '#e9e3d0', true); });
+  addCut(103, (p) => { for (const [x, c, d] of [[90, '#c23a4a', '#f0e6d6'], [200, '#2f5f8f', '#24303c'], [420, '#e0b23c', '#7a1f2c']]) { p.rect(x - 26, 196, 52, 92, c).rect(x - 30, 284, 60, 130, d).rect(x - 26, 196, 12, 218, 'rgba(0,0,0,0.16)').rect(x - 3, 412, 6, 80, '#8f979c').rect(x - 26, 490, 52, 8, '#5a6068'); const g = p.g, k = p.k; g.fillStyle = '#e6cdb4'; g.beginPath(); g.ellipse(x * k, 170 * k, 15 * k, 22 * k, 0, 0, 7); g.fill(); } person(p, 312, 236, 1.05, '#efe6d6', false); });
+  addCut(104, (p) => { const g = p.g, k = p.k; g.fillStyle = '#17191b'; for (const x of [150, 336]) { g.beginPath(); g.arc(x * k, 452 * k, 48 * k, 0, 7); g.fill(); g.fillStyle = '#7d858a'; g.beginPath(); g.arc(x * k, 452 * k, 24 * k, 0, 7); g.fill(); g.fillStyle = '#17191b'; } p.rect(170, 372, 130, 52, '#a3221c').rect(140, 350, 120, 20, '#1c1c1e').rect(300, 330, 20, 100, '#8a1c18').rect(290, 318, 60, 9, '#26282a'); person(p, 420, 300, 1, '#5f7a94', true); });
   if (out.length !== L.COUNT) throw new Error(`facades: ${out.length} lớp, cần ${L.COUNT}`);
   return { canvases: out, masks };
 }
@@ -339,8 +368,8 @@ export function facadeLayers(S = 512) {
 export function facadeTexture(S, aniso) {
   const { canvases, masks } = facadeLayers(S), n = canvases.length, data = new Uint8Array(S * S * 4 * n);
   for (let i = 0; i < n; i++) {
-    const px = canvases[i].getContext('2d').getImageData(0, 0, S, S).data, mk = masks[i].getContext('2d').getImageData(0, 0, S, S).data, o = i * S * S * 4;
-    for (let y = 0; y < S; y++) { const src = (S - 1 - y) * S * 4, dst = o + y * S * 4; for (let x = 0; x < S * 4; x += 4) { data[dst + x] = px[src + x]; data[dst + x + 1] = px[src + x + 1]; data[dst + x + 2] = px[src + x + 2]; data[dst + x + 3] = mk[src + x]; } }
+    const px = canvases[i].getContext('2d').getImageData(0, 0, S, S).data, mk = masks[i] ? masks[i].getContext('2d').getImageData(0, 0, S, S).data : null, o = i * S * S * 4;
+    for (let y = 0; y < S; y++) { const src = (S - 1 - y) * S * 4, dst = o + y * S * 4; for (let x = 0; x < S * 4; x += 4) { data[dst + x] = px[src + x]; data[dst + x + 1] = px[src + x + 1]; data[dst + x + 2] = px[src + x + 2]; data[dst + x + 3] = mk ? mk[src + x] : px[src + x + 3]; } }
   }
   const t = new THREE.DataArrayTexture(data, S, S, n);
   t.format = THREE.RGBAFormat; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -351,55 +380,112 @@ export function facadeTexture(S, aniso) {
 const col = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`; };
 const palette = (name, list) => `const vec3 ${name}[${list.length}] = vec3[${list.length}](${list.map(col).join(',')});`;
 
-export function facadeMaterial(tex, noise) {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+// Trong nhà nhìn qua cửa: mỗi gian là một căn phòng ảo có tường cuối, hai tường bên, sàn, trần và một lớp người/quầy ở giữa.
+// Tia nhìn đi tiếp qua cửa rồi cắt căn phòng, nên bước ngang qua tiệm thì đồ trong nhà trôi đúng phối cảnh. Không thêm một tam giác nào.
+const ROOM_GLSL = /* glsl */`
+float nz(float v) { return abs(v) < 1e-4 ? (v > 0.0 ? 1e-4 : -1e-4) : v; } // giữ dấu: tia nằm ngang mà đổi dấu thì cắt ngược ra sau lưng, exp() tràn thành NaN
+vec3 shopRoom(vec2 p, vec3 d, float kind, float seed, float lod, float wet) {
+  const float D = 1.15, TOP = 0.735, BOT = 0.03; d.z = max(d.z, 0.04);
+  p = clamp(p, vec2(0.02, BOT + 0.002), vec2(0.98, TOP - 0.002)); // điểm vào phải nằm trong phòng, nếu không tia cắt ngược ra sau và độ sâu âm
+  float tx = ((d.x > 0.0 ? 0.985 : 0.015) - p.x) / nz(d.x), ty = ((d.y > 0.0 ? TOP : BOT) - p.y) / nz(d.y), tz = D / d.z;
+  float t = min(tz, min(tx, ty)); vec3 q = vec3(p, 0.0) + d * t; vec3 c; float flip = step(0.5, fract(seed * 0.37)) * step(3.5, kind); // hàng ăn, cà phê có chữ trên tường: không lật gương
+  float lay = ${L.INT - 1}.0 + kind, hv = (q.y - BOT) / (TOP - BOT);
+  if (t == tz) { c = textureLod(uFacade, vec3(mix(q.x, 1.0 - q.x, flip), hv, lay), lod).rgb; }
+  else if (t == tx) { c = kind > 1.5 && kind < 3.5 ? textureLod(uFacade, vec3(0.04 + 0.1 * fract(q.z * 1.7), hv, lay), lod + 1.0).rgb * 0.7 : textureLod(uFacade, vec3(q.z / D * 0.9 + 0.05, hv, lay), lod).rgb * 0.78; }
+  else if (d.y < 0.0) { vec2 f = floor(q.xz * 9.0); c = mix(vec3(0.34, 0.31, 0.26), vec3(0.24, 0.17, 0.13), mod(f.x + f.y, 2.0) * step(0.5, fract(seed * 0.71))) * (0.8 + 0.3 * smoothstep(0.6, 0.0, q.z)); }
+  else { c = vec3(0.6, 0.6, 0.56); float tb = smoothstep(0.03, 0.012, abs(q.z - 0.42)) * smoothstep(0.34, 0.3, abs(q.x - 0.5)); c += tb * 7.0; }
+  float ml = kind < 1.5 ? ${L.MID}.0 : kind < 3.5 ? ${L.MID + 1}.0 : kind < 4.5 ? ${L.MID + 2}.0 : kind > 7.5 && kind < 8.5 ? ${L.MID + 3}.0 : ${L.MID}.0;
+  float zm = 0.42 + 0.2 * fract(seed * 0.53), tm = zm / d.z; float zc = q.z;
+  if (tm < t && hash12(vec2(seed, 5.0)) < 0.86) { vec2 m = p + d.xy * tm; float mv = (m.y - BOT) / 0.66; if (mv < 1.0) { float mu = mix(m.x, 1.0 - m.x, step(0.5, fract(seed * 0.91))); vec4 s = textureLod(uFacade, vec3(mu, mv, ml), min(lod, 4.0)); float a = smoothstep(0.35, 0.65, s.a); c = mix(c, s.rgb / max(s.a, 0.3), a); zc = mix(zc, zm, a); } }
+  // ánh ngày lọt vào tới đâu, đèn trong nhà sáng tới đó
+  float day = (1.0 - uNight) * 0.42 * exp(-zc * 2.1) * (0.55 + 0.45 * smoothstep(0.7, 0.1, p.y)), lampK = (0.1 + 0.5 * uLit) * (0.7 + 0.5 * hash12(vec2(seed, 9.0)));
+  vec3 lampC = kind == 3.0 ? vec3(1.0, 0.68, 0.38) : kind == 5.0 || kind == 6.0 ? vec3(1.0, 0.74, 0.45) : mix(vec3(1.0, 0.82, 0.6), vec3(0.86, 0.96, 1.0), step(0.45, hash12(vec2(seed, 3.0))));
+  float up = 1.0 / (1.0 + 2.2 * length(vec2(zc - 0.42, (TOP - q.y) * 0.9)));
+  return c * (uGroundCol * day * 1.6 + lampC * lampK * up * 1.5); }
+// phòng ở tầng trên: rèm, bóng đèn trần, tường màu; ban ngày chỉ thấy mờ mờ sau kính
+vec3 homeRoom(vec2 p, vec3 d, float seed, float on, vec3 warm) {
+  d.z = max(d.z, 0.05); p = clamp(p, vec2(0.025), vec2(0.965)); float tx = ((d.x > 0.0 ? 0.98 : 0.02) - p.x) / nz(d.x), ty = ((d.y > 0.0 ? 0.97 : 0.02) - p.y) / nz(d.y), t = min(1.0 / d.z, min(tx, ty));
+  vec3 q = vec3(p, 0.0) + d * t; float h = hash12(vec2(seed, 1.0)); vec3 wall = mix(vec3(0.62, 0.55, 0.38), vec3(0.4, 0.55, 0.5), h); wall = mix(wall, vec3(0.7, 0.68, 0.62), step(0.6, hash12(vec2(seed, 2.0))));
+  float lamp = 1.0 / (0.35 + 3.5 * dot(q - vec3(0.5, 0.92, 0.5), q - vec3(0.5, 0.92, 0.5))); vec3 c = wall * (t == ty && d.y < 0.0 ? 0.4 : 1.0);
+  if (q.z > 0.9 && abs(q.x - 0.3 - h * 0.4) < 0.13 && q.y < 0.5) c *= 0.35; // tủ kê cuối phòng
+  vec2 cp = p + d.xy / d.z * 0.03; float cw = 0.18 + 0.3 * hash12(vec2(seed, 4.0)), cur = step(cp.x, cw) + step(1.0 - cw * step(0.4, h), cp.x); vec3 cc = mix(vec3(0.7, 0.42, 0.3), vec3(0.5, 0.6, 0.62), step(0.5, fract(seed * 0.77))) * (0.75 + 0.25 * sin(cp.x * 130.0));
+  vec3 lit = mix(c * lamp * 0.55, cc * 0.42, min(cur, 1.0)) * warm * on * uLit;
+  return lit + mix(c * 0.03 * exp(-q.z), cc * 0.12, min(cur, 1.0)) * uGroundCol * (1.0 - uNight); }`;
+
+export function facadeMaterial(tex, noise, quality) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff }), rich = quality.name !== 'low';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, skyU, { uFacade: { value: tex }, uNoise: { value: noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aFx; attribute vec4 aVar; varying vec2 vFUv; varying vec4 vFx; varying vec4 vVar; varying vec3 vWPos; varying vec3 vWN;`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvFUv = aUv; vFx = aFx; vVar = aVar; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = litFragment(sh.fragmentShader
       .replace('#include <common>', `#include <common>
         precision highp sampler2DArray;
         uniform sampler2DArray uFacade; uniform sampler2D uNoise;
         varying vec2 vFUv; varying vec4 vFx; varying vec4 vVar; varying vec3 vWPos; varying vec3 vWN;
-        ${SKY_GLSL}
+        ${SKY_GLSL}${FIELD_GLSL}${ROOM_GLSL}
         ${palette('PAL', PAL)}
         ${palette('SIGNC', SIGN_COLORS)}`)
       .replace('#include <map_fragment>', `
-        float fst = floor(vFx.x + 0.5), fseed = vFx.y, ffl = vFx.z;
+        vec3 fxr = floor(vFx.xyz + 0.5); float fst = fxr.x, fseed = fxr.y, ffl = fxr.z, flagv = floor(vFx.w + 0.5);
         vec2 fuv = vFUv; float bay = floor(fuv.x), fl = floor(fuv.y);
         bool isRoof = fst < 9.5;
         float gnd = isRoof ? 0.0 : step(fuv.y, 1.0);
         float layer = floor((gnd > 0.5 ? vVar.y : vVar.x) + 0.5);
         if (!isRoof && fuv.y >= ffl) { layer = ${L.PARAPET}.0; fuv.y -= ffl; }
         vec3 tint = PAL[int(vVar.z + 0.5)];
-        float hk = hash12(vec2(bay + 11.0, fseed * 1.37));
+        // giờ mở cửa: ngoài giờ thì kéo cửa cuốn hoặc cửa xếp
+        float kind = mod(flagv, 16.0), slot = floor(flagv / 16.0), isShop = step(${L.SHOP - 0.5}, layer) * step(layer, ${L.SHOP + L.N_SHOP - 0.5});
+        if (isShop > 0.5 && kind > 0.5) { float cl = 17.5 + slot * 0.5, op = slot > 11.5 ? 9.5 : 6.2 + mod(slot, 4.0) * 0.7; if (uHour > cl || uHour < op) layer = ${L.SHOP}.0 + (hash12(vec2(fseed, bay + 17.0)) < 0.5 ? 1.0 : 4.0); }
+        vec2 fdx = dFdx(fuv), fdy = dFdy(fuv); float flod = max(0.0, log2(max(length(fdx), length(fdy)) * ${quality.texSize}.0));
         vec4 tx = texture(uFacade, vec3(fuv, layer));
-        float shopL = step(${L.SHOP - 0.5}, layer) * step(layer, ${L.SHOP + L.N_SHOP - 0.5}) + step(${L.MOD_GND - 0.5}, layer) * step(layer, ${L.MOD_GND + 0.5});
+        float shopL = isShop + step(${L.MOD_GND - 0.5}, layer) * step(layer, ${L.MOD_GND + 0.5});
         vec2 ff = fract(fuv);
         float mk = tx.a, fglass = mk * (1.0 - shopL), flit = mk * shopL;
-        float fsign = step(${L.SHOP - 0.5}, layer) * step(layer, ${L.SHOP + L.N_SHOP - 0.5}) * step(0.045, ff.x) * step(ff.x, 0.955) * step(0.772, ff.y) * step(ff.y, 0.971);
+        float fsign = isShop * step(0.045, ff.x) * step(ff.x, 0.955) * step(0.772, ff.y) * step(ff.y, 0.971);
         float lum = dot(tx.rgb, vec3(0.3, 0.59, 0.11)), sat = max(tx.r, max(tx.g, tx.b)) - min(tx.r, min(tx.g, tx.b));
         float plast = isRoof ? 1.0 : smoothstep(0.4, 0.62, lum) * (1.0 - smoothstep(0.05, 0.14, sat)) * (1.0 - mk) * (1.0 - fsign);
         vec3 fcol = tx.rgb * mix(vec3(1.0), tint, plast);
         fcol = mix(fcol, tx.rgb * SIGNC[int(vVar.w + 0.5)] * 1.5, fsign);
-        // loang ố, rêu mốc: nhiễu tần số thấp theo toạ độ tường
-        vec2 nuv = isRoof ? vWPos.xz * 0.035 : vec2(fuv.x * 0.27 + fseed * 0.37, fuv.y * 0.19 + fseed * 0.11);
-        vec3 ns = texture(uNoise, nuv).rgb;
-        fcol *= (0.74 + 0.42 * ns.r) * mix(1.0, 0.72 + 0.28 * smoothstep(0.0, 0.22, fuv.y), gnd);
-        fcol = mix(fcol, fcol * vec3(0.72, 0.78, 0.6), smoothstep(0.62, 0.9, ns.b) * 0.45 * (1.0 - fglass));
-        fcol = mix(fcol, vec3(0.02, 0.035, 0.05), fglass * 0.5);
+        // ----- dấu thời gian: vôi bạc màu loang lổ, vệt nước mưa chảy dọc, rêu mốc chân tường và chỗ khuất, vữa bong -----
+        vec2 wuv = isRoof ? vWPos.xz * 0.28 : vec2((vWPos.x + vWPos.z) * 0.24 + fseed * 0.37, vWPos.y * 0.24);
+        vec3 ns = texture(uNoise, wuv * 0.14 + fseed * 0.031).rgb, nm = ${rich ? 'texture(uNoise, wuv * 0.9).rgb' : 'ns.brg'}; float age = 0.35 + 0.65 * hash12(vec2(fseed, 91.0));
+        fcol *= 0.8 + 0.34 * ns.r;
+        if (!isRoof) {
+          float run = texture(uNoise, vec2(wuv.x * 1.7, wuv.y * 0.07 + fseed * 0.1)).b, topd = max(ffl - vFUv.y, 0.0);
+          float st = smoothstep(0.5, 0.86, run) * (0.35 + 0.65 * exp(-topd * 0.9)) * age;
+          fcol *= 1.0 - st * 0.5 * (0.35 + 0.65 * plast) * (1.0 - fglass);
+          fcol = mix(fcol, mix(fcol, vec3(dot(fcol, vec3(0.33))) * vec3(1.05, 1.0, 0.9), 0.5) * 1.05, plast * smoothstep(0.55, 0.85, ns.g * 0.4 + ns.b * 0.6) * age);
+          float damp_ = smoothstep(1.7, 0.0, vWPos.y) * (0.5 + 0.7 * nm.r); fcol = mix(fcol, fcol * vec3(0.5, 0.55, 0.42), clamp(damp_, 0.0, 1.0) * 0.62 * (1.0 - fglass) * (1.0 - flit));
+          fcol = mix(fcol, vec3(0.42, 0.4, 0.36) * (0.7 + 0.5 * nm.g), plast * smoothstep(0.735, 0.755, ns.b * 0.55 + nm.r * 0.45) * step(0.55, age) * 0.75);
+        } else fcol = mix(fcol, fcol * vec3(0.6, 0.68, 0.45), smoothstep(0.5, 0.85, ns.b * 0.6 + nm.g * 0.4) * 0.65);
+        // mép trên và hai bên lỗ cửa tối dần: cửa lùi sâu vào tường
+        if (mk > 0.4) { float up = texture(uFacade, vec3(fuv + vec2(0.0, 0.045), layer)).a; fcol *= 0.45 + 0.55 * up; }
+        ${rich ? `else if (!isRoof && flod < 2.6) { // gờ, phào, cánh chớp nổi khối theo hướng nắng: lấy độ dốc sáng tối của ảnh làm gờ
+          float e = 0.007; float l1 = dot(texture(uFacade, vec3(fuv + vec2(e, 0.0), layer)).rgb, vec3(0.33)), l2 = dot(texture(uFacade, vec3(fuv + vec2(0.0, e), layer)).rgb, vec3(0.33)); vec3 Tn = vec3(vWN.z, 0.0, -vWN.x);
+          float gd = clamp((lum - l1) * dot(Tn, uSunDir) + (lum - l2) * uSunDir.y, -0.5, 0.5) * max(dot(vWN, uSunDir), 0.0); fcol *= 1.0 + gd * 1.5 * (1.0 - fsign) * smoothstep(2.6, 1.2, flod); }` : ''}
+        float wetw = uWet * (isRoof ? 1.0 : 0.55 * smoothstep(0.35, 0.8, ns.r + exp(-max(ffl - vFUv.y, 0.0)) * 0.5)); fcol *= 1.0 - 0.32 * wetw * (1.0 - mk);
+        fcol = mix(fcol, vec3(0.012, 0.018, 0.024), max(fglass, flit) * 0.92);
         diffuseColor.rgb *= fcol;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float won = step(0.52, hash12(vec2(bay * 7.0 + fl * 13.0, fseed)));
-        vec3 warm = mix(vec3(1.0, 0.74, 0.42), vec3(0.7, 0.82, 1.0), step(0.82, hash12(vec2(fl + 3.0, bay + fseed))));
-        totalEmissiveRadiance += (fglass * won * warm * (0.16 + 0.5 * tx.rgb) + flit * tx.rgb * 0.9 + fsign * fcol * 0.5) * uLit;`)
+        float rseed = fseed + bay * 7.0 + fl * 13.0; vec3 roomC = vec3(0.0);
+        if (mk > 0.05) {
+          float onH = 21.0 + 4.5 * hash12(vec2(rseed, 8.0)), won = step(0.5, hash12(vec2(bay * 7.0 + fl * 13.0, fseed))) * step(uHour, onH);
+          vec3 warm = mix(vec3(1.0, 0.7, 0.36), vec3(0.78, 0.9, 1.0), step(0.72, hash12(vec2(fl + 3.0, bay + fseed))));
+          vec3 rv = normalize(vWPos - cameraPosition), rT = vec3(vWN.z, 0.0, -vWN.x); vec3 rd = vec3(dot(rv, rT) * 0.25, rv.y * 0.29, max(-dot(rv, vWN), 0.02) * 0.25);
+          if (shopL > 0.5) roomC = shopRoom(ff, rd, isShop > 0.5 ? max(kind, 1.0) : 9.0, fseed + bay, max(flod - 0.6, 0.0), 0.0) * flit;
+          else if (flod < 5.5) roomC = homeRoom(ff, rd, rseed, won, warm) * fglass; else roomC = warm * won * uLit * 0.22 * fglass;
+        }
+        totalEmissiveRadiance += roomC + fsign * fcol * 0.75 * uLit * step(uHour, 18.5 + slot * 0.5);`)
       .replace('#include <opaque_fragment>', `
-        { vec3 V = normalize(vWPos - cameraPosition); vec3 Rf = reflect(V, normalize(vWN));
-          float fr = 0.06 + 0.94 * pow(1.0 - max(dot(-V, normalize(vWN)), 0.0), 4.0);
-          outgoingLight = mix(outgoingLight, skyColor(Rf) + outgoingLight * 0.3, fglass * fr * 0.85 * (1.0 - uLit * won * 0.7)); }
-        #include <opaque_fragment>`);
+        if (mk > 0.02 || (isRoof && uWet > 0.02)) { vec3 V = normalize(vWPos - cameraPosition), Nw = normalize(vWN); Nw.xz += (hash12(vec2(rseed, 6.0)) - 0.5) * 0.03; Nw.y += (hash12(vec2(rseed, 7.0)) - 0.5) * 0.02; Nw = normalize(Nw); vec3 Rf = reflect(V, Nw);
+          float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(-V, Nw), 0.0, 1.0), 4.0); vec4 fo = occAt(vWPos.xz + normalize(Rf.xz + 1e-4) * 9.0); float bl = clamp(fo.b + fo.g * 0.8, 0.0, 1.0) * smoothstep(0.6, 0.0, Rf.y) * smoothstep(16.0, 5.0, vWPos.y);
+          vec3 rc = mix(skyColor(Rf), uGroundCol * 0.3, bl) + (uLit > 0.01 ? fieldAt(vWPos.xz + normalize(Rf.xz + 1e-4) * 6.0) * uLit * 0.06 * smoothstep(9.0, 2.0, vWPos.y) : vec3(0.0));
+          float gk = isShop > 0.5 ? (kind == 3.0 || kind == 5.0 || kind == 9.0 ? 0.6 : 0.12) * flit : max(fglass, flit);
+          outgoingLight = mix(outgoingLight, rc + outgoingLight * 0.25, clamp(gk * fr, 0.0, 1.0));
+          if (isRoof && uWet > 0.02) outgoingLight = mix(outgoingLight, skyColor(Rf), fr * uWet * 0.5); }
+        #include <opaque_fragment>`));
   };
   return mat;
 }

@@ -2,7 +2,7 @@
 // tay cầm. Mỗi khung hình game đọc move/look/run và các nút bấm một lần (pressed).
 import { clamp } from '../core/util.js';
 
-const KEYMAP = { e: 'interact', enter: 'interact', f: 'mount', ' ': 'horn', h: 'horn', m: 'map', n: 'time', b: 'book', p: 'photo', l: 'lang', escape: 'back', tab: 'book', c: 'camera', r: 'reset', v: 'camera', g: 'job' };
+const KEYMAP = { e: 'interact', enter: 'interact', f: 'mount', ' ': 'horn', h: 'horn', m: 'map', n: 'time', b: 'book', p: 'photo', l: 'lang', escape: 'back', tab: 'book', c: 'camera', r: 'reset', v: 'camera', g: 'job', x: 'pure' };
 
 export class Input {
   constructor(canvas) {

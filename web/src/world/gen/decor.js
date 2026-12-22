@@ -4,8 +4,9 @@
 import { G, MAT } from '../../core/geo.js';
 import { hash } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, isSolemn, roadY } from '../data.js';
-import { L } from '../layers.js';
+import { L, closeHour } from '../layers.js';
 import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL } from '../signs.js';
+import { streetLife, stool, lowTable, tableware, POSE } from './life.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -16,12 +17,10 @@ export { BIKE_TINT };
 let BIKES = null;
 const bikes = () => BIKES || (BIKES = [motorbike(new G(), 'wave', 0), motorbike(new G(), 'scooter', 0), motorbike(new G(), 'wave', 0), motorbike(new G(), 'cub', 0)]);
 
-function stool(g, x, z, red) { g.rgb(red ? 0.52 : 0.04, red ? 0.03 : 0.14, red ? 0.03 : 0.5).cyl(x, 0, z, 0.17, 0.13, 0.27, 4, true); }
-function lowTable(g, x, z, steel) { if (steel) g.rgb(0.55, 0.56, 0.58).gloss(0.6); else g.rgb(0.05, 0.16, 0.5); g.cube(x, 0.4, z, 0.62, 0.03, 0.62).cyl(x, 0, z, 0.05, 0.05, 0.4, 4, false); g.gloss(0); }
-
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
-  const W = ctx.world, extraWalls = [];
+  const W = ctx.world, extraWalls = [], folk = [];
+  streetLife(ctx, env, folk);
 
   // ===== mặt tiền =====
   for (const f of bld.fronts) {
@@ -46,7 +45,7 @@ export function decorate(ctx, env) {
         g.rgb(c2[0], c2[1], c2[2]).glow(0.35).box(sx - 0.05, yb, 0.1, sx + 0.05, yb + 1.5, 0.75).glow(0);
         g.rgb(0.9, 0.9, 0.85).glow(0.35).box(sx - 0.055, yb + 0.25, 0.2, sx + 0.055, yb + 1.25, 0.65, 'xX').glow(0);
       }
-      if (open && hash(s, 8) < 0.75) lamps.push(mx + f.nx * 1.6, 3, mz + f.nz * 1.6, 4.6);
+      if (open) { const k = f.flag & 15; lamps.push(mx + f.nx * 0.9, 3, mz + f.nz * 0.9, 4.4, k === 6 ? 5 : k === 9 ? 4 : k === 3 && hash(s, 8) < 0.12 ? 9 : hash(s, 8) < 0.4 ? 4 : 3, closeHour(f.flag >> 4)); }
     }
     // ban công nổi cho các kiểu tầng trên có vẽ ban công
     if (f.style === 10 || f.style === 13) {
@@ -105,7 +104,9 @@ export function decorate(ctx, env) {
     for (let t = 0; t < tables; t++) {
       const tx = (t - (tables - 1) / 2) * 1.5;
       lowTable(near, tx, 0, kind === 0 && hash(seed, 3) < 0.5);
-      for (const [sx, sz] of [[-0.5, 0], [0.5, 0], [0, 0.5], [0, -0.48]]) if (hash(seed + t * 7 + sx * 3 + sz * 5, 4) < 0.8) stool(near, tx + sx, sz, red);
+      tableware(near, tx, 0, kind === 0, seed + t);
+      for (const [sx, sz, a] of [[-0.5, 0, 1.57], [0.5, 0, -1.57], [0, 0.5, 3.14], [0, -0.48, 0]]) { const h = hash(seed + t * 7 + sx * 3 + sz * 5, 4); if (h > 0.8) continue; stool(near, tx + sx, sz, red);
+        if (h < 0.5) { const w = kind === 0 ? [[6.2, 9.4], [10.8, 13.6], [17.2, 22]][(hash(seed + t, 5) * 3) | 0] : [7, 23]; folk.push(px + uz * (tx + sx) + ux * sz, CURB, pz - ux * (tx + sx) + uz * sz, Math.atan2(ux, uz) + a, h < 0.2 ? POSE.tea : POSE.sit, 0, w[0] + h, w[1] - h); } }
     }
     near.pop();
   }
@@ -160,7 +161,7 @@ export function decorate(ctx, env) {
           const n = g === near ? 7 : 4;
           for (let k = 0; k < n; k++) { const t = (k + 0.5) / n * 2 - 1, lx = x - X0 - dz * hw * t, lz = z - Z0 + dx * hw * t, c = hash(seed + k, 1); if (c < 0.6) g.rgb(0.85, 0.06, 0.04); else if (c < 0.85) g.rgb(0.95, 0.6, 0.08); else g.rgb(0.9, 0.2, 0.5); g.glow(0.8).ball(lx, 5.25 - Math.abs(t) * 0.1, lz, g === near ? 0.24 : 0.3, g === near ? 7 : 4, g === near ? 4 : 2, 1.15).glow(0); }
         }
-        lamps.push(x, 3, z, 6);
+        lamps.push(x, 3, z, 7, 5, 24.5);
       }
       d += Ls;
     }
@@ -260,5 +261,5 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
-  env.extra.walls = new Float32Array(extraWalls);
+  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk);
 }

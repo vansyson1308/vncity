@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { CS, CURB } from './data.js';
 import { propGeometry } from './materials.js';
+import { skyU } from '../engine/sky.js';
+import { LAMP_STRIDE } from '../engine/fields.js';
 
 export class Chunks {
   constructor(scene, world, mats, nav, quality) {
@@ -55,7 +57,7 @@ export class Chunks {
       g.setAttribute('position', new THREE.BufferAttribute(m.bld.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.bld.nrm, 3, true));
       g.setAttribute('aUv', new THREE.BufferAttribute(m.bld.uv, 2)); g.setAttribute('aFx', new THREE.BufferAttribute(m.bld.fx, 4)); g.setAttribute('aVar', new THREE.BufferAttribute(m.bld.va, 4));
       g.setIndex(new THREE.BufferAttribute(m.bld.idx, 1)); g.boundingSphere = sphere(top, 70);
-      const mesh = place(new THREE.Mesh(g, M.facade)); mesh.castShadow = true; mesh.receiveShadow = true;
+      const mesh = place(new THREE.Mesh(g, M.facade)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.occ = 0;
     }
     if (m.water) {
       const g = new THREE.BufferGeometry();
@@ -67,7 +69,7 @@ export class Chunks {
     if (m.near) this.addDetail(c, m);
     if (m.far.idx.length) { c.far = place(new THREE.Mesh(propGeometry(m.far), M.prop)); c.far.visible = false; }
     // tường chắn hai bên dốc cầu cũng là vật cản như tường rào
-    let walls = m.extra && m.extra.walls;
+    c.folk = (m.extra && m.extra.folk) || null; let walls = m.extra && m.extra.walls;
     if (m.ramp && m.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + m.ramp.length); if (walls) w.set(walls); w.set(m.ramp, walls ? walls.length : 0); walls = w; }
     this.nav.addChunk(key, m.col, m.shore, walls);
     this.loaded.set(key, c); this.lampsDirty = true;
@@ -78,9 +80,9 @@ export class Chunks {
   // lưới chi tiết bản gần (cây đủ tán, biển hiệu, ban công...) gắn vào ô đã có nền
   addDetail(c, m) {
     const mk = (pack, mat) => { const mesh = new THREE.Mesh(propGeometry(pack), mat); mesh.position.set(c.X0, 0, c.Z0); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.castShadow = true; this.group.add(mesh); c.meshes.push(mesh); return mesh; };
-    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; }
-    if (m.leaf && m.leaf.idx.length) c.leaf = mk(m.leaf, this.mats.leaf);
-    c.detail = true; c.detailPending = false; c.lod = -1;
+    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; c.near.userData.occ = 2; }
+    if (m.leaf && m.leaf.idx.length) { c.leaf = mk(m.leaf, this.mats.leaf); c.leaf.userData.occ = 1; }
+    c.detail = true; c.detailPending = false; c.lod = -1; this.occDirty = true;
   }
   attachDetail(m) { const c = this.loaded.get(m.cx * 1000 + m.cz); if (!c || c.detail) return; this.addDetail(c, m); this.applyLod(c, this.last.x, this.last.z); }
   dropDetail(c) {
@@ -134,26 +136,34 @@ export class Chunks {
   }
 }
 
-// Vệt sáng dưới chân đèn đường: một InstancedMesh cộng màu, chỉ hiện khi trời tối.
-// Rẻ hơn rất nhiều so với đặt đèn điểm thật (mỗi đèn điểm làm mọi điểm ảnh phải tính thêm một nguồn sáng).
+// Đèn nhìn từ xa và quầng sáng quanh đèn. Gần người chơi thì trường đèn (engine/fields.js) chiếu sáng thật lên mọi bề mặt;
+// ngoài tầm của nó (100 m) dùng vệt sáng cộng màu đặt trên mặt đường. Quầng sáng là các điểm luôn quay về phía mắt, đậm lên khi trời mù hay mưa.
 export class LightPools {
   constructor(scene, max = 5000) {
-    const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
-    const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, S, S);
-    const tex = new THREE.CanvasTexture(cv);
-    this.mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffc98a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const geo = new THREE.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, this.mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.max = max;
-    scene.add(this.mesh);
+    this.mat = new THREE.ShaderMaterial({ uniforms: skyU, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      vertexShader: 'varying vec2 vP; varying vec3 vW; void main(){ vP = position.xz; vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `varying vec2 vP; varying vec3 vW; uniform vec4 uFld; uniform float uLit; uniform vec3 uHaze; void main(){ vec2 q = abs(vW.xz - uFld.xy) * uFld.z; float far = smoothstep(0.42, 0.5, max(q.x, q.y)); if (far <= 0.0) discard; float r = dot(vP, vP); float d = length(vW - cameraPosition) * uHaze.x; float a = max(0.0, 1.0 - r); gl_FragColor = vec4(vec3(1.0, 0.62, 0.28) * a * a * 0.12 * uLit * far * exp(-d * d), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.max = max; scene.add(this.mesh);
+    const hg = new THREE.BufferGeometry(); this.hp = new THREE.BufferAttribute(new Float32Array(max * 3), 3); this.hc = new THREE.BufferAttribute(new Float32Array(max * 4), 4); hg.setAttribute('position', this.hp); hg.setAttribute('aC', this.hc); hg.setDrawRange(0, 0); hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    this.halo = new THREE.Points(hg, new THREE.ShaderMaterial({ uniforms: { ...skyU, uPx: { value: 600 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      vertexShader: 'attribute vec4 aC; uniform float uPx, uLit, uRain, uHour; uniform vec3 uHaze; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float d = -mv.z, wet = clamp(uHaze.y * 40.0 + uRain * 0.7, 0.0, 1.0); float f = exp(-pow(d * uHaze.x * 0.8, 2.0)); vC = aC.rgb * uLit * f * (0.16 + 0.5 * wet) * step(uHour, aC.a); gl_PointSize = uLit * f < 0.01 ? 0.0 : clamp(uPx * (0.9 + 1.7 * wet) / d, 2.0, 260.0); }',
+      fragmentShader: `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - r); gl_FragColor = vec4(vC * (a * a * 0.5 + pow(a, 7.0) * 1.6), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); this.halo.renderOrder = 7; scene.add(this.halo);
     this._m = new THREE.Matrix4();
   }
   set(lists) {
-    let n = 0; const m = this._m;
-    for (const l of lists) for (let i = 0; i < l.length && n < this.max; i += 4) {
-      const r = l[i + 3] * 1.25; m.makeScale(r, 1, r); m.setPosition(l[i], l[i + 1] < 0 ? 0.06 - l[i + 1] : l[i + 1] > 5 ? 0.03 : CURB + 0.03, l[i + 2]); this.mesh.setMatrixAt(n++, m);
+    let n = 0, h = 0; const m = this._m, C = [[1, 0.6, 0.25], [0.85, 0.88, 0.95], [1, 0.75, 0.45]];
+    for (const l of lists) for (let i = 0; i < l.length && n < this.max; i += LAMP_STRIDE) {
+      const r = l[i + 3], k = l[i + 4]; if (k > 2) continue; m.makeScale(r, 1, r); m.setPosition(l[i], l[i + 1] < 0 ? 0.06 - l[i + 1] : l[i + 1] > 5 ? 0.03 : CURB + 0.03, l[i + 2]); this.mesh.setMatrixAt(n++, m);
+      this.hp.setXYZ(h, l[i], l[i + 1] < 0 ? 9.4 - l[i + 1] : l[i + 1], l[i + 2]); this.hc.setXYZW(h++, C[k][0], C[k][1], C[k][2], 99);
     }
-    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true; this.halo.geometry.setDrawRange(0, h); this.hp.needsUpdate = this.hc.needsUpdate = true;
   }
-  update(lit) { this.mat.opacity = lit * 0.5; this.mesh.visible = lit > 0.02; }
+  update(lit, px) { this.mesh.visible = this.halo.visible = lit > 0.02; this.halo.material.uniforms.uPx.value = px; }
 }
