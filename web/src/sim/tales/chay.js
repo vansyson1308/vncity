@@ -1,6 +1,6 @@
 // Trình chạy chuyện phố: thuần dữ liệu, không three.js, không DOM, không ngẫu nhiên. Chỗ gọi đưa vào ctx, nhận về việc cần làm:
 //   { noi: dòng thoại, cho?: lựa chọn } | { den: chỗ, nhac, mang, theo, toc } | { viec: giây, lam, kieu } | { het: kết }
-// ctx: { day, h, dow, month, rain, over, wx, story: { ch, busy }, x, z, flags: Set, events: Set, tien: tiền trong ví, theo: người đi cùng đã tới nơi, gan: đang đứng cạnh việc }
+// ctx: { day, h, dow, month, rain, over, wx, story: { ch, busy }, x, z, flags: Set, events: Set, tien: tiền trong ví, theo: người đi cùng đã tới nơi, toi: đã vào khoảng hè dàn cảnh, gan: đang đứng cạnh việc }
 export const XA = 60, XA_GIAY = 8, NHAY_GIO = 1.5; // bỏ đi xa hơn 60 m quá 8 giây, hoặc tua quá 1,5 giờ: chuyện tự khép
 export const hop = (k, c) => { // phép điều kiện; tên trường trùng game/schemas/common.schema.json#condition
   if (!k) return true; const [a, b] = k.hours || [0, 24];
@@ -37,7 +37,7 @@ export class ChuyenPho {
   nhip(dt, c) { // gọi vài lần mỗi giây; trả về bước mới nếu có gì đổi
     if (!this.T || c.story.busy) return null; const B = this.B, T = this.T, P = T.cho_dien;
     if (B.viec && c.gan !== false && (this.vt += dt) >= B.viec) return this.qua(c);
-    if (B.den) { const p = P[B.den]; if (Math.hypot(c.x - p[1], c.z - p[2]) < 7 && (!B.theo || c.theo !== false)) return this.qua(c); }
+    if (B.den) { const p = P[B.den]; if ((c.toi || Math.hypot(c.x - p[1], c.z - p[2]) < 7) && (!B.theo || c.theo !== false)) return this.qua(c); }
     let d = 1e9; for (const k in P) d = Math.min(d, Math.hypot(c.x - P[k][1], c.z - P[k][2])); this.xa = d > XA + (B.den ? 120 : 0) ? this.xa + dt : 0; // đang đi đưa đồ thì được đi vòng
     if (this.xa > XA_GIAY || Math.abs(gio(c) - this.h0) > NHAY_GIO + (B.den ? 1.5 : 0)) return this.bo(c);
     if (T.cat.mua && c.rain > 0.35 && !B.den && !B.kin) return this.vao(T.cat.mua, c); return null;

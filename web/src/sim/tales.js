@@ -47,7 +47,7 @@ export class Tales {
   // ----- ngữ cảnh -----
   ctx() {
     const { clock: c, g } = this.sim, st = g.story, p = g.player.pos, W = g.weather, x = this._c || (this._c = { story: {}, flags: new Set(), events: new Set() }); x.day = c.day; x.h = c.h; x.dow = c.dow; x.month = c.month; x.rain = W.v.rain; x.over = W.v.over; x.wx = W.to; x.x = p.x; x.z = p.z; x.tien = g.passport.money;
-    x.story.ch = Math.max(st.S.ch, this.L.choi > 720 ? 1 : 0, st.done ? 9 : 0); x.story.busy = !!st.busy; x.events.clear(); for (const k in g.hours.on) if (g.hours.on[k]) x.events.add(k); x.theo = this.theoToi(); x.gan = this.ganViec(); return x;
+    x.story.ch = Math.max(st.S.ch, this.L.choi > 720 ? 1 : 0, st.done ? 9 : 0); x.story.busy = !!st.busy; x.events.clear(); for (const k in g.hours.on) if (g.hours.on[k]) x.events.add(k); x.theo = this.theoToi(); x.gan = this.ganViec(); x.toi = this.toiCho(); return x;
   }
   thay(x, z, max = 42) { const c = this.sim.g.camera, f = this._f || (this._f = new THREE.Vector3()); const dx = x - c.position.x, dz = z - c.position.z, d = Math.hypot(dx, dz); if (d > max) return false; if (d < 3) return true; c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1; return (dx * f.x + dz * f.z) / (d * l) > 0.45 && this.sim.g.nav.raycast(c.position.x, c.position.z, dx / d, dz / d, d, c.position.y) > d - 2.5; }
   // khung vỉa hè của một chỗ; chỉ tính khi các ô phố quanh đó đã dựng xong
@@ -142,6 +142,9 @@ export class Tales {
     if (v.xoc && g.player.mode === 'bike' && g.player.accel < -7.2) this.xocDo(); if (a && (a.toi || (!a.trip && !a.bong)) && a.dan) { a.dan = null; }
   }
   xocDo() { if (!this.v || !this.v.xoc || this.run.co.has('do')) return; this.run.co.add('do'); this.sim.g.hud.bubble(at(['Ối, trà sữa!', 'Oh no, the milk tea!'])); }
+
+  // tới đúng khoảng hè dàn cảnh cũng tính là tới, khỏi phải đứng giữa tim đường
+  toiCho() { const v = this.v, P = v && v.den && this.run.T && this.run.T.cho_dien[v.den], F = P && this.sanCo.get(`${P[1]},${P[2]}`), p = this.sim.g.player.pos; return !!F && Math.hypot(F.x - p.x, F.z - p.z) < 5.5; }
 
   // ----- việc phải làm -----
   ganViec() { const v = this.v; if (!v || !v.viec || !this.run.T) return true; const P = this.run.T.cho_dien[this.cho], F = P && this.sanCo.get(`${P[1]},${P[2]}`), p = this.sim.g.player.pos; return !P || Math.hypot((F ? F.x : P[1]) - p.x, (F ? F.z : P[2]) - p.z) < 7.5; }
