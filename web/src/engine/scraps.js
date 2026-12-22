@@ -5,7 +5,7 @@ import { skyU } from './sky.js';
 import { litMaterial } from './fields.js';
 import { hash, clamp } from '../core/util.js';
 
-const NB = 200, NC = 64; // số mẩu vụn, số tấm vải tối đa
+const NB = 220, NC = 64; // số mẩu vụn, số tấm vải tối đa
 // lưới instance không dùng InstancedMesh để tự đặt đỉnh trong shader. head: khai báo; body: tính vec3 P (toạ độ thế giới), vec3 N từ thuộc tính
 let kits = 0;
 export function kit(geo, attrs, max, head, body, frag = '', opt = {}) {
@@ -64,7 +64,7 @@ export class Scraps {
     const wet = clamp(W.soak[0] - W.soak[1] * 0.55, 0, 1), rate = 0.35 + 2.6 * clamp(W.v.rain, 0, 1), D = this.u.uDrip.value; this.level += ((W.v.rain > 0.04 ? clamp(0.5 + W.v.rain, 0, 1) : wet * wet * 0.75) * (W.soak[0] > 0.3 ? 1 : 0) - this.level) * (1 - Math.exp(-dt / 5)); D.x = (D.x + dt * rate) % 4096; D.y = Math.min(0.95, rate * 0.65); D.z = this.level;
     if (this.level > 0.01 && ((this.dripT -= dt) <= 0 || Math.hypot(P.x - this.dx, P.z - this.dz) > 8)) { this.dripT = 3; this.dx = P.x; this.dz = P.z; this.edges(sim, S); }
     const a = this.bits.a, p = a.aP.array, q = a.aQ.array, c = a.aC.array; let n = 0;
-    for (const b of S.bits) { const o = n * 4, T = b.k === 0 ? LEAF[(b.r * LEAF.length) | 0] : b.k === 1 ? PAPER[(b.r * PAPER.length) | 0] : BAG[(b.r * BAG.length) | 0], air = b.y > b.gy + 0.06 ? 1 : 0; p[o] = b.x; p[o + 1] = b.y; p[o + 2] = b.z; p[o + 3] = b.a; q[o] = b.k; q[o + 1] = air * Math.sin(b.a * 1.3 + b.i) * 1.4; q[o + 2] = air * Math.cos(b.a * 0.9 + b.i) * 1.2; q[o + 3] = b.k === 0 ? 0.07 + b.r * 0.05 : b.k === 1 ? 0.13 + b.r * 0.06 : 0.2 + b.r * 0.08; c[n * 3] = T[0]; c[n * 3 + 1] = T[1]; c[n * 3 + 2] = T[2]; n++; }
+    for (const b of S.bits) { const o = n * 4, T = b.k === 0 ? LEAF[(b.r * LEAF.length) | 0] : b.k === 1 ? PAPER[(b.r * PAPER.length) | 0] : BAG[(b.r * BAG.length) | 0], air = b.y > b.gy + 0.06 ? 1 : 0; p[o] = b.x; p[o + 1] = b.y; p[o + 2] = b.z; p[o + 3] = b.a; q[o] = b.k; q[o + 1] = air * Math.sin(b.a * 1.3 + b.i) * 1.4; q[o + 2] = air * Math.cos(b.a * 0.9 + b.i) * 1.2; q[o + 3] = b.k === 0 ? 0.085 + b.r * 0.055 : b.k === 1 ? 0.13 + b.r * 0.06 : 0.2 + b.r * 0.08; c[n * 3] = T[0]; c[n * 3 + 1] = T[1]; c[n * 3 + 2] = T[2]; n++; }
     if (this.level > 0.01) for (const d of this.drips) { if (n >= NB) break; const o = n * 4; p[o] = d[0]; p[o + 1] = d[1]; p[o + 2] = d[2]; p[o + 3] = d[3]; q[o] = 3; q[o + 1] = d[4]; q[o + 2] = d[5]; q[o + 3] = d[6]; c[n * 3] = 0.62; c[n * 3 + 1] = 0.68; c[n * 3 + 2] = 0.74; n++; }
     this.bits.set(n);
     // ----- bạt, nylon, áo mưa -----
@@ -76,7 +76,7 @@ export class Scraps {
   }
   // mép hiên gần đây: mỗi mép vài chỗ đọng nước cố định
   edges(sim, S) {
-    const P = sim.g.player.pos, L = this.drips, max = this.lo ? 40 : NB - 44; L.length = 0; const E = [];
+    const P = sim.g.player.pos, L = this.drips, max = this.lo ? 40 : NB - 64; L.length = 0; const E = [];
     for (const c of sim.life.chunks.values()) { const e = c.eaves; if (!e || Math.abs(c.x - P.x) > 90 || Math.abs(c.z - P.z) > 90) continue; for (let i = 0; i < e.length; i += 5) { const d = (e[i] - P.x) ** 2 + (e[i + 1] - P.z) ** 2; if (d < 22 * 22) E.push([d, e[i], e[i + 1], e[i + 2], e[i + 3], e[i + 4]]); } }
     for (const T of S.tarps) if (S.open(T.rank) > 0.9) { const d = (T.x - P.x) ** 2 + (T.z - P.z) ** 2; if (d < 22 * 22) E.push([d, T.x + Math.sin(T.yaw) * T.l, T.z + Math.cos(T.yaw) * T.l, T.yaw, T.w, 0.16 + T.y1 - 0.2]); } E.sort((a, b) => a[0] - b[0]);
     for (const [, x, z, yaw, w, y] of E) { const co = Math.cos(yaw), si = Math.sin(yaw), s = Math.round(x * 10) ^ Math.imul(Math.round(z * 10), 7919), n = Math.max(4, Math.round(w * 4)); for (let i = 0; i < n; i++) { if (L.length >= max) return; const u = (hash(s, i) - 0.5) * w; L.push([x + co * u, y, z - si * u, sim.g.nav.groundY(x, z), hash(s, i + 40), hash(s, i + 80), hash(s, i + 120)]); } }

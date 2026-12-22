@@ -56,17 +56,17 @@ export class Storm {
 
   // ----- lá, giấy, túi bóng: nằm im trên hè, gió giật tới thì cuốn đi, chạm tường thì mắc lại -----
   scatter(dt, sim, t) {
-    const W = sim.g.weather, nav = sim.g.nav, P = sim.g.player.pos, B = this.bits, lo = sim.g.quality.name === 'low', max = lo ? 14 : 40, wx = Math.cos(W.windA), wz = Math.sin(W.windA), lv = W.v.wind, soaked = W.soak[0] - W.soak[1] > 0.45; this.step = (this.step || 0) + 1;
+    const W = sim.g.weather, nav = sim.g.nav, P = sim.g.player.pos, B = this.bits, lo = sim.g.quality.name === 'low', max = lo ? 16 : 60, wx = Math.cos(W.windA), wz = Math.sin(W.windA), lv = W.v.wind, soaked = W.soak[0] - W.soak[1] > 0.45; this.step = (this.step || 0) + 1; let tries = 2;
     if (B.length < max) { const i = B.length + this.step * 53; this.drop({ i: B.length, k: 0 }, P, i, t, wx, wz, false, sim); }
     for (let i = 0; i < B.length; i++) { const b = B[i], fly = b.y > b.gy + 0.02 || b.s > 0.05;
       if (!fly && (i + this.step) % 6) continue; const g = lv * gust(b.x, b.z, t, wx, wz), lift = soaked ? 0 : g - b.hold, h = fly ? dt : dt * 6;
       if (fly || lift > 0) { const want = Math.max(0, lift) * (b.k === 2 ? 5.2 : 4.2); b.s += (want - b.s) * (1 - Math.exp(-h * (want > b.s ? 2.5 : 1.1))); b.a += h * b.s * (1.5 + b.r * 2.5); b.vy += (Math.max(0, lift) * (b.k === 2 ? 11 : 8.5) * (0.55 + 0.45 * Math.sin(t * 1.7 + b.i * 1.7)) - (b.k === 2 ? 1.1 : 1.7) - b.vy * 0.9) * h; b.y += b.vy * h; const sw = Math.sin(t * 1.3 + b.i) * 0.5; b.x += (wx - wz * sw) * b.s * h; b.z += (wz + wx * sw) * b.s * h;
-        if (((i + this.step) & 3) === 0) { b.gy = nav.groundY(b.x, b.z); if (nav.collide(b, 0.16)) { b.s *= 0.3; } } if (b.y <= b.gy + 0.02) { b.y = b.gy + 0.02; b.vy = Math.abs(b.vy) * 0.25; if (b.s < 0.15) { b.s = 0; b.vy = 0; } } if (b.y > 7) b.vy = -0.4; }
-      const dx = b.x - P.x, dz = b.z - P.z; if (dx * dx + dz * dz > 34 * 34) this.drop(b, P, this.step + i * 7, t, wx, wz, true, sim); }
+        if (b.s > 0.05 && ((i + this.step) & 7) === 0) { b.gy = nav.groundY(b.x, b.z); if (nav.collide(b, 0.16)) { b.s *= 0.3; } } if (b.y <= b.gy + 0.02) { b.y = b.gy + 0.02; b.vy = Math.abs(b.vy) * 0.25; if (b.s < 0.15) { b.s = 0; b.vy = 0; } } if (b.y > 7) b.vy = -0.4; }
+      const dx = b.x - P.x, dz = b.z - P.z; if (dx * dx + dz * dz > 26 * 26 && tries-- > 0) this.drop(b, P, this.step + i * 7, t, wx, wz, true, sim); }
   }
-  // thả một mẩu mới ở đầu gió, ngoài chỗ mắt đang chăm chú (từ 16 tới 32 m); chọn chỗ không phải mặt nước, không trong nhà
+  // thả một mẩu mới ở đầu gió, ngoài chỗ mắt đang chăm chú (từ 9 tới 25 m); chọn chỗ không phải mặt nước, không trong nhà
   drop(b, P, seed, t, wx, wz, again, sim) {
-    const nav = sim.g.nav, r = (k) => hash(seed ^ Math.imul(b.i + 1, 2654435), k), a = Math.atan2(-wz, -wx) + (r(1) - 0.5) * (again ? 2.6 : 6.28), d = again ? 18 + r(2) * 14 : 5 + r(2) * 26, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; const q = { x, z }; if (nav.isWater(x, z)) return; nav.collide(q, 0.2); if (Math.abs(q.x - x) + Math.abs(q.z - z) > 0.6) return; if (sim.by.surface.roof(x, z)[0] > 0.8) return;
+    const nav = sim.g.nav, r = (k) => hash(seed ^ Math.imul(b.i + 1, 2654435), k), a = Math.atan2(-wz, -wx) + (r(1) - 0.5) * (again ? 2.6 : 6.28), d = again ? 9 + r(2) * 16 : 4 + r(2) * 21, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; const q = { x, z }; if (nav.isWater(x, z)) return; nav.collide(q, 0.2); if (Math.abs(q.x - x) + Math.abs(q.z - z) > 0.6) return; if (sim.by.surface.roof(x, z)[0] > 0.8) return;
     const k = r(3); Object.assign(b, { x: q.x, z: q.z, gy: nav.groundY(q.x, q.z), k: k < 0.68 ? 0 : k < 0.86 ? 1 : 2, r: r(4), a: r(5) * 6.28, s: 0, vy: 0, hold: 0.3 + r(6) * 0.45 }); if (b.k === 2) b.hold *= 0.8; b.y = b.gy + 0.02; if (!again) this.bits.push(b);
   }
 }
