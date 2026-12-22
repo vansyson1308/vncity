@@ -3,12 +3,14 @@
 // Phố không được thành cái chợ chữ: một câu buông lời mỗi GAP giây cả phố, mỗi người MUTE giây, tối đa ba bong bóng một lúc.
 import { Chat, laDan } from './chat.js';
 import { bio } from './bio.js';
+import { hoa } from './address.js';
 import { ChatBox } from '../ui/chat.js';
 import { People } from '../ui/people.js';
 import { lang } from '../ui/i18n.js';
 
 const GAP = 6, MUTE = 45, CAP = 60, TAM = 2.1; // TAM: tầm với để bắt chuyện, mét
 const THAY = { coi: 0, suyt: 1, va: 1, do: 1, bat_nuoc: 1, giup: 1, tra_do: 1, tu_tap: 1, tau: 1, het_hang: 1, chup: 0 }; // 1: người đứng gần thấy thì nhớ để kể lại trong vài phút
+const wrap = (t) => Math.atan2(Math.sin(t), Math.cos(t));
 const sit = (a) => /^(sit|tea)/.test(a.clip || '');
 
 export class Talk {
@@ -35,7 +37,7 @@ export class Talk {
     const { player, crowd, G, cam } = this.sim.g; if (!this.free() || (G.tea && !(G.teaTip && G.t >= G.teaTip))) return null;
     const px = player.pos.x, pz = player.pos.z, f = cam.first || player.mode !== 'walk' ? cam.yaw + Math.PI : player.yaw, fx = Math.sin(f), fz = Math.cos(f), cx = -Math.sin(cam.yaw), cz = -Math.cos(cam.yaw), now = this.sim.clock.play; let best = null, m = 1e9;
     for (let k = 0; k < 2; k++) for (const a of k ? crowd.folk : crowd.people) { const dx = a.x - px, dz = a.z - pz; if (Math.abs(dx) > 2.6 || Math.abs(dz) > 2.6) continue; const d = Math.hypot(dx, dz); if (d > TAM + (a.seat ? 0.4 : 0) || !a.b || a.gone || a.sat) continue; if (a.role === 1 && !G.tea && player.mode === 'walk') return null; if (this.off.id === a.pid && now < this.off.t) continue; const c = Math.max(dx * fx + dz * fz, dx * cx + dz * cz) / (d || 1); if (c < 0.25 && d > 0.8) continue; const w = d * (1.7 - c); if (w < m) { m = w; best = a; } }
-    if (!best) return null; const a = this.lon(best); if (this.tip !== a || this.tipL !== lang()) { this.tip = a; this.tipL = lang(); const E = this.chat.entry(a.pid), ten = this.name(a); this.tipT = lang() === 'en' ? `Talk to ${E && E.ten ? '' : 'the '}${ten}` : E && E.ten ? `Chào ${ten}` : `Bắt chuyện với ${ten.charAt(0).toLowerCase() + ten.slice(1)}`; }
+    if (!best) return null; const a = this.lon(best); if (this.tip !== a || this.tipL !== lang()) { this.tip = a; this.tipL = lang(); const E = this.chat.entry(a.pid), ten = this.goi(a); this.tipT = lang() === 'en' ? `Talk to ${E && E.ten ? '' : 'the '}${ten}` : E && E.ten ? `Chào ${ten}` : `Bắt chuyện với ${ten.charAt(0).toLowerCase() + ten.slice(1)}`; }
     return [{ d: Math.hypot(a.x - px, a.z - pz), pri: -2, text: this.tipT, act: () => this.open(a) }];
   }
   lon(a) { const m = a.mate || a.friend; return a.b.age < 10 && m && m.b && !m.gone && m.b.age > 17 ? m : a; } // trẻ con đi với người lớn thì hỏi người lớn
@@ -61,11 +63,14 @@ export class Talk {
     if (q) {
       const d = Math.hypot(q.a.x - me.x, q.a.z - me.z); q.t += dt; q.idle += dt; if ((q.hold -= dt) <= 0 && d < 5) this.hold();
       if (g.story.busy || g.G.photo || d > 4.2 || q.a.gone || (g.player.mode === 'bike' && Math.abs(g.player.speed) > 2.5)) { this.close(); return; }
+      if (g.player.mode === 'walk' && q.t < 1 && !this.nudged(dt, q)) q.xoay = 0;
       if (q.c.end) { if (q.t > 3.4) this.close(); } else if (q.idle > 24) { this.chat.bye(q.c); q.t = 0; this.box.show(q, true); }
     }
     this.box.update(dt, g.camera); this.gap -= dt; if (this.pair) this.nghe(dt);
     if ((this.tickT = (this.tickT || 0) - dt) <= 0) { this.tickT = 0.5; this.quanh(); if (this.pin && (sim.clock.play > this.pin.till || g.passport.visited.has(this.pin.id) || (this.pin.hen && Math.hypot(this.pin.x - me.x, this.pin.z - me.z) < 12))) this.pin = null; }
   }
+  // vừa bắt chuyện: người đứng ngay sau lưng mình thì xê ống kính một chút cho thấy mặt, rồi trả lại tay người chơi
+  nudged(dt, q) { const { player: p, cam, input } = this.sim.g; if (Math.hypot(input.move.x, input.move.y) > 0.1) return false; p.yaw += wrap(q.face - p.yaw) * Math.min(1, dt * 7); if (q.xoay) { const s = q.xoay * Math.min(1, dt * 5); cam.yaw += s; q.xoay -= s; } return true; }
   quiet() { const { story, G, fares } = this.sim.g; return !!(this.cur || story.busy || G.photo || G.story || fares.state === 'ride' || story.ride); }
   mute(a) { const t = this.muted.get(a.pid); return t !== undefined && this.sim.clock.play - t < MUTE; }
   // một người buông một câu; trả về true nếu có câu hợp cảnh
@@ -97,13 +102,14 @@ export class Talk {
   // bong bóng trên đầu một người. line: [vi, en], chữ, hoặc hàm trả về một trong hai
   say(a, line, sec = 3) { if (typeof line === 'function') line = line(); if (!a || !line) return; const s = this.says.find((q) => q.a === a) || (this.says.length < 3 ? null : this.says.reduce((p, q) => (q.t < p.t ? q : p))), me = this.sim.g.player.pos; if (Math.hypot(a.x - me.x, a.z - me.z) > 24) return; if (s) { s.a = a; s.line = line; s.t = sec; s.new = true; } else this.says.push({ a, line, t: sec, new: true }); }
   // tên hiện cho người chơi: người lạ thì chỉ là "bà hàng nước", quen rồi mới biết tên
-  name(a) { if (!a || !a.b) return ''; return this.chat.label(a)[lang() === 'en' ? 1 : 0]; }
+  goi(a) { if (!a || !a.b) return ''; return hoa(this.chat.label(a)[lang() === 'en' ? 1 : 0]); }
   talking() { return this.cur ? this.cur.a : null; }
-  pins() { const p = this.pin; return p ? [{ x: p.x, z: p.z, d: 0, icon: p.icon, name: p.name, kind: 'talk', color: '#7fd1ff', big: true }] : []; }
+  // chấm la bàn của mình, kèm các gợi ý sẵn có trừ cái trùng chỗ
+  pins(rest = []) { const p = this.pin; return p ? [{ x: p.x, z: p.z, d: 0, icon: p.icon, name: p.name, kind: 'talk', color: '#7fd1ff', big: true }, ...rest.filter((q) => Math.abs(q.x - p.x) + Math.abs(q.z - p.z) > 3)] : rest; }
   // hẹn gặp lại: từ sổ người quen, thêm một chấm trên la bàn
   find(E) { this.pin = { x: E.x, z: E.z, id: E.id, icon: '🙂', name: { vi: this.ghi(E, 0), en: this.ghi(E, 1) }, till: this.sim.clock.play + 900, hen: true }; }
   // tên ghi trong sổ: biết tên thì tên, chưa thì "bà hàng nước phố Hàng Bè"
-  ghi(E, i = lang() === 'en' ? 1 : 0) { const b = bio(E.id); return this.chat.label({ b, pid: E.id, role: E.role, vendor: !!E.bn, seat: !!E.s || !!E.v, act: E.act, x: E.x, z: E.z, clip: 'sit', cho: E.v }, undefined, true)[i]; }
+  ghi(E, i = lang() === 'en' ? 1 : 0) { const b = bio(E.id); return hoa(this.chat.label({ b, pid: E.id, role: E.role, vendor: !!E.bn, seat: !!E.s || !!E.v, act: E.act, x: E.x, z: E.z, clip: 'sit', cho: E.v }, undefined, true)[i]); }
 
   // ----- lưu -----
   save() { return { v: 1, so: [...this.chat.so.values()].map((E) => ({ ...E, ke: E.ke.slice(-8) })) }; }

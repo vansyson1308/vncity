@@ -12,7 +12,7 @@ export class ChatBox {
   key(i) { const q = this.q; if (!q || q.t < 0.35) return; const p = q.c.picks[i]; if (p) this.talk.pick(p.id); } // vừa hiện câu mới thì chưa nhận phím, kẻo bấm lố
   show(q, tuDi = false) {
     if (!this.el) return; this.q = q; const i = L(), { c, a } = q, cho = $('chat-cho'), touch = this.talk.sim.g.input.touch; this.lang = i; this.el.classList.remove('hidden'); $('hud').classList.add('chatting');
-    $('chat-who').textContent = this.talk.name(a); $('chat-me').textContent = c.me && !tuDi ? c.me[i] : ''; $('chat-text').textContent = c.line ? c.line[i] : ''; for (const k of ['chat-text', 'chat-me']) { const t = $(k); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; }
+    $('chat-who').textContent = this.talk.goi(a); $('chat-me').textContent = c.me && !tuDi ? c.me[i] : ''; $('chat-text').textContent = c.line ? c.line[i] : ''; for (const k of ['chat-text', 'chat-me']) { const t = $(k); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; }
     cho.textContent = ''; c.picks.forEach((p, k) => { const b = document.createElement('button'); b.className = p.bye ? 'ghost small' : 'primary small'; b.dataset.id = p.id; if (!touch) { const n = document.createElement('i'); n.textContent = k + 1; b.append(n); } b.append(p.line[i]); cho.append(b); });
   }
   hide() { this.q = null; if (this.el) { this.el.classList.add('hidden'); $('hud').classList.remove('chatting'); } }
