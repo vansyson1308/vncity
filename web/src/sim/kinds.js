@@ -10,6 +10,7 @@ export const JOB = {
   hocsinh: { vi: 'học sinh', en: 'pupil', share: 12, age: [6, 16] }, sinhvien: { vi: 'sinh viên', en: 'student', share: 9, age: [18, 23] }, vanphong: { vi: 'nhân viên văn phòng', en: 'office worker', share: 19, age: [23, 52] },
   buonban: { vi: 'buôn bán', en: 'shopkeeper', share: 17, age: [25, 64] }, tho: { vi: 'thợ', en: 'tradesman', share: 9, age: [22, 58] }, noitro: { vi: 'nội trợ', en: 'homemaker', share: 9, age: [30, 62] },
   huutri: { vi: 'hưu trí', en: 'retiree', share: 17, age: [60, 84] }, hangrong: { vi: 'hàng rong', en: 'street vendor', share: 5, age: [28, 62] }, baove: { vi: 'bảo vệ', en: 'security guard', share: 3, age: [35, 60] },
+  quetrac: { vi: 'công nhân vệ sinh', en: 'street sweeper', share: 1.2, age: [28, 55] }, bocvac: { vi: 'bốc vác chợ đêm', en: 'night-market porter', share: 1.2, age: [22, 50] },
   khach: { vi: 'khách du lịch', en: 'tourist', share: 0, age: [20, 66] },
 };
 // Việc đang làm khi ra khỏi nhà: tên việc dùng cho thoại, bảng soi và quyết định
@@ -17,7 +18,7 @@ export const ACT = {
   hoc: { vi: 'đi học', en: 'going to school' }, tanhoc: { vi: 'đi học về', en: 'coming home from school' }, lam: { vi: 'đi làm', en: 'going to work' }, ve: { vi: 'về nhà', en: 'heading home' },
   cho: { vi: 'đi chợ', en: 'off to market' }, an: { vi: 'đi ăn', en: 'going to eat' }, tra: { vi: 'đi uống nước', en: 'going for tea' }, theduc: { vi: 'đi tập thể dục', en: 'morning exercise' },
   don: { vi: 'đi đón con', en: 'picking up a child' }, dao: { vi: 'đi dạo', en: 'taking a stroll' }, choi: { vi: 'đi chơi', en: 'out playing' }, ban: { vi: 'gánh hàng đi bán', en: 'selling from the pole' },
-  thamquan: { vi: 'đi ngắm phố', en: 'sightseeing' }, viec: { vi: 'có việc', en: 'running an errand' }, ngoi: { vi: 'ngồi quán', en: 'sitting at a stall' }, trong: { vi: 'trông hàng', en: 'minding the shop' },
+  quet: { vi: 'quét đường', en: 'sweeping the street' }, thamquan: { vi: 'đi ngắm phố', en: 'sightseeing' }, viec: { vi: 'có việc', en: 'running an errand' }, ngoi: { vi: 'ngồi quán', en: 'sitting at a stall' }, trong: { vi: 'trông hàng', en: 'minding the shop' },
 };
 // Sự kiện trên bus. r: nghe hoặc thấy được trong bao nhiêu mét · tai: chủ yếu nghe (không cần nhìn thấy) · v, a: tâm trạng người chứng kiến đổi bao nhiêu
 // (dễ chịu -1..1, bị kích động 0..1) trước khi nhân với tính nết · nho: có đáng nhớ và kể lại không (0..1)

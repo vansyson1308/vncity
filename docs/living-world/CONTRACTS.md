@@ -17,6 +17,8 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 ## Con người
 
 - Lý lịch: `bio(pid)` tất định: `{ id, name, fem, age, job, que, foreign, tinh: { coi, to, nong, nhat, tot, voi }, kid, old, con, vo, thich }`. Mã: `d:` dân phố, `q:` người quen đường, `v:` vãng lai, `s:` người của chỗ ngồi.
+- Người nhà: `kin(pid)` → `[{ id, la }]` (vochong, anhem, con, bome, chau, ongba).
+- Giọng nhớ: `sim.memory.tone(fact)` → `ro`, `mang`, `ke`, hoặc null (đã quên).
 - Thân thể (`sim.people(x, z, r)`, `sim.find(pid)`): `{ pid, b, x, z, y, yaw, act, trip, seat, role, sp, mood, re, vendor }`. Vị trí do `actors/crowd.js` quyết định; hệ khác không ghi vào x, z.
 - Muốn ai làm gì thì đặt phản ứng: `sim.react(a, { t, clip?, look?: {x, z}, turn?, v?, side? }, sựKiệnGốc)`. Không gán thẳng `a.clip`.
 - Người ở ghế mà đang bận nơi khác: thêm pid vào `crowd.away`.
@@ -25,7 +27,7 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 
 ## Sự kiện: `sim.bus`
 
-`bus.emit(type, { x, z, who, to, mag, from, ... })`, `bus.on(type | [types] | '*', fn)`. `who` là `minh` cho người chơi, pid cho người, `xe:<số>` cho xe, `troi` cho thời tiết. Việc sinh ra từ một sự kiện khác **phải** truyền `from`. Bus tự chặn chuỗi sâu quá 5, gộp trùng trong 0,25 giây, và phát tối đa 24 việc mỗi khung. Loại sự kiện khai ở `EV` (`kinds.js`); hệ nào cần loại mới thì `Object.assign(EV, {...})` trong tệp của mình.
+`bus.emit(type, { x, z, who, to, mag, from, ... })`, `bus.on(type | [types] | '*', fn)`. `who` là `minh` cho người chơi, pid cho người, `xe:<số>` cho xe, `troi` cho thời tiết. Việc sinh ra từ một sự kiện khác **phải** truyền `from`. Bus tự chặn chuỗi sâu quá 3, mỗi gốc tối đa 12 việc, gộp trùng trong 0,25 giây. `e.show` là `false` khi hết ngân sách diễn (1,5 việc mỗi giây, việc do người chơi gây ra được miễn): khi đó chỉ ghi sổ (nhớ, đồ đổ, nợ), không diễn. Luật mới phải giữ tổng xác suất sinh việc con dưới 0,8, nhân `bus.fade(e)`. Loại sự kiện khai ở `EV` (`kinds.js`); hệ nào cần loại mới thì `Object.assign(EV, {...})` trong tệp của mình.
 
 Ai phát gì: xe của mình → `coi`, `va`, `bat_nuoc`; dòng xe → `coi_xe`, `va`, `suyt` (xe lướt sát người); đồ vật → `do`; thời tiết → `mua`, `sam`; tàu → `tau`; máy ảnh → `chup`; thoại → `chao`; quán → `het_hang`, `giao_hang`; chuyện phố → `chuyen`, `giup`, `tra_do`, `tu_tap`; thú → `cho_sua`, `chim_bay`.
 

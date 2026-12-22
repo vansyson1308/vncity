@@ -12,6 +12,8 @@ const Q = {
   huutri: () => [[4.9, 6.9, 'theduc', 'ho', 0.8], [6.8, 8, 'an', 'an', 0.5], [8.6, 10.4, 'tra', 'trada', 0.6], [15, 17, 'tra', 'trada', 0.5], [16.8, 18, 'dao', 'vong', 0.5], [19, 20.2, 'dao', 'vong', 0.4]],
   hangrong: () => [[5.2, 11.4, 'ban', 'vong', 0.95], [13.6, 18.6, 'ban', 'vong', 0.9]],
   baove: () => [[5.6, 6.8, 'lam', 'xa', 0.9], [11.4, 12.4, 'an', 'an', 0.6], [17.6, 18.8, 've', 've', 0.9]],
+  quetrac: () => [[0.05, 3.6, 'quet', 'vong', 0.9], [4.2, 5.4, 've', 've', 0.9], [17.2, 18.4, 'an', 'an', 0.5], [21.6, 23.9, 'quet', 'vong', 0.95]],
+  bocvac: () => [[0.3, 1.8, 'lam', 'xa', 0.9], [4.6, 6.2, 've', 've', 0.9], [15.4, 17.4, 'tra', 'trada', 0.6], [22.2, 23.6, 'an', 'an', 0.5]],
   khach: () => [[7.6, 11.8, 'thamquan', 'ho', 1], [11.6, 13.6, 'an', 'an', 0.8], [14, 18.4, 'thamquan', 'vong', 1], [18.6, 23, 'choi', 'bia', 0.9]],
 };
 // chuyến ra ngoài trong ngày day của người b, đã nhích giờ cho mỗi ngày mỗi khác một chút; mưa rét bớt người do phía gọi quyết định

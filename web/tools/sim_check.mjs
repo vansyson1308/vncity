@@ -10,7 +10,7 @@ import { Clock } from '../src/sim/clock.js';
 import { Bus, MAXD } from '../src/sim/bus.js';
 import { Memory, LifeSave } from '../src/sim/memory.js';
 import { Life } from '../src/sim/life.js';
-import { bio } from '../src/sim/bio.js';
+import { bio, kin } from '../src/sim/bio.js';
 import { ACT, JOB } from '../src/sim/kinds.js';
 
 let bad = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
@@ -39,7 +39,8 @@ const gather = (g, n = 60) => { const out = []; for (let i = 0; i < 400 && out.l
 }
 { // 5. bus: có nguyên nhân, không bão, không vòng
   const g = city(); set(g, 9); let n = 0; g.bus.on('coi', (e) => { n++; g.bus.emit('va', { x: e.x + 5, z: e.z, who: 'a' + n, from: e }); }).on('va', (e) => { n++; g.bus.emit('coi', { x: e.x + 5, z: e.z, who: 'b' + n, from: e }); }); g.bus.emit('coi', { x: 0, z: 0, who: 'minh' }); for (let i = 0; i < 50; i++) { g.clock.play += 0.02; g.bus.pump(); } ok(n === MAXD + 1, `phản ứng vòng tự tắt sau ${n} mắt xích`); const last = g.bus.log.at(-1); ok(g.bus.chain(last).at(-1).who === 'minh', `lần ngược về gốc: ${g.bus.why(last)}`);
-  for (let i = 0; i < 500; i++) g.bus.emit('do', { x: i * 10, z: 0, who: 'x' + i }); ok(g.bus.pump() <= 24, 'mỗi khung không quá 24 việc');
+  for (let i = 0; i < 500; i++) g.bus.emit('do', { x: i * 10, z: 0, who: 'x' + i }); ok(g.bus.pump() <= 12, 'mỗi khung không quá 12 việc');
+  { const q = city(); set(q, 9); let shown = 0, total = 0, rnd = 1; const R = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647; q.bus.on('*', (e) => { total++; if (e.show) shown++; for (let i = 0; i < 3; i++) if (R() < 0.5 * q.bus.fade(e)) q.bus.emit('do', { x: R() * 900, z: R() * 900, who: 'p' + ((R() * 30) | 0), from: e }); }); for (let f = 0; f < 3600; f++) { q.clock.play += 1 / 60; if (R() < 2 / 60) q.bus.emit('coi_xe', { x: R() * 900, z: R() * 900, who: 'xe' }); q.bus.pump(); } ok(shown / 60 < 1.8, `một phút ầm ĩ: ${(total / 60).toFixed(1)} việc mỗi giây vào sổ, ${(shown / 60).toFixed(2)} việc được diễn`); }
 }
 { // 6. trí nhớ, lưu rồi mở lại
   const st = new Map(), storage = { getItem: (k) => st.get(k) ?? null, setItem: (k, v) => st.set(k, v), removeItem: (k) => st.delete(k) }, g = city(); set(g, 9); const sv = new LifeSave(storage); sv.add('nho', { save: () => g.mem.pack(), load: (v) => g.mem.unpack(v) });
@@ -48,5 +49,6 @@ const gather = (g, n = 60) => { const out = []; for (let i = 0; i < 400 && out.l
   st.set('hn-life-v1', '{hỏng'); ok(new LifeSave(storage).old === null, 'bản lưu hỏng thì bắt đầu lại, không sập');
 }
 { const n = new Map(); for (let i = 0; i < 4000; i++) { const q = bio(`d:9:9:${i}`); n.set(q.job, (n.get(q.job) || 0) + 1); if (q.age < 5 || q.age > 90 || !q.name) bad++; } console.log('    ' + [...n].map(([k, v]) => `${JOB[k].vi} ${(v / 40).toFixed(0)}%`).join(', ')); }
+{ const F = {}; let homeless = 0; for (let i = 0; i < 300; i++) for (const k of kin(`d:9:9:${i}`)) { F[k.la] = (F[k.la] || 0) + 1; if (!kin(k.id).some((q) => q.id === `d:9:9:${i}`)) homeless++; } ok(!homeless && F.vochong > 10 && F.con > 30, `người nhà nhận nhau hai chiều: ${JSON.stringify(F)}`); }
 { const g = city(); set(g, 9.5); let seats = 0, here = 0; for (const c of loaded.values()) for (let i = 0; i < c.folk.length; i += 8) { const f = c.folk; seats++; const s = g.life.sitter(f[i], f[i + 2], f[i + 5], f[i + 6], f[i + 7]); if (s) here++; } ok(here / seats > 0.6 && here / seats < 0.95, `hôm nay ${here}/${seats} chỗ có chủ`); }
 console.log(bad ? `HỎNG ${bad}` : 'mô phỏng: tất cả đạt'); process.exit(bad ? 1 : 0);

@@ -15,11 +15,18 @@ export function bio(id, hint = null) {
   const old = cache.get(id); if (old) return old;
   const s = seedOf(id), r = (k) => hash(s, k), kind = id[0]; let job = (hint && hint.job) || pickJob(r(1)), foreign = false;
   if (kind === 'v' && hint && hint.khach && r(2) < hint.khach) { job = 'khach'; foreign = r(3) < 0.75; }
-  const A = JOB[job].age, age = (hint && hint.age) || Math.round(A[0] + (A[1] - A[0]) * r(4)), fem = hint && hint.fem !== undefined ? hint.fem : job === 'noitro' ? r(5) < 0.93 : job === 'hangrong' ? r(5) < 0.85 : job === 'tho' || job === 'baove' ? r(5) < 0.08 : r(5) < 0.52;
+  const A = JOB[job].age, age = (hint && hint.age) || Math.round(A[0] + (A[1] - A[0]) * r(4)), fem = hint && hint.fem !== undefined ? hint.fem : job === 'noitro' ? r(5) < 0.93 : job === 'hangrong' ? r(5) < 0.85 : job === 'quetrac' ? r(5) < 0.7 : job === 'tho' || job === 'baove' || job === 'bocvac' ? r(5) < 0.08 : r(5) < 0.52;
   // năm nét tính, tản quanh 0.5: cởi mở, tò mò, nóng, nhát, tốt bụng, và vội (nghề và tuổi kéo lệch đi một chút)
   const n = (k, base = 0.5) => clamp(base + (r(k) + r(k + 50) - 1) * 0.5, 0.02, 0.98), tinh = { coi: n(10, age > 58 || job === 'buonban' ? 0.62 : 0.46), to: n(11, age < 14 ? 0.8 : age > 60 ? 0.6 : 0.42), nong: n(12, age > 18 && age < 50 ? 0.48 : 0.34), nhat: n(13, age < 12 ? 0.6 : 0.36), tot: n(14, 0.6), voi: n(15, job === 'vanphong' ? 0.66 : job === 'huutri' ? 0.18 : 0.42) };
   const que = foreign ? 'tay' : r(20) < 0.7 ? 'hn' : r(20) < 0.83 ? 'nd' : r(20) < 0.94 ? 'na' : 'sg'; // gốc gác: chỉ nhuộm nhẹ vào lời nói
   const N = foreign ? NAMES.tay : NAMES[age > 58 ? 'gia' : age > 34 ? 'trung' : 'tre'], list = N[fem ? 'nu' : 'nam'], name = list[(r(21) * list.length) | 0];
   const b = { id, s, name, fem, age, job, que, foreign, tinh, kid: age < 15, old: age > 58, con: age > 32 && age < 75 ? (r(22) * 3.2) | 0 : 0, vo: age > 26 && r(23) < 0.8, thich: ['trada', 'caphe', 'bia', 'an'][(r(24) * 4) | 0], nui: r(25) }; // con: số con · thich: loại quán hay ngồi
   cache.set(id, b); if (cache.size > 3000) cache.delete(cache.keys().next().value); return b;
+}
+
+// Người nhà: ba mã dân phố liền nhau chung một cửa. Trả về [{ id, la }], la là vai của họ đối với mình suy từ tuổi: 'vochong', 'anhem', 'con', 'bome', 'chau', 'ongba'
+export const nha = (id) => { const p = id.split(':'); return p[0] === 'd' && p.length === 4 ? `n:${p[1]}:${p[2]}:${Math.floor(+p[3] / 3)}` : `n:${id}`; };
+export function kin(id) {
+  const p = id.split(':'); if (p[0] !== 'd' || p.length !== 4) return []; const me = bio(id), g = +p[3] - (+p[3] % 3);
+  return [g, g + 1, g + 2].filter((j) => j !== +p[3]).map((j) => { const q = bio(`d:${p[1]}:${p[2]}:${j}`), d = q.age - me.age; return { id: q.id, la: d > 40 ? 'ongba' : d > 17 ? 'bome' : d < -40 ? 'chau' : d < -17 ? 'con' : q.fem !== me.fem && Math.min(q.age, me.age) > 25 && Math.abs(d) < 12 ? 'vochong' : 'anhem' }; });
 }
