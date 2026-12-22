@@ -3,6 +3,7 @@
 // Camera góc ba: xoay quanh nhân vật bằng chuột/cảm ứng, tự về sau lưng khi đang chạy xe, không chui vào tường.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, wrapAngle } from '../core/util.js';
+import { BikeCam } from '../actors/bike-cam.js';
 
 export class FollowCamera {
   constructor(camera, nav) {
@@ -15,7 +16,7 @@ export class FollowCamera {
 
   // Soi ảnh cũ: hold = { x, y, z, yaw, pitch, fov, k } kéo máy về đúng tư thế của người chụp năm xưa (k = 0..1). yaw: hướng nhìn (sin, cos) như player.yaw.
   update(dt, player, input) {
-    this.move(dt, player, input); const o = this.hold; if (!o || !(o.k > 0)) return;
+    this.move(dt, player, input); (this.bike || (this.bike = new BikeCam())).apply(this, dt, player, this.first); const o = this.hold; if (!o || !(o.k > 0)) return;
     const c = this.cam, q = this._hq || (this._hq = new THREE.Object3D()), cp = Math.cos(o.pitch), k = o.k * o.k * (3 - 2 * o.k); q.position.set(o.x, o.y, o.z);
     this._ht = (this._ht || new THREE.Vector3()).set(o.x - Math.sin(o.yaw) * cp, o.y - Math.sin(o.pitch), o.z - Math.cos(o.yaw) * cp); q.lookAt(this._ht); // Object3D quay +z về đích, máy ảnh nhìn theo -z
     c.position.lerp(q.position, k); c.quaternion.slerp(q.quaternion, k);
