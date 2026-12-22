@@ -37,11 +37,11 @@ export class Talk {
     const px = player.pos.x, pz = player.pos.z, f = cam.first || player.mode !== 'walk' ? cam.yaw + Math.PI : player.yaw, fx = Math.sin(f), fz = Math.cos(f), cx = -Math.sin(cam.yaw), cz = -Math.cos(cam.yaw), now = this.sim.clock.play; let best = null, m = 1e9;
     for (let k = 0; k < 2; k++) for (const a of k ? crowd.folk : crowd.people) { const dx = a.x - px, dz = a.z - pz; if (Math.abs(dx) > 2.6 || Math.abs(dz) > 2.6) continue; const d = Math.hypot(dx, dz); if (d > TAM + (a.seat ? 0.4 : 0) || !a.b || a.gone || a.sat) continue; if (a.role === 1 && !G.tea && player.mode === 'walk') return null; if (this.off.id === a.pid && now < this.off.t) continue; const c = Math.max(dx * fx + dz * fz, dx * cx + dz * cz) / (d || 1); if (c < 0.25 && d > 0.8) continue; const w = d * (1.7 - c); if (w < m) { m = w; best = a; } }
     if (!best) return null; const a = this.lon(best); if (this.tip !== a || this.tipL !== lang()) { this.tip = a; this.tipL = lang(); const E = this.chat.entry(a.pid), ten = this.goi(a); this.tipT = lang() === 'en' ? `Talk to ${E && E.ten ? ten : `the ${ten.charAt(0).toLowerCase()}${ten.slice(1)}`}` : E && E.ten ? `Chào ${ten}` : `Bắt chuyện với ${ten.charAt(0).toLowerCase() + ten.slice(1)}`; }
-    return [{ d: Math.hypot(a.x - px, a.z - pz), pri: -2, text: this.tipT, act: () => this.open(a) }];
+    return [{ d: Math.hypot(a.x - px, a.z - pz), pri: -2, id: `noi:${a.pid}`, kind: 'noi', at: { x: a.x, y: (a.y ?? a.gy ?? 0) + (sit(a) ? 1.42 : 1.9) * (a.scale || 1), z: a.z }, text: this.tipT, act: () => this.open(a) }];
   }
   lon(a) { const m = a.mate || a.friend; return a.b.age < 10 && m && m.b && !m.gone && m.b.age > 17 ? m : a; } // trẻ con đi với người lớn thì hỏi người lớn
   open(a) {
-    const { sim } = this; if (!a || !a.b || this.cur) return null; const c = this.chat.open(a); this.cur = { a, c, t: 0, idle: 0, hold: 0 }; sim.memory.meet(a.pid, 0.35); for (const s of this.says) if (s.a === a) s.t = 0; if (this.pair && (this.pair.A === a || this.pair.B === a)) this.pair = null;
+    const { sim } = this; if (!a || !a.b || this.cur) return null; const c = this.chat.open(a); this.cur = { a, c, t: 0, idle: 0, hold: 0 }; if (sim.g.audio.duck) sim.g.audio.duck(0.6, 3); sim.memory.meet(a.pid, 0.35); for (const s of this.says) if (s.a === a) s.t = 0; if (this.pair && (this.pair.A === a || this.pair.B === a)) this.pair = null;
     this.keep(c); sim.bus.emit('chao', { x: a.x, z: a.z, who: 'minh', to: a.pid }); this.hold(); this.box.show(this.cur);
     const { player: p, cam } = sim.g, h = Math.atan2(a.x - p.pos.x, a.z - p.pos.z); this.cur.face = h; if (p.mode === 'walk' && !cam.first) { const r = wrap(cam.yaw + Math.PI - h); if (Math.abs(r) < 0.42) this.cur.xoay = (r < 0 ? -1 : 1) * 0.5 - r; } return c;
   }
@@ -103,6 +103,8 @@ export class Talk {
   say(a, line, sec = 3) { if (typeof line === 'function') line = line(); if (!a || !line) return; const s = this.says.find((q) => q.a === a) || (this.says.length < 3 ? null : this.says.reduce((p, q) => (q.t < p.t ? q : p))), me = this.sim.g.player.pos; if (Math.hypot(a.x - me.x, a.z - me.z) > 24) return; if (s) { s.a = a; s.line = line; s.t = sec; s.new = true; } else this.says.push({ a, line, t: sec, new: true }); }
   // tên hiện cho người chơi: người lạ thì chỉ là "bà hàng nước", quen rồi mới biết tên
   goi(a) { if (!a || !a.b) return ''; return hoa(this.chat.label(a)[lang() === 'en' ? 1 : 0]); }
+  // sổ người quen cho bản đồ lớn
+  book() { return [...this.chat.so.values()].map((E) => ({ pid: E.id, name: this.ghi(E), x: E.x, z: E.z, level: Math.max(1, this.chat.fam(E.id)) })); }
   talking() { return this.cur ? this.cur.a : null; }
   // chấm la bàn của mình, kèm các gợi ý sẵn có trừ cái trùng chỗ
   pins(rest = []) { const p = this.pin; return p ? [{ x: p.x, z: p.z, d: 0, icon: p.icon, name: p.name, kind: 'talk', color: '#7fd1ff', big: true }, ...rest.filter((q) => Math.abs(q.x - p.x) + Math.abs(q.z - p.z) > 3)] : rest; }

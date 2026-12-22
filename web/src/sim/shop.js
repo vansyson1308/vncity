@@ -75,7 +75,7 @@ export class Shop {
   // ----- lời -----
   ten(S) { return S && S.b ? pick([xung(S.b).vi, xung(S.b).en]) : ''; }
   ai(q, S) { const quen = S.b && this.sim.memory.level(S.pid) >= 2, X = S.b ? xung(S.b) : null; return !X ? pick([VENUE[q.kind].vi, VENUE[q.kind].en]) : quen ? `${this.ten(S)} ${S.b.name.split(' ').pop()}` : pick([X.vi, X.en]) + (lang() === 'en' ? '' : ` ${VENUE[q.kind].vi.replace(/^(quán|hàng|chỗ|cửa) /, (m) => (m === 'quán ' ? 'hàng ' : m === 'chỗ ' ? '' : m))}`); }
-  loi(q, S, k, v = {}, sec = 5) { if (!S.b) return ''; const s = pick(noi(k, S.b, v, this.sim.clock.day)); if (this.ui && this.ui.on && this.ses && this.ses.q === q) return s; this.sim.g.hud.toast(s, sec, this.ai(q, S), FACE[xung(S.b).k], true); return s; }
+  loi(q, S, k, v = {}, sec = 5) { if (!S.b) return ''; const s = pick(noi(k, S.b, v, this.sim.clock.day)); if (this.ui && this.ui.on && this.ses && this.ses.q === q) return s; const a = this.chuQuan(q, S), g = this.sim.g; if (a && !g.story.busy && Math.hypot(a.x - g.player.pos.x, a.z - g.player.pos.z) < 7 && Math.cos(Math.atan2(a.x - g.camera.position.x, a.z - g.camera.position.z) - g.cam.yaw - Math.PI) > 0.8) { this.sim.say(a, s, sec); return s; } g.hud.toast(s, sec, this.ai(q, S), FACE[xung(S.b).k], true); return s; }
   ke(s, sec = 5) { this.sim.g.hud.toast(pick(s), sec, T('guide'), '🧓'); }
   monTen(k, dan) { const n = GOODS[k].n, o = dan && OPT[dan]; return [o ? `${n[0]} ${o[0]}` : n[0], o ? `${n[1]}, ${o[1]}` : n[1]]; }
 
@@ -87,7 +87,7 @@ export class Shop {
     if (this.viec.offers(O, x, z)) return O;
     if (this.ses) { const s = this.ses; if (!s.goi && !s.mon && !this.dv) { s.them = s.them || { d: 0.5, pri: 2, text: pick(['Gọi thêm', 'Order more']), act: () => this.mo1(s.q) }; O.push(s.them); } return O; }
     if (this.dv || this.viec.dang('trong')) return O; const bike = P.mode === 'bike'; if (Math.abs(P.speed) > (bike ? 0.6 : 1.6)) return O;
-    for (const e of this.gan) { const q = e.q; if (bike && q.kind !== 'taphoa' && q.kind !== 'suaxe') continue; const S = e.S, d = this.cach(q, S, x, z); if (d > (bike ? 4.4 : 2.5)) continue; const key = `${S.mo}${S.vi}${lang()}`; if (e.key !== key) { e.key = key; e.o = { d, pri: S.mo ? 0 : -1, text: pick(S.mo ? MOI[q.kind] : DONG[S.vi]), act: () => this.vao(q) }; } e.o.d = d; if (!S.mo && !(q.kind === 'trada' || q.kind === 'cattoc' || q.K.ngoi)) continue; O.push(e.o); }
+    for (const e of this.gan) { const q = e.q; if (bike && q.kind !== 'taphoa' && q.kind !== 'suaxe') continue; const S = e.S, d = this.cach(q, S, x, z); if (d > (bike ? 4.4 : 2.5)) continue; const key = `${S.mo}${S.vi}${lang()}`; if (e.key !== key) { e.key = key; const f = S.at || q.ghe || q.cua, n = this.chuQuan(q, S); e.o = { id: `quan:${q.x | 0},${q.z | 0}`, kind: `quan_${q.kind}`, at: { x: n ? n.x : f.x, y: this.sim.g.nav.groundY(f.x, f.z, P.y) + (n && !/^(sit|tea)/.test(n.clip || '') ? 1.95 : 1.4), z: n ? n.z : f.z }, d, pri: S.mo ? 0 : -1, text: pick(S.mo ? MOI[q.kind] : DONG[S.vi]), act: () => this.vao(q) }; } e.o.d = d; if (!S.mo && !(q.kind === 'trada' || q.kind === 'cattoc' || q.K.ngoi)) continue; O.push(e.o); }
     return O;
   }
   cach(q, S, x, z) { const f = S.at || q.ghe || q.cua, [ax, az] = q._t || (q._t = q.out(0, q.K.ngoi ? 1.6 : 1.1)); return Math.min(Math.hypot(f.x - x, f.z - z), Math.hypot(ax - x, az - z)); }
