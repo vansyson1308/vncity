@@ -6,6 +6,7 @@ import { Clock } from './clock.js';
 import { Bus } from './bus.js';
 import { Memory, LifeSave } from './memory.js';
 import { Life } from './life.js';
+import { Picker } from './offer.js';
 
 export class Sim {
   constructor(g, { storage, fresh = false } = {}) {
@@ -22,8 +23,11 @@ export class Sim {
     this.cost.all = (this.cost.all || 0) * 0.95 + (t0 - on) * 0.05;
     if ((this.saveT += dt) > 15) this.store();
   }
-  // việc gần tay nhất
-  prompt() { let best = null; for (const s of this.systems) if (s.offers) for (const o of s.offers(this) || []) if (!best || (o.pri || 0) - (best.pri || 0) > 0 || ((o.pri || 0) === (best.pri || 0) && o.d < best.d)) best = o; return (this.offer = best); }
+  // việc nên mời lúc này: chọn theo hướng nhìn và khoảng cách, giữ ổn định (sim/offer.js). more: lời mời của vỏ game (truyện, cuốc xe, món ăn...). at: chỗ neo nhãn, hold: số giây phải giữ nút
+  prompt(view = null, more = null) {
+    const L = this._L || (this._L = []); L.length = 0; if (more) for (const o of more) L.push(o); for (const s of this.systems) { const l = s.offers && s.offers(this); if (l) for (const o of l) L.push(o); }
+    const { player: p, cam } = this.g, v = view || this._v || (this._v = {}); if (!view) { v.x = p.pos.x; v.z = p.pos.z; v.yaw = cam.yaw + Math.PI; v.face = p.yaw; } this.picker = this.picker || new Picker(); return (this.offer = this.picker.choose(L, v));
+  }
   // ----- dùng chung giữa các hệ -----
   people(x, z, r, fn = null) { const out = []; for (const a of this.g.crowd.all) { if (!a.b || a.gone) continue; const d = Math.hypot(a.x - x, a.z - z); if (d <= r && (!fn || fn(a, d))) out.push([a, d]); } return out.sort((p, q) => p[1] - q[1]); }
   find(pid) { return this.g.crowd.all.find((a) => a.pid === pid) || null; }

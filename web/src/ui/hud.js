@@ -1,6 +1,8 @@
 // Giao diện trong game (DOM): hộ chiếu, la bàn ba gợi ý, thẻ địa danh không chặn màn hình, lời ông Thắng,
 // đồng hồ cuốc xe, hộp thoại bản đồ, cài đặt. Mọi thông tin phụ nằm sau một nút bấm; thế giới là chính.
-import { T, lang, setLang, money, dist, count, retranslate } from './i18n.js';
+import { T, lang, setLang, money, dist, count, retranslate, relabel, setKeyNames } from './i18n.js';
+import { Keys } from './keys.js';
+import { Prefs } from './prefs.js';
 
 const $ = (id) => document.getElementById(id);
 const DIRS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
@@ -8,24 +10,52 @@ export const compassWord = (dx, dz) => T('dir_' + DIRS[((Math.round(Math.atan2(d
 
 export class Hud {
   constructor(input) {
-    this.input = input; this.modal = null; this.toastT = 0; this.cardT = 0; this.cardItem = null; this.queue = []; this.onClose = null; this.touch = input.touch;
+    this.input = input; this.modal = null; this.toastT = 0; this.cardT = 0; this.cardItem = null; this.queue = []; this.onClose = null; this.prefs = new Prefs(new URLSearchParams(location.search).has('fresh')); this.keys = new Keys(input); setKeyNames((a) => this.keys.name(a));
     document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => this.close()));
     document.querySelectorAll('.modal').forEach((m) => m.addEventListener('pointerdown', (e) => { if (e.target === m) this.close(); }));
     $('c-close').addEventListener('click', () => this.hideCard());
     $('card').addEventListener('click', (e) => { if (e.target.id !== 'c-close') $('card').classList.toggle('open'); this.cardT = 30; });
-    if (this.touch) { $('touchbtns').classList.remove('hidden'); $('keys-desktop').classList.add('hidden'); $('keys-touch').classList.remove('hidden'); }
-    const tb = (id, name) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(name); });
-    tb('t-horn', 'horn'); tb('t-use', 'interact'); tb('t-bike', 'mount'); tb('prompt', 'interact');
-    $('t-run').addEventListener('pointerdown', () => { input.runToggle = !input.runToggle; $('t-run').classList.toggle('on', input.runToggle); });
+    // bấm xuống là ăn ngay (không đợi nhấc tay); chuột không để lại tiêu điểm trên nút, còn Enter và trình đọc màn hình thì đi đường click
+    const tb = (id, name, hold = false) => { const b = $(id), up = () => { b.classList.remove('dang'); input.held.delete(name); }; b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('dang'); input.buzz(0.1, 10); if (hold) { input.held.add(name); try { b.setPointerCapture(e.pointerId); } catch { /* */ } } input.press(name); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) b.addEventListener(ev, up); b.addEventListener('click', (e) => { if (e.detail === 0) input.press(name); }); };
+    tb('t-horn', 'horn'); tb('t-use', 'interact', true); tb('t-bike', 'mount'); tb('t-brake', 'brake', true); tb('minimap', 'map');
+    $('t-run').addEventListener('pointerdown', (e) => { e.preventDefault(); input.buzz(0.15, 14); input.toggleRun(); }); input.onRun = (on) => { $('t-run').classList.toggle('on', on); $('t-run').setAttribute('aria-pressed', on); };
     tb('b-map', 'map'); tb('b-photo', 'photo'); tb('b-time', 'time'); tb('b-book', 'book'); tb('ph-shoot', 'interact'); tb('ph-close', 'back'); $('ph-in').addEventListener('click', () => { input.zoom -= 2; }); $('ph-out').addEventListener('click', () => { input.zoom += 2; }); $('b-set').addEventListener('click', () => input.press('settings'));
+    this.up = { wallet: 14, clock: 14, compass: 60, street: 8, bar: 20, map: 20 }; this.dim = {}; this.setupSettings(); const again = () => this.arrange(); addEventListener('resize', again); input.onDevice = () => this.setDevice(); this.prefs.on(() => { this.applyPrefs(); this.arrange(); }); this.applyPrefs(); this.setDevice();
   }
-  show() { $('hud').classList.remove('hidden'); }
-  open(id) { this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; { const x = $(id).querySelector('[data-close]'); if (x && !this.touch) x.focus({ preventScroll: true }); } if (document.pointerLockElement) document.exitPointerLock(); }
-  close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; if (document.activeElement) document.activeElement.blur(); this.onClose && this.onClose(m); return true; }
+  get touch() { return this.input.touch; }
+  get cardOpen() { return !!this.cardItem && !$('card').classList.contains('hidden'); }
+  applyPrefs() { const I = this.input, P = this.prefs; I.lefty = !!P.get('lefty'); I.sens = P.get('sens'); I.vibe = !!P.get('vibe'); I.press1 = !P.get('hold'); I.padIn.invert = !!P.get('invert'); if (!I.press1 && I.runToggle) I.toggleRun(false); relabel(); this.help(); this._prompt = null; }
+  // đổi thiết bị: chữ trên nút, nút cảm ứng, bảng phím đều theo. Đang chơi dở thì không báo gì ồn ào
+  setDevice() { const d = this.input.device, H = document.documentElement.classList; H.toggle('may-phim', d === 'key'); H.toggle('may-cham', d === 'touch'); H.toggle('may-tay', d === 'pad'); $('touchbtns').classList.toggle('hidden', d !== 'touch'); this._prompt = null; relabel(); this.help(); this.arrange(); this.wake('bar', 6); if (this.cardItem) $('c-hint').textContent = T(d === 'touch' ? 'readTouch' : 'read'); }
+  help() { const d = this.input.device; $('keys-desktop').classList.toggle('hidden', d === 'touch'); $('keys-touch').classList.toggle('hidden', d !== 'touch'); this.keys.fill($(d === 'touch' ? 'keys-touch' : 'keys-desktop'), d); this.keys.fill($('phim-bang'), d); $('phim-ten').textContent = T(d === 'pad' ? 'pad_on' : d === 'touch' ? 'pad_touch' : 'pad_none'); $('map-q').placeholder = T('m_find'); $('map-q').setAttribute('aria-label', T('m_find')); }
+  // màn hẹp hoặc màn chạm: những ô thoáng qua (ví, đồng hồ, cuốc xe, tên phố) dọn vào cột giữa để không đè nhau
+  arrange() { const W = innerWidth, t = this.touch, A = $('lane-a'), L = $('topleft'), H = $('hud'), put = (id, box, before = null) => { const e = $(id); if (e.parentNode !== box) box.insertBefore(e, before); }; if (W <= 640) { put('clock', A, A.firstChild); put('wallet', A, A.firstChild); } else { put('wallet', L); put('clock', L); } put('fare', W <= 1000 || t ? A : H, W <= 1000 || t ? null : $('card')); put('street', t ? A : H, t ? $('compass').nextSibling : $('speedo')); }
+  // ----- càng quen càng lùi: mỗi ô có số giây còn được hiện; hết giờ thì mờ đi, có chuyện liên quan thì hiện lại -----
+  wake(id, s = 5) { if (!((this.up[id] || 0) > s)) this.up[id] = s; }
+  peek() { for (const k in this.up) this.wake(k, 7); }
+  rest(dt) {
+    const all = !this.prefs.get('rest'), free = this.input.device === 'key' && !this.input.locked, set = (k, id, cls) => { const off = !all && this.up[k] <= 0; if (this.dim[id] !== off) { this.dim[id] = off; $(id).classList.toggle(cls, off); } }; for (const k in this.up) if (this.up[k] > 0) this.up[k] -= dt; if (free) this.wake('bar', 2);
+    set('wallet', 'wallet', 'nghi'); set('clock', 'clock', 'nghi'); set('compass', 'compass', 'nghi'); set('street', 'street', 'nghi'); set('bar', 'topright', 'mo'); set('bar', 'b-book', 'mo'); set('bar', 'b-env', 'mo'); set('map', 'minimap', 'mo');
+  }
+  show() { $('hud').classList.remove('hidden'); this.arrange(); }
+  open(id) { const re = this.modal === id; if (!re) this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; this.input.release(); if (!re) { const x = $(id).querySelector('[data-close]'); if (x && !this.touch) x.focus({ preventScroll: true }); } if (document.pointerLockElement) document.exitPointerLock(); }
+  close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; if (document.activeElement) document.activeElement.blur(); $('game').focus({ preventScroll: true }); this.onClose && this.onClose(m); return true; }
 
-  setCounts(v, t, m) { $('count').textContent = `${v}/${t}`; $('money').textContent = money(m); }
-  setClock(h, d) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); $('clock-time').textContent = `${T('dow')[d]} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; $('clock-icon').textContent = h < 5.5 || h >= 19 ? '🌙' : h < 8 ? '🌅' : h < 16.5 ? '☀️' : '🌇'; }
-  setStreet(name) { if (name !== this._street) { this._street = name; $('street').textContent = name || ''; } }
+  // ----- Cài đặt: năm ngăn; phần của riêng giao diện tự lo ở đây, phần còn lại main.js nghe -----
+  setupSettings() {
+    const tabs = [...document.querySelectorAll('#s-tabs [role="tab"]')], show = (t) => { for (const b of tabs) { const on = b === t; b.setAttribute('aria-selected', on); $(b.getAttribute('aria-controls')).classList.toggle('hidden', !on); } $('settings').firstElementChild.scrollTop = 0; }; for (const t of tabs) t.addEventListener('click', () => show(t));
+    const P = this.prefs, seg = (id, f) => document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener('click', () => { f(b.dataset.v); this.markPrefs(); }));
+    seg('s-size', (v) => P.set('size', +v)); seg('s-contrast', (v) => P.set('contrast', +v)); seg('s-caps', (v) => P.set('caps', v === 'auto' ? 'auto' : v)); seg('s-hold', (v) => P.set('hold', +v)); seg('s-lefty', (v) => P.set('lefty', +v)); seg('s-vibe', (v) => { P.set('vibe', +v); this.input.buzz(0.4, 60); }); seg('s-sens', (v) => P.set('sens', +v)); seg('s-invert', (v) => P.set('invert', +v)); seg('s-hud', (v) => P.set('rest', v === '2' ? 1 : v === '0' ? 0 : P.get('rest')));
+    seg('s-full', (v) => { const d = document; try { const p = v === '1' ? d.documentElement.requestFullscreen({ navigationUI: 'hide' }) : d.fullscreenElement && d.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch { /* */ } }); if (!document.fullscreenEnabled) $('row-full').classList.add('hidden'); // điện thoại không cho trang web chiếm màn hình thì giấu hẳn hàng này
+    document.addEventListener('fullscreenchange', () => { this.input.release(); this.arrange(); this.markPrefs(); }); $('s-time').addEventListener('click', () => { this.close(); this.input.press('time'); });
+  }
+  mark(id, attr, val) { document.querySelectorAll(`#${id} button`).forEach((b) => { const on = b.dataset[attr] === String(val); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  markPrefs() { const P = this.prefs; for (const [id, k] of [['s-size', 'size'], ['s-contrast', 'contrast'], ['s-caps', 'caps'], ['s-hold', 'hold'], ['s-lefty', 'lefty'], ['s-vibe', 'vibe'], ['s-sens', 'sens'], ['s-invert', 'invert']]) this.mark(id, 'v', P.get(k)); this.mark('s-full', 'v', document.fullscreenElement ? 1 : 0); this.mark('s-hud', 'v', this.pure ? 1 : P.get('rest') ? 2 : 0); }
+
+  setCounts(v, t, m) { const key = `${v}/${t} ${money(m)}`; if (key === this._counts) return; if (this._v !== undefined) { if (v !== this._v) this.wake('bar', 6); if (m !== this._m) this.wake('wallet', 7); } this._counts = key; this._v = v; this._m = m; $('count').textContent = `${v}/${t}`; $('money').textContent = money(m); }
+  setClock(h, d) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60), was = this._h; this._h = h; if (was !== undefined && Math.min(Math.abs(h - was), 24 - Math.abs(h - was)) > 0.3) this.wake('clock', 8); else if (was !== undefined && Math.floor(was) !== hh) this.wake('clock', 4); // vừa nhảy giờ, hoặc vừa sang giờ mới
+    $('clock-time').textContent = `${T('dow')[d]} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; $('clock-icon').textContent = h < 5.5 || h >= 19 ? '🌙' : h < 8 ? '🌅' : h < 16.5 ? '☀️' : '🌇'; }
+  setStreet(name) { if (name !== this._street) { this._street = name; $('street').textContent = name || ''; if (name) this.wake('street', 7); } }
   setSpeed(kmh) { $('speedo').classList.toggle('hidden', kmh === null); if (kmh !== null) $('kmh').textContent = Math.round(kmh); }
 
   // la bàn: tối đa ba gợi ý, mũi tên chỉ hướng so với hướng nhìn
@@ -62,26 +92,37 @@ export class Hud {
     else if (this.toastT > 0.4 && this._toastText !== text) { if (this.queue.length < 3) this.queue.push([text, secs, who, face]); return; }
     this._toastWho = who;
     this._toastText = text; $('toast-who').textContent = who ? who + ':' : ''; $('toast-text').textContent = text; $('toast-face').textContent = face;
-    const t = $('toast'); t.classList.remove('hidden'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; this.toastT = secs;
+    $('toast-face').style.display = face ? '' : 'none'; const t = $('toast'); t.classList.remove('hidden'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; this.toastT = secs;
   }
   bubble(text) { const b = $('bubble'); b.textContent = text; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.add('hidden'), 900); }
-  prompt(key, text) { const p = $('prompt'); if (!text) { if (this._prompt) { p.classList.add('hidden'); this._prompt = null; } return; } if (this._prompt === text) return; this._prompt = text; p.innerHTML = ''; { const b = document.createElement('b'); b.textContent = this.touch ? '👆' : key; p.appendChild(b); } p.appendChild(document.createTextNode(text)); p.classList.remove('hidden'); }
+  // lời nhắc trơn, không gắn với việc nào ("bước đi để đứng dậy"); key là tên việc để tra tên nút
+  prompt(key, text) { this.label(key && text ? { key, text } : null); }
+  // nhãn một việc: full là hiện chữ (quen tay rồi thì chỉ còn nút), other là việc kế bên, k là vòng giữ nút 0..1
+  deed(o, text, full, other, k) { this.label({ key: 'interact', text, full, other, ring: !!o.hold }); if (o.hold) { const r = this._ring; if (r && Math.abs((this._k || 0) - k) > 0.004) { this._k = k; r.style.setProperty('--k', k.toFixed(3)); } } }
+  label(v) {
+    const P = $('prompt'); if (!v) { if (this._prompt) { P.classList.add('hidden'); this._prompt = null; $('t-use').classList.add('an'); } return; }
+    const full = v.full !== false, sig = `${v.key}|${v.text}|${full}|${v.other || ''}`; if (this._prompt === sig) return; const was = this._prompt; this._prompt = sig;
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }, a = el('div', 'viec'), key = el('span', `phim${v.ring ? ' vong' : ''}`, this.keys.name(v.key)); key.setAttribute('aria-hidden', 'true'); a.append(key, el('span', 'chu', v.text)); this._ring = v.ring ? key : null; this._k = 0; P.replaceChildren(a);
+    if (v.other) { const b = el('div', 'kia'), q = el('span', 'phim', this.keys.name('alt')); q.setAttribute('aria-hidden', 'true'); b.append(q, el('span', '', v.other)); P.append(b); }
+    P.setAttribute('aria-label', v.text); P.classList.toggle('gon', !full); P.classList.remove('hidden'); if (!was) { P.style.animation = 'none'; void P.offsetWidth; P.style.animation = ''; } $('t-use').classList.toggle('an', v.key !== 'interact');
+  }
   fare(f, name) {
     const el = $('fare'); if (!f || f.state !== 'ride') { el.classList.add('hidden'); return; }
     el.classList.remove('hidden'); const L = lang();
     $('fare-face').textContent = f.cust ? f.cust.face : '🙋'; $('fare-name').textContent = name; $('fare-dest').textContent = `${T('fare_to')} ${f.dest.place.name[L] || f.dest.place.name.vi}`;
-    $('fare-dist').textContent = dist(f.left || 0); $('fare-money').textContent = money(f.fareNow()); $('fare-comfort').style.width = `${Math.round(f.comfort * 100)}%`;
+    $('fare-dist').textContent = dist(f.left || 0); $('fare-money').textContent = money(f.fareNow()); $('fare-comfort').style.width = `${Math.round(f.comfort * 100)}%`; $('fare-comfort').parentNode.setAttribute('aria-valuenow', Math.round(f.comfort * 100));
   }
   // Đổi ngôn ngữ: dịch lại ngay mọi chữ đang hiển thị (lời nhắn, hàng chờ, lời nhắc phím, thẻ địa danh).
   relang(from) {
     if (this.toastT > 0) { this._toastText = retranslate(this._toastText, from); this._toastWho = retranslate(this._toastWho, from); $('toast-text').textContent = this._toastText; $('toast-who').textContent = this._toastWho ? this._toastWho + ':' : ''; }
     for (const q of this.queue) { q[0] = retranslate(q[0], from); q[2] = retranslate(q[2], from); }
-    this._prompt = null; this._street = null;
+    this._prompt = null; this._street = null; this._counts = null; this.help();
     if (this.cardItem && !$('card').classList.contains('hidden')) { const it = this.cardItem, L = lang(); $('c-kind').textContent = `${it.icon} ${T('kind_' + it.kind)} · ${T('page_' + it.page)}`; $('c-name').textContent = it.name[L] || it.name.vi; $('c-desc').textContent = it.desc?.[L] || it.desc?.vi || ''; $('c-extra').textContent = [it.year ? `${T('built')} ${it.year}` : '', it.street || ''].filter(Boolean).join(' · '); $('c-next').textContent = ''; $('stampmark').textContent = T('stamped'); $('c-hint').textContent = this.touch ? T('readTouch') : T('read'); }
     const b = $('bubble'); if (!b.classList.contains('hidden')) b.textContent = retranslate(b.textContent, from);
   }
   flash() { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
   update(dt) {
+    this.rest(dt); const m = this.input.mode(); if (m !== this._mode) { this._mode = m; $('touchbtns').classList.toggle('xe', m === 'bike'); this.arrange(); this.wake('map', 12); this.wake('compass', 12); }
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { $('toast').classList.add('hidden'); const n = this.queue.shift(); if (n) this.toast(...n); } }
     if (this.cardT > 0) { this.cardT -= dt; if (this.cardT <= 0) this.hideCard(); }
   }
@@ -110,8 +151,8 @@ export class Hud {
     this.open('album');
   }
   openSettings(quality, audio, weather, perf, view = {}) {
-    const mark = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val)));
-    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather); mark('s-season', 's', view.season || 'auto'); mark('s-view', 'v', view.first ? 1 : 0); mark('s-motion', 'v', view.calm ? 0 : 1); mark('s-hud', 'v', view.pure ? 1 : 0);
+    const mark = (id, attr, val) => this.mark(id, attr, val); this.pure = !!view.pure;
+    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather); mark('s-season', 's', view.season || 'auto'); mark('s-view', 'v', view.first ? 1 : 0); mark('s-motion', 'v', view.calm ? 0 : 1); this.markPrefs();
     $('s-perf').textContent = perf; this.open('settings');
   }
 }
