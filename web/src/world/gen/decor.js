@@ -19,7 +19,7 @@ const bikes = () => BIKES || (BIKES = [motorbike(new G(), 'wave', 0), motorbike(
 
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
-  const W = ctx.world, extraWalls = [], folk = [];
+  const W = ctx.world, extraWalls = [], folk = [], eaves = [], saddles = [];
   env.book = addressBook(); streetLife(ctx, env, folk);
 
   // ===== mặt tiền =====
@@ -39,6 +39,7 @@ export function decorate(ctx, env) {
         g.rgb(c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1).quad([-aw / 2, yb - 0.2, out], [aw / 2, yb - 0.2, out], [aw / 2, yb, out], [-aw / 2, yb, out]);
         g.rgb(0.2, 0.2, 0.2).tube([-aw / 2 + 0.05, yb, out], [-aw / 2 + 0.05, ya - 0.5, 0.04], 0.012, 3).tube([aw / 2 - 0.05, yb, out], [aw / 2 - 0.05, ya - 0.5, 0.04], 0.012, 3);
       }
+      if (hash(s, 2) < 0.55) { const out = 1.1 + hash(s, 4) * 0.8; eaves.push(mx + f.nx * out, mz + f.nz * out, Math.atan2(f.nx, f.nz), bw - 0.2, CURB + fh * 0.74 - 0.48 - out * 0.12); } // mép hiên, cho nước nhỏ giọt (engine/scraps.js)
       // biển vẫy vuông góc mặt nhà ở tầng hai
       if (f.floors > 1 && hash(s, 5) < 0.2) {
         const c2 = SIGN_LIN[Math.floor(hash(s, 6) * 10)], sx = (hash(s, 7) < 0.5 ? -1 : 1) * (bw / 2 - 0.12), yb = fh * 1.12;
@@ -85,7 +86,7 @@ export function decorate(ctx, env) {
         for (let i = 0; i < n; i++) {
           const bx = (i - (n - 1) / 2) * 0.72 + (hash(s, 13) - 0.5) * 0.6;
           g.push().move(bx, 0, 1.25 + hash(s + i, 14) * 0.25).rotY(Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)).rotX(0.16);
-          g.add(B[Math.floor(hash(s + i, 17) * B.length)], BIKE_TINT[Math.floor(hash(s + i, 18) * BIKE_TINT.length)]); g.pop(); env.nBikes++;
+          g.add(B[Math.floor(hash(s + i, 17) * B.length)], BIKE_TINT[Math.floor(hash(s + i, 18) * BIKE_TINT.length)]); g.pop(); env.nBikes++; { const lz = 1.25 + hash(s + i, 14) * 0.25; saddles.push(mx + f.nz * bx + f.nx * lz, mz - f.nx * bx + f.nz * lz, Math.atan2(f.nx, f.nz) + Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)); } // yên xe đỗ, chỗ mèo ngủ (sim/fauna.js)
         }
       }
     }
@@ -261,5 +262,5 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
-  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors);
+  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors); env.extra.eaves = new Float32Array(eaves); env.extra.saddles = new Float32Array(saddles);
 }
