@@ -1,7 +1,6 @@
 // Sổ người quen: ai đã nói chuyện với mình thì có một thẻ. Tên hoặc cách gọi, gặp ở đâu, hay ở đó lúc nào (suy từ lịch thật của người ấy), quen tới đâu, nhớ gì về nhau.
 // Chân dung vẽ bằng SVG theo đúng vóc dáng, tóc, áo, nón của người ấy ngoài phố.
 import { lang } from './i18n.js';
-import { bio } from '../sim/bio.js';
 import { hash } from '../core/util.js';
 
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -29,7 +28,7 @@ export class People {
   open() {
     const { talk } = this, i = lang() === 'en' ? 1 : 0, C = talk.chat, box = $('people-list'); box.textContent = ''; const L = [...C.so.values()].sort((a, b) => C.fam(b.id) - C.fam(a.id) || b.d - a.d || b.n - a.n), day = talk.sim.clock.day; $('people-none').classList.toggle('hidden', L.length > 0);
     for (const E of L) {
-      const b = bio(E.id), lv = C.fam(E.id), a = talk.sim.g.crowd.embody(b, E.role), h = C.hay(E), n = C.nhoGi(E).slice(0, 2), c = el('div', 'nguoi'), t = el('div', 'nguoi-t'), pic = el('div', 'nguoi-p'); pic.innerHTML = chanDung(a, b, lv); // SVG do mình dựng từ số, không có chữ của ai trong đó
+      const b = C.ai(E), lv = C.fam(E.id), a = talk.sim.g.crowd.embody(b, E.role), h = C.hay(E), n = C.nhoGi(E).slice(0, 2), c = el('div', 'nguoi'), t = el('div', 'nguoi-t'), pic = el('div', 'nguoi-p'); pic.innerHTML = chanDung(a, b, lv); // SVG do mình dựng từ số, không có chữ của ai trong đó
       const top = el('div', 'nguoi-h'); top.append(el('b', '', talk.ghi(E, i)), el('span', `muc m${lv}`, QUEN[lv][i])); t.append(top);
       const noi = E.ten ? (E.pho ? [`Gặp ở ${tenThuong(E.pho)}`, `Met on ${E.pho.replace(/^(Phố|Đường) /, '')}`][i] : '') : '', gap = E.d === day ? ['hôm nay', 'today'] : day - E.d === 1 ? ['hôm qua', 'yesterday'] : [`${day - E.d} hôm trước`, `${day - E.d} days ago`]; t.append(el('p', 'small', [noi, i ? `${E.n > 1 ? `met ${E.n} times, last ` : 'met '}${gap[1]}` : `${E.n > 1 ? `gặp ${E.n} lần, lần cuối ` : 'gặp '}${gap[0]}`].filter(Boolean).join(', ').replace(/^./, (q) => q.toUpperCase())));
       if (h.luc) { const p = el('p', 'small luc'); p.append(el('span', '', `${h.luc[i].charAt(0).toUpperCase()}${h.luc[i].slice(1)}`)); if (h.mai) p.append(el('b', '', `${h.mai[i]}`)); t.append(p); } if (n.length) { const u = el('ul'); for (const q of n) u.append(el('li', '', q[i])); t.append(u); }

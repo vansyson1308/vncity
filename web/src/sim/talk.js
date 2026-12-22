@@ -1,8 +1,7 @@
 // Lời nói: bấm E với bất kỳ ai trên phố thì có chuyện để nói; người phố buông lời theo việc vừa xảy ra; đứng gần hai người đang nói thì nghe lỏm được; ai quen thì vào sổ.
 // Nội dung câu nằm ở chat.js (thuần, thử được bằng Node). Tệp này lo phần đứng ngoài phố: ai ở trước mặt, bắt họ dừng lại, khi nào thì thôi, ai được nói lúc nào.
 // Phố không được thành cái chợ chữ: một câu buông lời mỗi GAP giây cả phố, mỗi người MUTE giây, tối đa ba bong bóng một lúc.
-import { Chat, laDan } from './chat.js';
-import { bio } from './bio.js';
+import { Chat } from './chat.js';
 import { hoa } from './address.js';
 import { ChatBox } from '../ui/chat.js';
 import { People } from '../ui/people.js';
@@ -54,7 +53,7 @@ export class Talk {
   }
   // ghi vào sổ: chỉ người còn gặp lại được
   keep(c) {
-    const { a, E, P } = c; if (!this.chat.so.has(P.id) || a.pid[0] === 'v' || a.pid.endsWith(':m')) { if (a.pid[0] === 'v' || a.pid.endsWith(':m')) this.chat.so.delete(a.pid); return; } E.x = +a.x.toFixed(1); E.z = +a.z.toFixed(1); E.pho = this.chat.street(a.x, a.z) || E.pho || ''; const v = a.seat ? this.chat.env.venue(a) : null, s = a.seat ? this.chat.env.seat(a) : null; E.v = v ? v.kind : null; E.role = a.role || 0; E.bn = a.vendor ? 1 : 0; if (s && laDan(a.b)) E.s = [s.role, s.h0, s.h1]; else if (!a.seat) E.s = null; const r = this.sim.memory.of(a.pid); if (r) r.giu = 1;
+    const { a, E, P } = c; if (!this.chat.so.has(P.id) || a.pid[0] === 'v' || a.pid.endsWith(':m')) { if (a.pid[0] === 'v' || a.pid.endsWith(':m')) this.chat.so.delete(a.pid); return; } E.x = +a.x.toFixed(1); E.z = +a.z.toFixed(1); E.pho = this.chat.street(a.x, a.z) || E.pho || ''; const v = a.seat ? this.chat.env.venue(a) : null, s = a.seat ? this.chat.env.seat(a) : null; E.v = v ? v.kind : null; E.role = a.role || 0; E.bn = a.vendor ? 1 : 0; if (a.pid[0] === 's') E.g = { job: a.b.job, fem: a.b.fem, age: a.b.age }; if (s) E.s = [s.role, s.h0, s.h1]; else if (!a.seat) E.s = null; const r = this.sim.memory.of(a.pid); if (r) r.giu = 1;
     if (this.chat.so.size > CAP) { let k = null, w = 1e9; for (const [id, e] of this.chat.so) { const u = this.chat.fam(id) * 30 + (e.ten ? 30 : 0) + e.d; if (id !== a.pid && u < w) { w = u; k = id; } } this.chat.so.delete(k); const q = this.sim.memory.get(k); if (q) q.giu = 0; }
   }
 
@@ -110,7 +109,7 @@ export class Talk {
   // hẹn gặp lại: từ sổ người quen, thêm một chấm trên la bàn
   find(E) { this.pin = { x: E.x, z: E.z, id: E.id, icon: '🙂', name: { vi: this.ghi(E, 0), en: this.ghi(E, 1) }, till: this.sim.clock.play + 900, hen: true }; }
   // tên ghi trong sổ: biết tên thì tên, chưa thì "bà hàng nước phố Hàng Bè"
-  ghi(E, i = lang() === 'en' ? 1 : 0) { const b = bio(E.id); return hoa(this.chat.label({ b, pid: E.id, role: E.role, vendor: !!E.bn, seat: !!E.s || !!E.v, act: E.act, x: E.x, z: E.z, clip: 'sit', cho: E.v }, undefined, true)[i]); }
+  ghi(E, i = lang() === 'en' ? 1 : 0) { const b = this.chat.ai(E); return hoa(this.chat.label({ b, pid: E.id, role: E.role, vendor: !!E.bn, seat: !!E.s || !!E.v, act: E.act, x: E.x, z: E.z, clip: 'sit', cho: E.v }, undefined, true)[i]); }
 
   // ----- lưu -----
   save() { return { v: 1, so: [...this.chat.so.values()].map((E) => ({ ...E, ke: E.ke.slice(-8) })) }; }
