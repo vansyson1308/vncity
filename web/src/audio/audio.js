@@ -173,6 +173,7 @@ export class Audio {
   // Mỗi khung hình. s = { riding, speed (m/s), throttle (0..1), full (mở hết ga), brake (0..1), night (0..1), calm }; những số khác main.js gửi kèm nay sim/sound.js tự đọc
   update(dt, s) {
     const c = this.ctx; if (!this.on) return; const t = c.currentTime;
+    this._dt = (this._dt || 0) + dt; if (this._dt < 0.03) return; dt = Math.min(0.1, this._dt); this._dt = 0; // chỉnh giọng máy 30 lần một giây là quá đủ: mỗi lần chỉnh là mười mấy lệnh sang luồng âm thanh
     // bảng đang mở thì thế giới đứng yên: tiếng phố lùi ra xa
     if (this.space) { this.still = this.live === this._live ? this.still + dt : 0; this._live = this.live; const k = this.still > 0.3 ? 0.3 : 1; if (k !== this._far) { this._far = k; this.space.all.gain.setTargetAtTime(k, t, 0.25); } }
     const v = Math.abs(s.speed), thr = Math.max(0, s.throttle || 0);

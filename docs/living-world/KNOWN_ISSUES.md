@@ -36,4 +36,3 @@ Cập nhật 22/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 ## Chuyện phố
 
 - Lúc dàn cảnh một chuyện phố có một khung dài 8 tới 11 ms.
-- Bài nghiệm thu C9 (bảng vừa khung hình) chỉ kiểm được bảng Hộ chiếu và Bản đồ.

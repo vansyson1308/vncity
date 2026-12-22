@@ -10,8 +10,11 @@ export class Minimap {
   setBitmap(bmp, ppm) { this.bitmap = bmp; this.ppm = ppm; }
 
   draw(player, camYaw, marks, riding) {
-    if (++this.tick % 2 || !this.c.offsetWidth) return;
-    const g = this.g, S = this.c.width, h = S / 2, b = this.world.bounds, px = player.pos.x, pz = player.pos.z;
+    if (++this.tick % 2) return; const px = player.pos.x, pz = player.pos.z, V = this._v || (this._v = { x: 1e9, z: 0, c: 0, y: 0, n: 0 });
+    // đứng yên thì khỏi vẽ lại (chừng nửa giây một lần cho mốc và khách mới hiện). Hỏi offsetWidth bắt trình duyệt dàn lại trang, nên thưa thôi
+    const im = Math.abs((riding ? 190 : 115) - this.R) < 1 && Math.abs(px - V.x) + Math.abs(pz - V.z) < 0.25 && Math.abs(camYaw - V.c) + Math.abs(player.yaw - V.y) < 0.012; if (im && ++V.n < 15) return; if (!im || V.n >= 15) V.n = 0;
+    if (this.show === undefined || this.tick % 32 === 0) this.show = this.c.offsetWidth > 0; if (!this.show) return; V.x = px; V.z = pz; V.c = camYaw; V.y = player.yaw;
+    const g = this.g, S = this.c.width, h = S / 2, b = this.world.bounds;
     this.R += ((riding ? 190 : 115) - this.R) * 0.05; const R = this.R, s = h / R;
     g.save(); g.clearRect(0, 0, S, S);
     g.beginPath(); g.arc(h, h, h, 0, 7); g.clip();

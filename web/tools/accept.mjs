@@ -207,11 +207,11 @@ if (want('b1') || want('b2') || want('b4') || want('c1')) {
     const r = await page.evaluate(async () => { const g = window.__game, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms)); g.setLang('en'); void sleep; const keep = g.passport.rides; g.passport.rides = 1; g.hud.openBook(g.passport); const one = document.getElementById('rank').textContent; g.passport.rides = 2; g.hud.openBook(g.passport); const two = document.getElementById('rank').textContent; g.passport.rides = keep; g.hud.close(); g.setLang('vi'); return { one, two }; });
     /\b1 ride\b/.test(r.one) && /\b2 rides\b/.test(r.two) ? ok(`C8: "${r.one.match(/\d+ rides?/)[0]}" và "${r.two.match(/\d+ rides?/)[0]}"`) : fail(`C8: số ít/số nhiều sai: "${r.one}" | "${r.two}"`);
   }
-  // C9: bảng Hộ chiếu và Bản đồ vừa khung 1140 × 670, không phải cuộn
+  // C9: bảng Hộ chiếu và Bản đồ vừa khung 1140 × 670, không phải cuộn; bảng phải đang mở thật, bảng đóng cao 0 px thì cái gì cũng vừa
   for (const [id, key] of [['book', null], ['map', 'map']]) {
-    const r = await page.evaluate(async ([id, key]) => { const g = window.__game, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms)); if (key) { g.hud.close(); await sleep(100); g.input.press(key); await sleep(600); } const p = document.querySelector(`#${id} .paper`), b = p.getBoundingClientRect(); return { h: Math.round(b.height), top: Math.round(b.top), bottom: Math.round(b.bottom), scroll: p.scrollHeight - p.clientHeight, vh: innerHeight }; }, [id, key]);
+    const r = await page.evaluate(async ([id, key]) => { const g = window.__game, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms)); g.hud.close(); await sleep(100); if (key) g.input.press(key); else g.hud.openBook(g.passport); await sleep(600); const p = document.querySelector(`#${id} .paper`), b = p.getBoundingClientRect(); return { h: Math.round(b.height), top: Math.round(b.top), bottom: Math.round(b.bottom), scroll: p.scrollHeight - p.clientHeight, vh: innerHeight }; }, [id, key]);
     console.log('c9', id, JSON.stringify(r));
-    r.top >= 0 && r.bottom <= r.vh && r.scroll <= 1 ? ok(`C9: bảng ${id} cao ${r.h} px, vừa khung ${r.vh} px, không cuộn`) : fail(`C9: bảng ${id} không vừa khung: ${JSON.stringify(r)}`);
+    r.h > 200 && r.top >= 0 && r.bottom <= r.vh && r.scroll <= 1 ? ok(`C9: bảng ${id} cao ${r.h} px, vừa khung ${r.vh} px, không cuộn`) : fail(`C9: bảng ${id} không vừa khung: ${JSON.stringify(r)}`);
     await page.screenshot({ path: path.join(OUT, `c9_${id}.png`), timeout: SLOW });
   }
   await page.evaluate(() => { window.__game.hud.close(); });

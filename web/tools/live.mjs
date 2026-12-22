@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { launch } from './postcards.mjs';
 const [out = 'shots', ...only] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
-const PLACES = { hang_be: ['h=7.6&at=163,-405&yaw=3.1', 100], bo_ho: ['h=17.4&yaw=0.4', 90], pho_phap: ['h=12&street=Phố Tràng Tiền&along=0.5', 90], hang_dao: ['h=19.6&thu=5&at=-37,-150&yaw=3.1', 90] };
+const PLACES = { hang_be: ['h=7.6&at=163,-405&yaw=3.1', 100], bo_ho: ['h=17.4&yaw=0.4', 90], pho_phap: ['h=12&street=Phố Tràng Tiền&along=0.5', 90], hang_dao: ['h=19.6&thu=5&street=Phố Hàng Đào&along=0.5', 90] };
 const Q = Object.keys(PLACES).filter((k) => !only.length || only.includes(k)); let bad = 0;
 await Promise.all([0, 1, 2].slice(0, Q.length).map(async () => { const { browser, url, close } = await launch(); while (Q.length) { const name = Q.shift(), [q, secs] = PLACES[name], page = await browser.newPage({ viewport: { width: 960, height: 540 } }), er = []; page.on('pageerror', (e) => er.push(e.message)); await page.addInitScript(() => { window.__norender = true; });
   await page.goto(`${url}?shot&fresh&lang=vi&q=medium&${q}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 100000 });

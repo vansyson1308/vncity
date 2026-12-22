@@ -64,13 +64,13 @@ export class Hud {
     const el = $('compass'), L = lang();
     while (el.children.length < sugs.length) { const d = document.createElement('div'); d.className = 'pick'; d.innerHTML = '<span class="ic"></span><span class="nm"></span><b></b><span class="arr">➤</span>'; el.appendChild(d); }
     for (let i = 0; i < el.children.length; i++) {
-      const c = el.children[i], sg = sugs[i]; c.style.display = sg ? '' : 'none'; if (!sg) continue;
-      c.classList.toggle('first', i === 0);
+      const c = el.children[i], sg = sugs[i]; if (c._co !== !!sg) { c._co = !!sg; c.style.display = sg ? '' : 'none'; } if (!sg) continue;
+      if (c._dau !== (i === 0)) { c._dau = i === 0; c.classList.toggle('first', c._dau); }
       const ic = c.children[0], nm = c.children[1]; if (ic.textContent !== sg.icon) ic.textContent = sg.icon; const name = sg.name[L] || sg.name.vi; if (nm.textContent !== name) nm.textContent = name;
-      c.children[2].textContent = dist(sg.d);
+      const xa = dist(sg.d); if (c._xa !== xa) { c._xa = xa; c.children[2].textContent = xa; }
       // góc so với hướng nhìn: 0 là thẳng phía trước
       const a = Math.atan2(sg.x - px, sg.z - pz) - (camYaw + Math.PI);
-      c.children[3].style.transform = `rotate(${-a - Math.PI / 2}rad)`;
+      if (!(Math.abs(a - c._goc) < 0.02)) { c._goc = a; c.children[3].style.transform = `rotate(${-a - Math.PI / 2}rad)`; } // chỉ đụng tới trang khi có gì đổi
     }
   }
 
