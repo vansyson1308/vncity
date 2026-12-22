@@ -53,8 +53,8 @@ export class Life {
   // Hàng xếp theo gần, theo quen, rồi theo hạng cố định của từng người: máy yếu thấy ít người hơn nhưng vẫn là đúng những người ấy.
   // Người kế tiếp nên hiện ra quanh (px, pz): trước hết là người trong sổ tay đang đi ngược lại gần, rồi dân phố đang có chuyến, thiếu nữa mới tới khách vãng lai.
   // Trả về { b, legs, len, s, dir, wait, act, to } · s: đã đi được bao nhiêu mét trên lộ trình · dir: 1 đang đi, -1 đang về
-  next(px, pz, warm = false) {
-    for (const [id, e] of this.ledger) { if (this.active.has(id)) { this.ledger.delete(id); continue; } const p = this.onPaper(e); if (!p) { this.ledger.delete(id); continue; } const o = this.pointAt(e.trip, p.s); if (Math.hypot(o[0] - px, o[1] - pz) < VIEW - 4) { this.ledger.delete(id); this.stats.back++; return { ...e.trip, s: p.s, dir: p.dir, wait: p.wait, mood: e.mood, seen: true }; } }
+  next(px, pz, warm = false, loc = null) { // loc(trip, s, dir): có đáng hiện ra lúc này không (actors/crowd.js)
+    for (const [id, e] of this.ledger) { if (this.active.has(id)) { this.ledger.delete(id); continue; } const p = this.onPaper(e); if (!p) { this.ledger.delete(id); continue; } const o = this.pointAt(e.trip, p.s); if (Math.hypot(o[0] - px, o[1] - pz) < VIEW - 4 && (!loc || loc(e.trip, p.s, p.dir))) { this.ledger.delete(id); this.stats.back++; return { ...e.trip, s: p.s, dir: p.dir, wait: p.wait, mood: e.mood, seen: true }; } }
     if (this.nhip && (this.ln = (this.ln || 0) + 1) % 2) { const T = this.nhip.lure(px, pz); if (T) return T; } // chỗ đang có giờ đông: bãi tập, cổng trường, chợ, hàng ăn (sim/rhythm.js)
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), h = this.clock.h;
     const at = cx * 1000 + cz; if (warm && this.qAt !== at) { this.q.length = 0; this.queueT = -1; } // vừa vào game hay vừa nhảy sang phố khác: hàng cũ là của chỗ cũ, xếp lại ngay
@@ -62,7 +62,7 @@ export class Life {
       this.queueT = this.clock.play + (warm ? 0 : 2.5); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const q = this.cell(cx + dx, cz + dz); if (q) for (const t of q.trips) if (h >= t.h0 && h < t.h1 && !this.active.has(t.b.id) && !this.ledger.has(t.b.id) && this.done.get(t.b.id) !== q.day * 100 + t.i) this.q.push({ t, q, r: Math.abs(dx) + Math.abs(dz) + hash(t.b.s, 99) * 1.5 - this.mem.level(t.b.id) * 3 }); }
       this.q.sort((a, b) => b.r - a.r);
     }
-    for (let k = 0; k < (warm ? 24 : 4) && this.q.length; k++) { const { t, q } = this.q.pop(); if (h >= t.h1 || this.active.has(t.b.id)) continue; const got = this.start(t, q, px, pz); if (got) { this.stats.resident++; return got; } }
+    for (let k = 0; k < (warm ? 24 : 4) && this.q.length; k++) { const { t, q } = this.q.pop(); if (h >= t.h1 || this.active.has(t.b.id)) continue; const got = this.start(t, q, px, pz); if (got && (!loc || loc(got, got.s, got.dir))) { this.stats.resident++; return got; } }
     return null;
   }
   start(t, q, px, pz) {
