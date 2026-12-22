@@ -13,6 +13,8 @@ export class Picker {
   score(o, v) {
     const p = spot(o), d = o.d ?? (p ? Math.hypot(p.x - v.x, p.z - v.z) : 1.5); let s = (o.tier || 0) * 100 + sat(o.pri || 0) - d * 0.55;
     if (p) { const a = Math.atan2(p.x - v.x, p.z - v.z), off = (y) => Math.abs(Math.atan2(Math.sin(a - y), Math.cos(a - y))), w = Math.min(off(v.yaw), off(v.face ?? v.yaw) + 0.25), near = Math.min(1, Math.hypot(p.x - v.x, p.z - v.z) / 1.1); o.w = w; s -= near * (w < 0.3 ? 0 : (w - 0.3) * 1.9); } else { o.w = 0; s -= 0.35; }
+    // truyện, cuốc xe, món ăn chỉ được ưu tiên tuyệt đối khi mình đang quay về phía ấy; đang đứng trước mặt người khác thì người trước mặt được mời trước
+    if (o.tier > 0 && p && o.w > 1 && Math.hypot(p.x - v.x, p.z - v.z) > 1) s -= o.tier * 100;
     return s;
   }
   choose(list, v) {
