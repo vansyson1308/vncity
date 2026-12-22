@@ -9,7 +9,7 @@ import { L } from '../layers.js';
 import { P, SIGNS, GENERIC, TRADES, SIGN_KIND } from '../signs.js';
 
 // giờ đóng cửa theo ngành: hàng quần áo, kim khí nghỉ sớm; hàng ăn, cà phê, bia thức khuya
-const SLOT = [6, 6, 8, 10, 6, 4, 5, 4, 1, 7];
+const SLOT = [6, 6, 8, 10, 6, 4, 5, 4, 1, 7, 2, 1, 7, 2, 2, 6];
 export function shopFlag(sign, seed) { const k = SIGN_KIND[sign] || 1; return k + 16 * Math.max(0, Math.min(15, SLOT[k] + Math.floor(hash(seed, 71) * 6) - 1)); }
 const pick = (range, r) => range[0] + Math.min(range[1] - 1, Math.floor(r * range[1]));
 
@@ -117,7 +117,7 @@ export function genBuildings(ctx, cx, cz) {
           const top = h + par + (row && !pitched ? Math.floor(hash(bs, 44) * 3) * 0.55 : 0);
           const x0 = ax + dx * t0, z0 = az + dz * t0, x1 = ax + dx * t1, z1 = az + dz * t1;
           bb.wall(x0, z0, x1, z1, 0, top, nx, nz, 0, 1, 0, fl + ((top - h) / h) * fl, [style, (seed + j * 37 + k * 11) & 255, fl, flag], [ly[0], ly[1], tint, sign ? SIGNS[sign][2] : 0]);
-          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], sign, tint, road, seed: bs + j * 7, flag });
+          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], fxs: (seed + j * 37 + k * 11) & 255, sign, tint, road, seed: bs + j * 7, flag });
         }
       }
     }

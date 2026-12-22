@@ -70,6 +70,12 @@ vec3 detailColor(float mid, vec3 base, vec3 P, vec3 N, sampler2D nzTex) {
     float fade = clamp(1.7 - px / 0.05, 0.0, 1.0);
     float joint = smoothstep(0.0, 0.035, f.x) * smoothstep(1.0, 0.965, f.x) * smoothstep(0.0, 0.035, f.y) * smoothstep(1.0, 0.965, f.y);
     c = base * mix(0.94, (0.84 + 0.3 * hash12(id)) * mix(0.6, 1.0, joint), fade) * (0.9 + 0.2 * blot);
+  } else if (mid > 11.5) {    // cói, mây đan: nan ngang dọc xen nhau
+    vec2 q = uv / vec2(0.035, 0.012), f = fract(q); float fade = clamp(1.7 - px / 0.02, 0.0, 1.0);
+    c = base * mix(0.92, (0.72 + 0.4 * abs(sin(f.y * 3.14))) * (0.88 + 0.2 * step(0.5, fract((q.x + floor(q.y)) * 0.5))), fade) * (0.88 + 0.24 * n2.r);
+  } else if (mid > 10.5) {    // tôn sóng: sóng 7,6 cm, chỗ đinh vít chảy gỉ, mép dưới sạm
+    float w = sin(uv.x * 82.0), fade = clamp(1.6 - px / 0.03, 0.0, 1.0); float r = smoothstep(0.52, 0.82, n1.b * 0.5 + n2.r * 0.5);
+    c = base * (0.9 + 0.22 * w * fade) * (0.85 + 0.3 * n2.g); c = mix(c, vec3(0.2, 0.085, 0.04) * (0.7 + 0.6 * n2.r), r * 0.55);
   } else {                    // sơn son, sơn then: mặt sơn bóng hơi loang
     c = base * (0.9 + 0.2 * n2.r);
   }

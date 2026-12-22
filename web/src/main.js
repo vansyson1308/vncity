@@ -318,7 +318,7 @@ async function boot() {
     player.wet = weather.wet > 0.35; traffic.rain = crowd.rain = weather.v.rain; traffic.coat = crowd.coat = weather.coat; crowd.fields = fields;
     sky.update(fixedTime || frozen ? 0 : dt, player.root.position); if (fixedTime || frozen) skyU.uTime.value += dt;
     mats.water.uniforms.uHemi.value.copy(sky.hemi.color).multiplyScalar(sky.hemi.intensity * 0.5);
-    blobs.update(player, traffic, crowd, camera.position);
+    blobs.update(player, traffic, crowd, camera.position, chunks);
     pools.update(skyU.uLit.value, R.r.domElement.height * 0.9); weather.splash.material.uniforms.uPx.value = R.r.domElement.height * 0.9;
     // mắt quen dần: từ quảng trường nắng rẽ vào ngõ râm thì vài giây sau mới nhìn rõ, và ngược lại
     if ((G.encT = (G.encT || 0) - dt) <= 0) { G.encT = 0.5; G.enc = fields.enclosure(player.pos.x, player.pos.z); G.roof = fields.shelter(player.pos.x, player.pos.z); }

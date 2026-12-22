@@ -5,8 +5,9 @@ import { G, MAT } from '../../core/geo.js';
 import { hash } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, isSolemn, roadY } from '../data.js';
 import { L, closeHour } from '../layers.js';
-import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL } from '../signs.js';
+import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL, CELL, partUV } from '../signs.js';
 import { addressBook, streetLife, stool, lowTable, tableware, POSE } from './life.js';
+import { frontHistory, verticalSign } from './patina.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -17,10 +18,31 @@ export { BIKE_TINT };
 let BIKES = null;
 const bikes = () => BIKES || (BIKES = [motorbike(new G(), 'wave', 0), motorbike(new G(), 'scooter', 0), motorbike(new G(), 'wave', 0), motorbike(new G(), 'cub', 0)]);
 
+// Đồ treo trên cột điện: búi cáp cuộn tròn, tủ cáp, chùm công tơ, dây rẽ vào nhà, loa phường, rao vặt dán ngang tầm mắt.
+function poleKit(ctx, g, seed, x, z, gx, gz) {
+  g.rgb(0.015, 0.015, 0.018).ball(gx, CURB + 5.9, gz, 0.26, 6, 3, 0.9, 0.6, seed);
+  const rd = ctx.nearestRoad(x, z, 14, (q) => q.veh && !q.elev), dx = rd ? (x - rd.px) / (rd.d || 1) : 1, dz = rd ? (z - rd.pz) / (rd.d || 1) : 0; g.push().move(gx, CURB, gz).rotY(Math.atan2(dx, dz)); // +z: phía nhà
+  const coils = 1 + ((hash(seed, 40) * 3) | 0); for (let c = 0; c < coils; c++) { const r = 0.22 + hash(seed, 41 + c) * 0.16, y = 5.1 + c * 0.42, a = [], b = []; for (let k = 0; k <= 9; k++) { const t = (k / 9) * 6.2832, q = r * (1 + 0.12 * Math.sin(t * 2 + c)); a.push([Math.cos(t) * q, y + Math.sin(t) * q, -0.17 - c * 0.03]); b.push([Math.cos(t) * (q + 0.055), y + Math.sin(t) * (q + 0.055), -0.17 - c * 0.03]); } g.ribbon(a, b).ribbon(a, b, true); }
+  if (hash(seed, 2) < 0.35) { g.rgb(0.32, 0.34, 0.34).box(-0.25, 4.0, -0.42, 0.25, 4.75, -0.12, 'xXyY'); g.rgb(0.95, 0.95, 0.95).quad([0.25, 4.0, -0.42], [-0.25, 4.0, -0.42], [-0.25, 4.75, -0.42], [0.25, 4.75, -0.42], partUV(CELL.bits, 0.754, 0.996)); }
+  if (hash(seed, 44) < 0.45) { g.rgb(0.4, 0.41, 0.4).box(-0.3, 2.9, 0.1, 0.3, 3.5, 0.3, 'xXyY').rgb(0.95, 0.95, 0.95); g.quad([-0.3, 2.9, 0.3], [0.3, 2.9, 0.3], [0.3, 3.5, 0.3], [-0.3, 3.5, 0.3], partUV(CELL.bits, 0.254, 0.496)).quad([0.3, 2.9, 0.1], [-0.3, 2.9, 0.1], [-0.3, 3.5, 0.1], [0.3, 3.5, 0.1], partUV(CELL.bits, 0.254, 0.496)); }
+  if (hash(seed, 45) < 0.6) { const u = Math.floor(hash(seed, 46) * 3) / 3; g.rgb(0.85, 0.85, 0.82).quad([0.13, 1.35, -0.155], [-0.13, 1.35, -0.155], [-0.13, 1.6, -0.155], [0.13, 1.6, -0.155], partUV(CELL.ads, u + 0.01, u + 0.32)); }
+  if (hash(seed, 47) < 0.16) for (const [yy, a] of [[6.9, -1.1], [7.15, 1.0]]) { g.push().move(0, yy, 0).rotY(a).rotX(Math.PI / 2 - 0.12); g.rgb(0.42, 0.45, 0.46).cyl(0, 0.12, 0, 0.05, 0.07, 0.16, 7, false).lathe(0, 0.28, 0, [[0.06, 0], [0.09, 0.16], [0.2, 0.32]], 9); g.rgb(0.05, 0.05, 0.055).disc(0, 0.52, 0, 0.15, 8, 1); g.pop(); } // loa phường hai miệng quay hai đầu phố
+  g.rgb(0.012, 0.012, 0.015); for (let c = 0; c < 2; c++) { const lx = (hash(seed, 48 + c) - 0.5) * 9, W = 1.5 + (rd ? 0.4 : 0), a = [], b = []; for (let k = 0; k <= 3; k++) { const t = k / 3, y = 5.7 + c * 0.3 + (3.7 - 5.7) * t - 0.5 * t * (1 - t); a.push([lx * t, y - 0.02, W * t]); b.push([lx * t, y + 0.02, W * t]); } g.ribbon(a, b).ribbon(a, b, true); } // dây rẽ vào nhà
+  g.pop();
+}
+
+// Phố cổ hẹp mắc đèn đường luôn vào cột điện: cột nào quanh 15 m chưa có đèn thì thêm một cần đèn với ra lòng đường.
+function poleLamp(ctx, g, lamps, x, z, gx, gz) {
+  for (let i = 0; i < lamps.length; i += 6) if (lamps[i + 4] < 2 && (lamps[i] - x) ** 2 + (lamps[i + 2] - z) ** 2 < 225) return;
+  const rd = ctx.nearestRoad(x, z, 14, (q) => q.veh && !q.elev); if (!rd) return; const l = rd.d || 1, dx = (rd.px - x) / l, dz = (rd.pz - z) / l, r = Math.min(1.7, l); g.push().move(gx, CURB, gz).rotY(Math.atan2(dx, dz));
+  g.rgb(0.3, 0.31, 0.31).tube([0, 6.2, 0], [0, 6.75, r - 0.3], 0.03, 4).box(-0.11, 6.72, r - 0.35, 0.11, 6.84, r + 0.2, 'xXYZz').rgb(1, 0.72, 0.4).glow(1).box(-0.09, 6.7, r - 0.3, 0.09, 6.72, r + 0.15, 'y').glow(0); g.pop();
+  lamps.push(x + dx * r, 6.7 + CURB, z + dz * r, 11, 0, 0);
+}
+
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
   const W = ctx.world, extraWalls = [], folk = [];
-  env.book = addressBook(); streetLife(ctx, env, folk);
+  env.book = addressBook(); streetLife(ctx, env, folk); env.bikeAt = new Set(); const shade = env.extra.shade || (env.extra.shade = []); // shade: chỗ cần bóng tiếp xúc [x, y, z, hướng, nửa rộng, nửa sâu] (engine/blobs.js)
 
   // ===== mặt tiền =====
   for (const f of bld.fronts) {
@@ -41,9 +63,7 @@ export function decorate(ctx, env) {
       }
       // biển vẫy vuông góc mặt nhà ở tầng hai
       if (f.floors > 1 && hash(s, 5) < 0.2) {
-        const c2 = SIGN_LIN[Math.floor(hash(s, 6) * 10)], sx = (hash(s, 7) < 0.5 ? -1 : 1) * (bw / 2 - 0.12), yb = fh * 1.12;
-        g.rgb(c2[0], c2[1], c2[2]).glow(0.35).box(sx - 0.05, yb, 0.1, sx + 0.05, yb + 1.5, 0.75).glow(0);
-        g.rgb(0.9, 0.9, 0.85).glow(0.35).box(sx - 0.055, yb + 0.25, 0.2, sx + 0.055, yb + 1.25, 0.65, 'xX').glow(0);
+        verticalSign(g, f.sign, s, bw, fh, f.floors);
       }
       if (open) { const k = f.flag & 15; lamps.push(mx + f.nx * 0.9, 3, mz + f.nz * 0.9, 4.4, k === 6 ? 5 : k === 9 ? 4 : k === 3 && hash(s, 8) < 0.12 ? 9 : hash(s, 8) < 0.4 ? 4 : 3, closeHour(f.flag >> 4)); }
     }
@@ -53,20 +73,19 @@ export function decorate(ctx, env) {
       for (let i = 1; i <= top; i++) {
         const y = i * fh + fh * 0.15, w2 = bw / 2 - 0.22;
         if (f.up === 0 || f.up === 2 || f.up === 4) {
-          g.rgb(0.55, 0.54, 0.5).box(-w2, y - 0.1, 0, w2, y, 0.8);
-          if (f.up === 4) { const t = PAL_LIN[f.tint]; g.rgb(t[0] * 0.75, t[1] * 0.75, t[2] * 0.75).box(-w2, y, 0.7, w2, y + 0.82, 0.8); }
+          g.rgb(0.55, 0.54, 0.5).box(-w2, y - 0.1, 0, w2, y, 0.8, 'xXyYZ');
+          if (f.up === 4) { const t = PAL_LIN[f.tint]; g.rgb(t[0] * 0.75, t[1] * 0.75, t[2] * 0.75).box(-w2, y, 0.7, w2, y + 0.82, 0.8, 'xXYzZ'); }
           else {
             if (f.up === 0) g.rgb(0.03, 0.035, 0.04); else g.rgb(0.5, 0.52, 0.54).gloss(0.7);
-            g.box(-w2, y + 0.78, 0.76, w2, y + 0.83, 0.8, 'yYzZ').box(-w2, y + 0.4, 0.77, w2, y + 0.43, 0.8, 'zZ');
-            for (const px of [-w2, 0, w2 - 0.04]) g.box(px, y, 0.76, px + 0.04, y + 0.8, 0.8, 'xXzZ');
-            g.box(-w2, y, 0.02, -w2 + 0.03, y + 0.83, 0.8, 'xX').box(w2 - 0.03, y, 0.02, w2, y + 0.83, 0.8, 'xX').gloss(0);
+            g.box(-w2, y + 0.78, 0.76, w2, y + 0.83, 0.8, 'yYZ').box(-w2, y + 0.4, 0.77, w2, y + 0.43, 0.8, 'Z');
+            for (const px of [-w2, -w2 / 3, w2 / 3, w2 - 0.04]) g.box(px, y, 0.76, px + 0.04, y + 0.8, 0.8, 'Z');
+            for (const px of [-w2, w2 - 0.03]) g.box(px, y + 0.79, 0.02, px + 0.03, y + 0.83, 0.8, 'xXY').box(px, y + 0.4, 0.02, px + 0.03, y + 0.43, 0.8, 'xX'); g.gloss(0);
           }
         } else if (f.up === 3) { // chuồng cọp
-          g.rgb(0.25, 0.3, 0.33).box(-w2, y - 0.05, 0, w2, y, 0.55).box(-w2, y + fh * 0.62, 0, w2, y + fh * 0.62 + 0.05, 0.6);
+          g.rgb(0.25, 0.3, 0.33).box(-w2, y - 0.05, 0, w2, y, 0.55, 'xXyYZ').box(-w2, y + fh * 0.62, 0, w2, y + fh * 0.62 + 0.05, 0.6, 'xXyYZ');
           for (const px of [-w2, -w2 / 3, w2 / 3, w2 - 0.03]) g.box(px, y, 0.52, px + 0.03, y + fh * 0.62, 0.55, 'xXzZ');
           g.box(-w2, y + fh * 0.3, 0.52, w2, y + fh * 0.3 + 0.03, 0.55, 'zZ');
         }
-        if ((f.up === 2 || hash(s, 30 + i) < 0.22) && bw > 3) { const ax = (hash(s, 40 + i) < 0.5 ? -1 : 1) * (bw / 2 - 0.55); g.rgb(0.72, 0.72, 0.7).box(ax - 0.4, y + fh * 0.55, 0.02, ax + 0.4, y + fh * 0.55 + 0.55, 0.32); }
       }
       // cờ đỏ sao vàng
       if (f.floors > 1 && hash(s, 9) < 0.07) {
@@ -78,13 +97,13 @@ export function decorate(ctx, env) {
       }
     }
     // xe máy dựng trên vỉa hè trước cửa hàng
-    if (f.shop && hash(s, 11) < 0.42 && env.nBikes < 34) {
+    if (f.shop && hash(s, 11) < 0.42 && env.nBikes < 34) { // vỉa hè rộng thì lùi xe ra, chừa chỗ bày hàng
       const rd = ctx.nearestRoad(mx + f.nx * 2, mz + f.nz * 2, 15, (q) => !q.elev);
       if (rd && rd.d + 2 - rd.r.w / 2 > 2.5) {
-        const n = 1 + Math.floor(hash(s, 12) * Math.min(4, bw / 0.8)), B = bikes();
+        const n = 1 + Math.floor(hash(s, 12) * Math.min(4, bw / 0.8)), B = bikes(), wide = rd.d + 2 - rd.r.w / 2 > 3 ? 0.32 : 0; env.bikeAt.add(f);
         for (let i = 0; i < n; i++) {
           const bx = (i - (n - 1) / 2) * 0.72 + (hash(s, 13) - 0.5) * 0.6;
-          g.push().move(bx, 0, 1.25 + hash(s + i, 14) * 0.25).rotY(Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)).rotX(0.16);
+          const bz = 1.25 + wide + hash(s + i, 14) * 0.25; shade.push(mx + f.nz * bx + f.nx * bz, CURB, mz - f.nx * bx + f.nz * bz, Math.atan2(f.nx, f.nz), 0.36, 0.95); g.push().move(bx, 0, bz).rotY(Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)).rotX(0.16);
           g.add(B[Math.floor(hash(s + i, 17) * B.length)], BIKE_TINT[Math.floor(hash(s + i, 18) * BIKE_TINT.length)]); g.pop(); env.nBikes++;
         }
       }
@@ -130,8 +149,7 @@ export function decorate(ctx, env) {
       const seed = (r.i * 131 + i) | 0, gx = x - X0, gz = z - Z0;
       near.rgb(0.42, 0.41, 0.38).cyl(gx, CURB, gz, 0.15, 0.1, 8.6, 6, true);
       near.rgb(0.25, 0.25, 0.24).cube(gx, CURB + 7.5, gz, 1.3, 0.08, 0.08).cube(gx, CURB + 6.6, gz, 0.08, 0.08, 1.0);
-      near.rgb(0.015, 0.015, 0.018).ball(gx, CURB + 5.9, gz, 0.34, 6, 4, 0.8, 0.5, seed);  // búi cáp viễn thông
-      if (hash(seed, 2) < 0.3) near.rgb(0.3, 0.33, 0.36).cube(gx, CURB + 4.9, gz + 0.2, 0.5, 0.7, 0.35);
+      shade.push(x, CURB, z, 0, 0.42, 0.42); poleKit(ctx, near, seed, x, z, gx, gz); poleLamp(ctx, near, lamps, x, z, gx, gz);
       far.rgb(0.42, 0.41, 0.38).cyl(gx, CURB, gz, 0.13, 0.1, 8.6, 3, false);
       const nx = pts[i + 1]; if (!nx || nx.bad === true) continue;
       if (!free(nx[0], nx[1]) || nx[2] > r.len - 6) continue;
@@ -141,7 +159,7 @@ export function decorate(ctx, env) {
         const h0 = 5.4 + hash(seed, 10 + c) * 2.3 + CURB, h1 = 5.4 + hash(seed + 1, 10 + c) * 2.3 + CURB, sag = 0.3 + hash(seed, 20 + c) * 0.9, oz = (hash(seed, 30 + c) - 0.5) * 0.5;
         const N = 4, a = [], b = [], a2 = [], b2 = [], th = 0.024;
         for (let k = 0; k <= N; k++) { const t = k / N, wx = gx + (nx[0] - x) * t, wz = gz + (nx[1] - z) * t + oz * Math.sin(t * Math.PI), wy = h0 + (h1 - h0) * t - sag * 4 * t * (1 - t); a.push([wx, wy - th, wz]); b.push([wx, wy + th, wz]); a2.push([wx - th, wy, wz - th]); b2.push([wx + th, wy, wz + th]); }
-        near.ribbon(a, b).ribbon(a, b, true); void a2; void b2;
+        if (c === 0) { near.ribbon(a.map((q) => [q[0], q[1] - 0.05, q[2]]), b.map((q) => [q[0], q[1] + 0.05, q[2]])).ribbon(a.map((q) => [q[0], q[1] - 0.05, q[2]]), b.map((q) => [q[0], q[1] + 0.05, q[2]]), true).ribbon(a2, b2, true); } else near.ribbon(a, b).ribbon(a, b, true); // dây đầu là bó cáp to
       }
     }
   }
@@ -261,5 +279,6 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
+  frontHistory(ctx, env); env.extra.shade = new Float32Array(shade);
   env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors);
 }

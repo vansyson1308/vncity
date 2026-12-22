@@ -51,18 +51,8 @@ export function groundTextures(S = 512) {
     g.strokeStyle = 'rgba(40,41,43,0.22)'; g.lineWidth = 0.9 * k;
     for (let i = 0; i < 3; i++) { let x = R() * S, y = R() * S; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (R() - 0.5) * 40 * k; y += (R() - 0.3) * 34 * k; g.lineTo(x, y); } g.stroke(); }
   });
-  // 1 vỉa hè lát đá xanh xám 40×40 cm (8×8 viên trên 3,2 m)
-  mk('#8b8c86', (g) => {
-    const n = 8, c = S / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const v = 142 + ((R() * 22) | 0), t = (R() * 8) | 0;
-      g.fillStyle = `rgb(${v + t - 2},${v + 2},${v - 6})`; g.fillRect(i * c, j * c, c, c);
-    }
-    speckle(g, S, R, 3600, ['#7a7b76', '#a2a39c', '#6e6f6a'], 0.4 * k, 1.3 * k, 0.5);
-    speckle(g, S, R, 14, ['#5e5f5a'], 10 * k, 34 * k, 0.14);
-    g.strokeStyle = 'rgba(52,53,50,0.85)'; g.lineWidth = 2 * k;
-    for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, S); g.moveTo(0, i * c); g.lineTo(S, i * c); g.stroke(); }
-  });
+  // 1 vỉa hè: chỉ là hạt đá xám trung tính, mạch gạch và màu từng viên do shader kẻ (world/paving.js)
+  mk('#bdbdbd', (g) => { speckle(g, S, R, 5200, ['#a4a4a4', '#d2d2d2', '#959595', '#c9c9c9'], 0.4 * k, 1.4 * k, 0.6); speckle(g, S, R, 12, ['#a2a2a0'], 10 * k, 34 * k, 0.12); });
   // 2 bó vỉa đá granite: mạch nối mỗi mét
   mk('#a5a49c', (g) => {
     speckle(g, S, R, 5200, ['#8e8d86', '#bdbcb4', '#77766f', '#cfcec6'], 0.5 * k, 1.5 * k, 0.75);
