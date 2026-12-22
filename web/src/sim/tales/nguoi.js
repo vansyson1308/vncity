@@ -22,7 +22,7 @@ export class Nguoi {
     if (a && Math.hypot(a.x - x, a.z - z) > 40) { this.bo(vai); a = null; }
     if (!a) {
       const id = ma || this.ma(vai, x, z), N = ma ? {} : NGUOI[vai], cu = S.life.active.get(id); if (cu && cu !== a) { const i = C.people.indexOf(cu); if (i >= 0) { cu.trip.over = true; C.drop(i); } } C.folk = C.folk.filter((f) => f.pid !== id); S.life.ledger.delete(id);
-      a = C.embody(ma ? bio(ma, hint) : this.lyLich(vai, id)); if (a.b.age >= 15) { a.kid = false; if (a.scale < 0.8) a.scale = 0.9; } Object.assign(a, N.dang || {}); a.vai = vai; a.idle = true; a.seat = true; a.path = null; a.umbAt = 9; a.x = tu ? tu[0] : x; a.z = tu ? tu[1] : z; a.yaw = a.yaw0 = yaw; a.clip = clip; a.dist = 0; a.pause = 0; a.v = S.life.speed(a.b); a.vendor = false; S.life.active.set(id, a); C.extra.push(a); this.o.set(vai, a); if (S.memory.get(id)) S.memory.of(id).giu = 1;
+      a = C.embody(ma ? bio(ma, hint) : this.lyLich(vai, id)); if (a.b.age >= 15) { a.kid = false; if (a.scale < 0.8) a.scale = 0.9; } if (!ma) a.hat = false; Object.assign(a, N.dang || {}); a.vai = vai; a.idle = true; a.seat = true; a.path = null; a.umbAt = 9; a.x = tu ? tu[0] : x; a.z = tu ? tu[1] : z; a.yaw = a.yaw0 = yaw; a.clip = clip; a.dist = 0; a.pause = 0; a.v = S.life.speed(a.b); a.vendor = false; S.life.active.set(id, a); C.extra.push(a); this.o.set(vai, a); if (S.memory.get(id)) S.memory.of(id).giu = 1;
     }
     a.ghe = ghe; const d = Math.hypot(a.x - x, a.z - z); a.di = { x, z, yaw, clip }; if (d < 0.35) this.dung(a); else if (!a.bong) this.buoc(a); return a;
   }
