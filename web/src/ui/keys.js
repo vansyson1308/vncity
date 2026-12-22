@@ -16,6 +16,8 @@ export class Keys {
     if (d === 'pad') return a === 'shoot' ? padName(I.pad.kind, 'interact') : a === 'brake' ? padName(I.pad.kind, 'brake') : a === 'pure' || a === 'time' ? padName(I.pad.kind, 'settings') : padName(I.pad.kind, a) || KB[a] || '';
     if (d === 'touch') return TOUCH[a] || ''; return (L && LEFT[a]) || KB[a] || a;
   }
+  // viết tên nút vào một ô. Tay cầm lạ thì vẽ bốn nút mặt, tô đậm nút cần bấm: tay nào cũng nhận ra vị trí
+  put(el, n) { if (n[0] !== '◆') { el.textContent = n; return el; } const on = '↓→←↑'.indexOf(n[1]), P = [[12, 19.5], [19.5, 12], [4.5, 12], [12, 4.5]]; el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === on ? 4.4 : 2.6}" fill="${i === on ? '#e0a81c' : 'currentColor'}" opacity="${i === on ? 1 : 0.45}"/>`).join('')}</svg>`; return el; }
   rows(d = this.input.device) { return LIST[d].map(([a, k]) => [this.name(a), T(k)]); }
-  fill(box, d) { box.replaceChildren(...this.rows(d).map(([n, t]) => { const r = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.className = box.classList.contains('phimbang') ? 'phim' : ''; b.textContent = n; s.textContent = t; r.append(b, ' ', s); return r; })); }
+  fill(box, d) { box.replaceChildren(...this.rows(d).map(([n, t]) => { const r = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.className = box.classList.contains('phimbang') ? 'phim' : ''; this.put(b, n); s.textContent = t; r.append(b, ' ', s); return r; })); }
 }

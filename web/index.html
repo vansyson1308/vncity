@@ -90,8 +90,7 @@
 
 <div id="map" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-map">
   <div class="paper wide">
-    <div class="modalhead"><h2 id="h-map" data-i18n="map">Bản đồ Hà Nội</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
-    <div class="mapfind"><input id="map-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="map-list"><div id="map-list" class="hidden" role="listbox"></div></div>
+    <div class="modalhead"><h2 id="h-map" data-i18n="map">Bản đồ Hà Nội</h2><div class="mapfind"><input id="map-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="map-list"><div id="map-list" class="hidden" role="listbox"></div></div><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
     <div class="mapbox"><canvas id="bigmap" tabindex="0" role="application" data-i18n-label="a_map"></canvas>
       <div class="maplegend" id="map-legend" aria-hidden="true"></div>
       <div class="maptools"><button class="round" id="map-in" data-i18n-label="a_in">+</button><button class="round" id="map-out" data-i18n-label="a_out">−</button><button class="round" id="map-me" data-i18n-label="a_me">◎</button></div>
@@ -155,6 +154,8 @@
       <div class="setrow"><span><span data-i18n="s_music"></span></span><div class="seg" id="s-music" role="group" data-i18n-label="s_music"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
       <div class="setrow" id="row-full"><span data-i18n="s_full"></span><div class="seg" id="s-full" role="group" data-i18n-label="s_full"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
       <p class="muted small" id="s-perf"></p>
+      <p class="muted small" data-i18n="credits_audio">Âm thanh và nhạc nền do game tự tổng hợp, không dùng bản ghi của ai. Chi tiết trong CREDITS.md.</p>
+      <p class="muted small" data-i18n="credit">Bản đồ © OpenStreetMap (ODbL) và Overture Maps. Nhân vật: Microsoft Rocketbox (MIT). Không quảng cáo, không thu thập dữ liệu. Chỉ khi bạn chọn “Hà Nội lúc này”, game mới hỏi thời tiết từ Open-Meteo.com (CC BY 4.0).</p>
     </div>
     <div id="p-pho" role="tabpanel" aria-labelledby="tab-pho" class="hidden">
       <div class="setrow"><span><span data-i18n="s_weather"></span></span><div class="seg" id="s-weather" role="group" data-i18n-label="s_weather"><button data-w="natural" data-i18n="w_natural"></button><button data-w="real" data-i18n="w_real"></button><button data-w="fair" data-i18n="w_fair"></button></div></div>
@@ -171,8 +172,6 @@
       <div class="setrow"><span><span data-i18n="s_vibe"></span></span><div class="seg" id="s-vibe" role="group" data-i18n-label="s_vibe"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
     </div>
     <div id="p-phim" role="tabpanel" aria-labelledby="tab-phim" class="hidden"><p class="muted small" id="phim-ten"></p><div class="phimbang" id="phim-bang"></div></div>
-    <p class="muted small" data-i18n="credits_audio">Âm thanh và nhạc nền do game tự tổng hợp, không dùng bản ghi của ai. Chi tiết trong CREDITS.md.</p>
-    <p class="muted small" data-i18n="credit">Bản đồ © OpenStreetMap (ODbL) và Overture Maps. Nhân vật: Microsoft Rocketbox (MIT). Không quảng cáo, không thu thập dữ liệu. Chỉ khi bạn chọn “Hà Nội lúc này”, game mới hỏi thời tiết từ Open-Meteo.com (CC BY 4.0).</p>
   </div>
 </div>
 

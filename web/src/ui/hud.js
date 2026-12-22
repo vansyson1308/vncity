@@ -37,6 +37,7 @@ export class Hud {
     const all = !this.prefs.get('rest'), free = this.input.device === 'key' && !this.input.locked, set = (k, id, cls) => { const off = !all && this.up[k] <= 0; if (this.dim[id] !== off) { this.dim[id] = off; $(id).classList.toggle(cls, off); } }; for (const k in this.up) if (this.up[k] > 0) this.up[k] -= dt; if (free) this.wake('bar', 2);
     set('wallet', 'wallet', 'nghi'); set('clock', 'clock', 'nghi'); set('compass', 'compass', 'nghi'); set('street', 'street', 'nghi'); set('bar', 'topright', 'mo'); set('bar', 'b-book', 'mo'); set('bar', 'b-env', 'mo'); set('map', 'minimap', 'mo');
   }
+  small() { return innerWidth <= 640 || innerHeight <= 520; }
   show() { $('hud').classList.remove('hidden'); this.arrange(); }
   open(id) { const re = this.modal === id; if (!re) this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; this.input.release(); if (!re) { const x = $(id).querySelector('[data-close]'); if (x && !this.touch) x.focus({ preventScroll: true }); } if (document.pointerLockElement) document.exitPointerLock(); }
   close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; if (document.activeElement) document.activeElement.blur(); $('game').focus({ preventScroll: true }); this.onClose && this.onClose(m); return true; }
@@ -102,8 +103,8 @@ export class Hud {
   label(v) {
     const P = $('prompt'); if (!v) { if (this._prompt) { P.classList.add('hidden'); this._prompt = null; $('t-use').classList.add('an'); } return; }
     const full = v.full !== false, sig = `${v.key}|${v.text}|${full}|${v.other || ''}`; if (this._prompt === sig) return; const was = this._prompt; this._prompt = sig;
-    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }, a = el('div', 'viec'), key = el('span', `phim${v.ring ? ' vong' : ''}`, this.keys.name(v.key)); key.setAttribute('aria-hidden', 'true'); a.append(key, el('span', 'chu', v.text)); this._ring = v.ring ? key : null; this._k = 0; P.replaceChildren(a);
-    if (v.other) { const b = el('div', 'kia'), q = el('span', 'phim', this.keys.name('alt')); q.setAttribute('aria-hidden', 'true'); b.append(q, el('span', '', v.other)); P.append(b); }
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }, a = el('div', 'viec'), key = this.keys.put(el('span', `phim${v.ring ? ' vong' : ''}`), this.keys.name(v.key)); key.setAttribute('aria-hidden', 'true'); a.append(key, el('span', 'chu', v.text)); this._ring = v.ring ? key : null; this._k = 0; P.replaceChildren(a);
+    if (v.other) { const b = el('div', 'kia'), q = this.keys.put(el('span', 'phim'), this.keys.name('alt')); q.setAttribute('aria-hidden', 'true'); b.append(q, el('span', '', v.other)); P.append(b); }
     P.setAttribute('aria-label', v.text); P.classList.toggle('gon', !full); P.classList.remove('hidden'); if (!was) { P.style.animation = 'none'; void P.offsetWidth; P.style.animation = ''; } $('t-use').classList.toggle('an', v.key !== 'interact');
   }
   fare(f, name) {
@@ -123,7 +124,9 @@ export class Hud {
   flash() { const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); }
   update(dt) {
     this.rest(dt); const m = this.input.mode(); if (m !== this._mode) { this._mode = m; $('touchbtns').classList.toggle('xe', m === 'bike'); this.arrange(); this.wake('map', 12); this.wake('compass', 12); }
-    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { $('toast').classList.add('hidden'); const n = this.queue.shift(); if (n) this.toast(...n); } }
+    // màn nhỏ chỉ đủ chỗ cho một chuyện: thẻ địa danh đang mở thì lời nhắn đợi, có lời nhắn hoặc có khách thì ví, giờ, tên phố nhường chỗ
+    const card = this.cardOpen, st = `${card}${this.toastT > 0}${!$('fare').classList.contains('hidden')}`; if (st !== this._st) { this._st = st; const c = $('hud').classList; c.toggle('co-the', card); c.toggle('co-loi', this.toastT > 0); c.toggle('co-khach', !$('fare').classList.contains('hidden')); }
+    if (this.toastT > 0 && !(card && this.small())) { this.toastT -= dt; if (this.toastT <= 0) { $('toast').classList.add('hidden'); const n = this.queue.shift(); if (n) this.toast(...n); } }
     if (this.cardT > 0) { this.cardT -= dt; if (this.cardT <= 0) this.hideCard(); }
   }
 

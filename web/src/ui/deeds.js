@@ -8,16 +8,18 @@ export function project(cam, x, y, z, W, H, out) { // toạ độ thế giới �
   const v = cam.matrixWorldInverse.elements, p = cam.projectionMatrix.elements, cx = v[0] * x + v[4] * y + v[8] * z + v[12], cy = v[1] * x + v[5] * y + v[9] * z + v[13], cz = v[2] * x + v[6] * y + v[10] * z + v[14]; if (cz > -0.15) return false;
   out[0] = ((p[0] * cx + p[8] * cz) / -cz * 0.5 + 0.5) * W; out[1] = (0.5 - (p[5] * cy + p[9] * cz) / -cz * 0.5) * H; return true;
 }
-// đẩy nhãn (tâm x, đáy y, cỡ w × h) ra khỏi các ô đang chiếm chỗ, đi quãng ngắn nhất, không ra ngoài khung
-export function dodge(x, y, w, h, boxes, F) {
-  const cl = (v, a, b) => (b < a ? (a + b) / 2 : v < a ? a : v > b ? b : v); x = cl(x, F.l + w / 2, F.r - w / 2); y = cl(y, F.t + h, F.b);
-  for (let k = 0; k < 4; k++) { let hit = false; for (const b of boxes) { const l = x - w / 2, r = x + w / 2, t = y - h; if (r <= b.l || l >= b.r || y <= b.t || t >= b.b) continue; hit = true; let best = 1e9, nx = x, ny = y; for (const [ax, ay] of [[x, b.t], [x, b.b + h], [b.l - w / 2, y], [b.r + w / 2, y]]) { if (ax - w / 2 < F.l - 0.5 || ax + w / 2 > F.r + 0.5 || ay - h < F.t - 0.5 || ay > F.b + 0.5) continue; const d = Math.abs(ax - x) + Math.abs(ay - y); if (d < best) { best = d; nx = ax; ny = ay; } } x = nx; y = ny; } if (!hit) break; }
-  return [x, y];
+// đẩy nhãn (tâm x, đáy y, cỡ w × h) tới chỗ trống gần nhất: thử mọi mép của các ô đang chiếm chỗ và mép khung. Chật quá không còn chỗ trống thì lấy chỗ bị đè ít nhất
+const cl = (v, a, b) => (b < a ? (a + b) / 2 : v < a ? a : v > b ? b : v), XS = [], YS = [];
+function over(x, y, w, h, B) { const l = x - w / 2, r = x + w / 2, t = y - h; let s = 0; for (const b of B) { const ox = Math.min(r, b.r) - Math.max(l, b.l), oy = Math.min(y, b.b) - Math.max(t, b.t); if (ox > 0 && oy > 0) s += ox * oy; } return s; }
+export function dodge(x, y, w, h, B, F) {
+  const xa = F.l + w / 2, xb = F.r - w / 2, ya = F.t + h, yb = F.b; x = cl(x, xa, xb); y = cl(y, ya, yb); let s0 = over(x, y, w, h, B); if (!s0) return [x, y]; XS.length = YS.length = 0; XS.push(x, xa, xb); YS.push(y, ya, yb); for (const b of B) { XS.push(cl(b.l - w / 2, xa, xb), cl(b.r + w / 2, xa, xb)); YS.push(cl(b.t, ya, yb), cl(b.b + h, ya, yb)); }
+  let nx = x, ny = y, bd = 1e9; for (const ax of XS) for (const ay of YS) { const d = Math.abs(ax - x) + Math.abs(ay - y); if (s0 === 0 && d >= bd) continue; const s = over(ax, ay, w, h, B); if (s < s0 - 0.5 || (s <= s0 + 0.5 && d < bd)) { s0 = s < 0.5 ? 0 : s; bd = d; nx = ax; ny = ay; } } return [nx, ny];
 }
 const word = (t) => (Array.isArray(t) ? t[lang() === 'en' ? 1 : 0] : t), kindOf = (o) => o.kind || (o.id && o.tier ? o.id : word(o.text).split(' ').slice(0, 2).join(' '));
 
 export class Deeds {
   constructor(g, prefs) {
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { this.boxT = 0; }); for (const id of ['lane', 'toast', 'caps', 'card', 'touchbtns', 'prompt', 'fare']) ro.observe($(id)); } // có ô nào hiện, tắt, to ra là đo lại ngay
     this.g = g; this.prefs = prefs; this.more = []; this.L = []; this.boxes = []; this.boxT = 0; this.x = this.y = 0; this.k = 0; this.key = null; this.t = 0; this.el = $('prompt'); this.o = [0, 0]; this.F = { l: 8, r: 0, t: 0, b: 0 }; this.w = this.h = 0; this.X = this.Y = 0; this.on = this.far = null;
     const P = this.el, I = g.input; let sx = null, id = null; // nhãn là nút thật: chạm là làm, giữ là giữ, vuốt ngang là đổi việc
     P.addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.target.closest('.kia')) { this.swap(1); return; } sx = e.clientX; id = e.pointerId; try { P.setPointerCapture(id); } catch { /* */ } I.held.add('interact'); if (this.now && this.now.hold) I.press('interact'); });
@@ -44,7 +46,8 @@ export class Deeds {
     const key = offerKey(o); if (key !== this.key) { this.key = key; this.t = 0; this.k = 0; this.shown = null; this.arm = !input.holding; } this.t += dt; if (!input.holding) this.arm = true;
     if (o.hold && input.device !== 'touch' && input.press1) { if (this.go1) this.k += dt / o.hold; } else if (o.hold) { if (input.holding && this.arm) this.k += dt / o.hold; else this.k = Math.max(0, this.k - dt * 2.5); }
     if (o.hold && this.k >= 1) { this.k = 0; this.arm = false; this.go1 = false; input.buzz(0.4, 60); this.done(o); }
-    const n = this.prefs.deft(kindOf(o)), full = n < GROW || this.t > SLOW || player.mode === 'sit', other = full ? sim.picker.other() : null; hud.deed(o, word(o.text), full, other ? word(other.text) : null, this.k); this.moor(spot(o), dt, key); return o;
+    const n = this.prefs.deft(kindOf(o)), tight = hud.small() && hud.cardOpen, full = !tight && (n < GROW || (this.t > SLOW && o.tier !== -2) || player.mode === 'sit'), other = full && !(hud.toastT > 0 && hud.small()) ? sim.picker.other() : null; // tight: màn nhỏ mà thẻ địa danh đang mở thì chỉ đủ chỗ cho cái nút
+    hud.deed(o, word(o.text), full, other ? word(other.text) : null, this.k); this.moor(spot(o), dt, key); return o;
   }
   // nút chính vừa bấm: làm việc đang mời. Việc phải giữ thì chỉ bắt đầu đếm. Không có việc gì thì trả về false
   act() {
@@ -55,15 +58,16 @@ export class Deeds {
   // chạm thẳng vào người, vào vật trên màn hình
   tap(x, y) { const S = this.g.sim, P = S.picker; if (!P || this.g.story.busy) return false; const c = this.g.camera; let best = null, bd = 78; for (const o of P.order) { const p = spot(o); if (!p || !project(c, p.x, p.y ?? this.g.player.y + 1.2, p.z, innerWidth, innerHeight, this.o)) continue; const dx = this.o[0] - x, dy = this.o[1] - y, d = Math.hypot(dx, dy > 0 ? dy : dy * 0.45); if (d < bd) { bd = d; best = o; } } if (!best) return false; S.offer = P.take(best, this.view()); this.now = S.offer; if (best.hold) { this.t = 0; return true; } this.g.input.buzz(0.15, 14); this.done(best); return true; }
   measure() { // chỗ các ô khác đang đứng: đo thưa, mỗi nửa giây
-    const B = this.boxes; B.length = 0; const cs = getComputedStyle(document.documentElement), px = (v) => parseFloat(cs.getPropertyValue(v)) || 0; Object.assign(this.F, { l: 10 + px('--sl'), r: innerWidth - 10 - px('--sr'), t: 10 + px('--st'), b: innerHeight - 10 - px('--sb') });
-    for (const id of ['topleft', 'topright', 'minimap', 'touchbtns', 'compass', 'toast', 'caps', 'card', 'fare', 'speedo', 'wait', 'street']) { const e = $(id); if (!e || e.classList.contains('hidden') || !e.offsetWidth) continue; const r = e.getBoundingClientRect(); if (r.width) B.push({ l: r.left - 6, r: r.right + 6, t: r.top - 6, b: r.bottom + 6 }); }
+    this.boxed = true;    const B = this.boxes; B.length = 0; const cs = getComputedStyle(document.documentElement), px = (v) => parseFloat(cs.getPropertyValue(v)) || 0; Object.assign(this.F, { l: 10 + px('--sl'), r: innerWidth - 10 - px('--sr'), t: 10 + px('--st'), b: innerHeight - 10 - px('--sb') });
+    for (const id of ['topleft', 'topright', 'minimap', 't-bike', 't-use', 't-run', 't-horn', 't-brake', 'wallet', 'clock', 'compass', 'toast', 'caps', 'card', 'fare', 'speedo', 'wait', 'street']) { const e = $(id); if (!e || e.classList.contains('hidden') || !e.offsetWidth || (id[1] === '-' && e.classList.contains('an'))) continue; const r = e.getBoundingClientRect(); if (r.width) B.push({ l: r.left - 6, r: r.right + 6, t: r.top - 6, b: r.bottom + 6 }); }
     const r = this.el.getBoundingClientRect(); this.w = r.width; this.h = r.height;
   }
   // đặt nhãn: neo vào vật; vật ở sau lưng ống kính hoặc việc không có chỗ neo thì nhãn đứng giữa, gần đáy. Cả hai đều tránh các ô khác
   moor(at, dt, key) {
     const E = this.el, c = this.g.camera; if ((this.boxT -= dt) <= 0 || this.shown !== key) { if (this.shown !== key) this.fresh = true; this.shown = key; this.boxT = 0.4; this.measure(); }
     let on = false; if (at) { c.updateMatrixWorld(); on = project(c, at.x, at.y ?? this.g.player.y + 1.35, at.z, innerWidth, innerHeight, this.o) && this.o[0] > -60 && this.o[0] < innerWidth + 60; } if (on !== this.on) { this.on = on; this.fresh = true; E.classList.toggle('neo', on); } if (!on) { this.o[0] = innerWidth / 2; this.o[1] = innerHeight * 0.84; }
-    const [tx, ty] = dodge(this.o[0], this.o[1] - 10, this.w, this.h, this.boxes, this.F), k = this.fresh ? 1 : 1 - Math.exp(-dt * 16); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; const X = Math.round(this.x), Y = Math.round(this.y);
+    const C = this.at || (this.at = [1e9, 0, 0, 0]); if (Math.abs(C[0] - this.o[0]) + Math.abs(C[1] - this.o[1]) > 0.7 || this.boxed) { this.boxed = false; C[0] = this.o[0]; C[1] = this.o[1]; [C[2], C[3]] = dodge(this.o[0], this.o[1] - 10, this.w, this.h, this.boxes, this.F); }
+    const tx = C[2], ty = C[3], k = this.fresh ? 1 : 1 - Math.exp(-dt * 16); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; const X = Math.round(this.x), Y = Math.round(this.y);
     if (this.fresh || Math.abs(X - this.X) + Math.abs(Y - this.Y) > 1) { this.X = X; this.Y = Y; E.style.transform = `translate(${X}px, ${Y}px) translate(-50%, -100%)`; } this.fresh = false;
     const far = Math.hypot(tx - this.o[0], ty + 10 - this.o[1]) > 16; if (far !== this.far) { this.far = far; E.classList.toggle('lech', far); } // bị đẩy đi xa vật: bỏ cái đuôi chỉ xuống
   }

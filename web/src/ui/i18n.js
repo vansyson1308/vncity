@@ -1,5 +1,5 @@
 // Chữ giao diện hai thứ tiếng. Phần tử có data-i18n tự đổi theo ngôn ngữ.
-const S = {
+export const S = {
   vi: {
     tagline: 'Một phong bì ảnh, mười hai kiểu, một thành phố', loading: 'Đang tải bản đồ', building: 'Đang dựng phố phường', error: 'Lỗi tải:',
     goal: 'Ông Thắng đạp xích lô có một cuốc nhận tiền rồi mà chưa giao: một phong bì ảnh cũ, đề “Giao cho người trong ảnh”. Trong ảnh lại chẳng có ai.',

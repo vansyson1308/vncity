@@ -31,7 +31,7 @@ export class BigMap {
   }
   get open_() { return this.g.hud.modal === 'map'; }
   open() {
-    const { hud, player } = this.g; hud.open('map'); this.legend(); this.fit(); if (!this.last) { this.x = player.pos.x; this.z = player.pos.z; this.s = Math.max(this.min * 1.02, Math.min(this.W, this.H) / 1500); } else if (Math.hypot(this.x - player.pos.x, this.z - player.pos.z) > 500) { this.x = player.pos.x; this.z = player.pos.z; }
+    const { hud, player } = this.g; hud.open('map'); this.legend(); this.fit(); if (!this.last) { this.x = player.pos.x; this.z = player.pos.z; this.s = Math.max(this.min * 1.02, 0.56); } else if (Math.hypot(this.x - player.pos.x, this.z - player.pos.z) > 500) { this.x = player.pos.x; this.z = player.pos.z; }
     this.last = 1; this.sel = null; this.info(); $('map-q').value = ''; this.list(''); this.clamp(); this.cross = this.g.input.device === 'pad'; if (this.g.input.device !== 'touch') this.c.focus({ preventScroll: true }); this.dirty = true; this.draw();
   }
   fit() { const r = this.c.parentNode.getBoundingClientRect(), b = this.g.world.bounds, k = Math.min(2, devicePixelRatio || 1); this.W = Math.max(50, r.width); this.H = Math.max(50, r.height); this.k = k; this.c.width = Math.round(this.W * k); this.c.height = Math.round(this.H * k); this.min = Math.min(this.W / (b.x1 - b.x0), this.H / (b.z1 - b.z0)); this.clamp(); this.dirty = true; }
@@ -97,14 +97,15 @@ export class BigMap {
     for (const r of w.roads) { const q = r.bb; if (q[0] > X1 || q[2] < X0 || q[1] > Z1 || q[3] < Z0) continue; seen.push(r); }
     if (s > 0.62) for (let pass = 0; pass < 2; pass++) for (const r of seen) { const major = r.kind <= K.secondary; if (r.kind > K.pedestrian || (pass === 1) !== major) continue; g.strokeStyle = major ? '#a2acba' : r.kind === K.pedestrian ? '#5d6a72' : '#69727f'; g.lineWidth = Math.max(r.w, major ? 7 : 3); line(r.p); }
     if (hot >= 0) { g.strokeStyle = 'rgba(255,210,58,.85)'; for (const r of w.roads) if (r.name === hot) { g.lineWidth = Math.max(r.w, 5 / s); line(r.p); } }
-    this.path(g, trail.p, s); g.restore(); this.names(g, seen, w, s, X0, X1, Z0, Z1);
+    this.path(g, trail.p, s); g.restore(); const R = 12 * big; for (const it of passport.items) { const [x, y] = this.px(it.x, it.z); if (x > -30 && y > -30 && x < W + 30 && y < H + 30) this.boxes.push([x - R - 2, y - R - 2, x + R + 2, y + R + 2]); } // dấu địa danh giữ chỗ trước, tên phố né ra
+    this.names(g, seen, w, s, X0, X1, Z0, Z1);
     // người quen
     g.textAlign = 'center'; g.textBaseline = 'middle'; const lab = (text, x, y, col = '#fff', bold = 600) => { g.font = `${bold} ${12.5 * this.fs()}px ${FONT}`; const tw = g.measureText(text).width; if (!this.free(x - tw / 2 - 3, y - 8, x + tw / 2 + 3, y + 8)) return; g.lineWidth = 3.5; g.strokeStyle = 'rgba(14,17,24,.9)'; g.lineJoin = 'round'; g.strokeText(text, x, y); g.fillStyle = col; g.fillText(text, x, y); };
     if (s > 0.12) for (const a of this.people()) { const [x, y] = this.px(a.x, a.z); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; g.beginPath(); g.arc(x, y - 5, 4.6, 0, 7); g.moveTo(x - 8, y + 9); g.bezierCurveTo(x - 8, y - 3, x + 8, y - 3, x + 8, y + 9); g.closePath(); g.lineWidth = 3; g.strokeStyle = '#16301a'; g.stroke(); g.fillStyle = '#8ee08a'; g.fill(); this.hits.push([x, y, { t: 'nguoi', a, x: a.x, z: a.z }]); if (s > 0.5) lab(a.name, x, y + 19, '#c9f2c6'); }
     // địa danh
-    const R = 12 * big; for (const it of passport.items) {
+    for (const it of passport.items) {
       const [x, y] = this.px(it.x, it.z); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue; const ok = passport.visited.has(it.id), on = this.sel && this.sel.it === it; shape(g, it.kind, x, y, R + (on ? 3 : 0)); g.fillStyle = ok ? '#f7f1e3' : 'rgba(24,29,40,.92)'; g.fill(); g.lineWidth = on ? 5 : 3; g.strokeStyle = COL[it.kind]; g.stroke();
-      if (on) { shape(g, it.kind, x, y, R + 7); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); } g.font = ok ? `${Math.round(15 * big)}px sans-serif` : `800 ${Math.round(14 * big)}px ${FONT}`; g.fillStyle = ok ? '#1d2330' : '#fff'; g.fillText(ok ? it.icon : '?', x, y + 1); this.hits.push([x, y, { t: 'cho', it, x: it.x, z: it.z }]); this.boxes.push([x - R, y - R, x + R, y + R]); }
+      if (on) { shape(g, it.kind, x, y, R + 7); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); } g.font = ok ? `${Math.round(15 * big)}px sans-serif` : `800 ${Math.round(14 * big)}px ${FONT}`; g.fillStyle = ok ? '#1d2330' : '#fff'; g.fillText(ok ? it.icon : '?', x, y + 1); this.hits.push([x, y, { t: 'cho', it, x: it.x, z: it.z }]); }
     if (s > 0.36) for (const it of passport.items) if (passport.visited.has(it.id) || (this.sel && this.sel.it === it)) { const [x, y] = this.px(it.x, it.z); if (x > 0 && y > 0 && x < W && y < H) lab(it.name[lang()] || it.name.vi, x, y + R + 11); }
     const dot = (x, z, col, r, txt) => { const [a, c] = this.px(x, z); g.beginPath(); g.arc(a, c, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); if (txt) { g.font = `${r * 1.25}px sans-serif`; g.fillText(txt, a, c + 1); } };
     if (fares.state === 'offer') dot(fares.cust.x, fares.cust.z, '#ffd23a', 11, '🙋'); if (fares.state === 'ride') dot(fares.dest.x, fares.dest.z, '#3ae07a', 12, '🏁'); for (const q of this.g.story.pins()) dot(q.x, q.z, '#fff', 12, q.icon);
