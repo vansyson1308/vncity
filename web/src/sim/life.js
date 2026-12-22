@@ -29,6 +29,10 @@ export class Life {
     if (q.day !== this.clock.day) { q.day = this.clock.day; q.trips = []; for (let i = 0; i < q.n; i++) { const b = bio(`d:${cx}:${cz}:${i}`); for (const t of plan(b, q.day, this.clock.dow)) q.trips.push({ b, ...t }); } }
     return q;
   }
+  // ô phố dựng lại (đi xa rồi về, đổi độ nét) thì quán và ghế là những vật mới. Đừng đợi hàng người trống mới cập nhật: phố đông thì hàng có khi mấy phút không trống
+  dongBo() { if (this.chunks) for (const [k, q] of this.cells) { const c = this.chunks.get(k); if (c && c.venues && q.venues !== c.venues) { q.venues = c.venues; q.doors = c.doors || q.doors; } } }
+  // chuyến đi đã nhắm một quán từ trước lúc ô phố dựng lại: trả về đúng quán ấy của bây giờ, để ghế đổ và ghế mình đang ngồi được thấy đúng
+  quanMoi(v) { if (!this.chunks) return v; for (const c of this.chunks.values()) if (c.venues && c.venues.includes(v)) return v; for (const c of this.chunks.values()) if (c.venues) for (const o of c.venues) if (o.kind === v.kind && Math.abs(o.x - v.x) + Math.abs(o.z - v.z) < 0.05) return o; return v; }
   home(b, q) { const n = q.doors.length / 5, i = (hash(seedOf(nha(b.id)), 90) * n) | 0; return { x: q.doors[i * 5], z: q.doors[i * 5 + 1], yaw: q.doors[i * 5 + 2] }; }
   // quán quen của một người: gần nhà, đúng loại, chọn theo tính chứ không phải gần nhất
   haunt(b, kind, q) { let best = null, bs = 1e9; for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = this.cells.get((q.cx + dx) * 1000 + q.cz + dz) || (this.chunks.get((q.cx + dx) * 1000 + q.cz + dz)); if (!c || !c.venues) continue; for (const v of c.venues) { if (v.kind !== kind) continue; const s = Math.hypot(v.x - q.x, v.z - q.z) * (0.4 + hash(b.s ^ v.seed, 91)); if (s < bs) { bs = s; best = v; } } } return best; }
@@ -58,8 +62,9 @@ export class Life {
     for (const [id, e] of this.ledger) { if (this.active.has(id)) { this.ledger.delete(id); continue; } const p = this.onPaper(e); if (!p) { this.ledger.delete(id); continue; } const o = this.pointAt(e.trip, p.s); if (Math.hypot(o[0] - px, o[1] - pz) < VIEW - 4 && (!loc || loc(e.trip, p.s, p.dir))) { this.ledger.delete(id); this.stats.back++; return { ...e.trip, s: p.s, dir: p.dir, wait: p.wait, mood: e.mood, seen: true }; } }
     if (this.nhip && (this.ln = (this.ln || 0) + 1) % 2) { const T = this.nhip.lure(px, pz); if (T) return T; } // chỗ đang có giờ đông: bãi tập, cổng trường, chợ, hàng ăn (sim/rhythm.js)
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), h = this.clock.h;
+    if (warm) this.dongBo();
     const at = cx * 1000 + cz; if (warm && this.qAt !== at) { this.q.length = 0; this.queueT = -1; } // vừa vào game hay vừa nhảy sang phố khác: hàng cũ là của chỗ cũ, xếp lại ngay
-    if (!this.q.length && this.clock.play > this.queueT) { for (const [k, q] of this.cells) { const c = this.chunks && this.chunks.get(k); if (c && c.venues && q.venues !== c.venues) { q.venues = c.venues; q.doors = c.doors || q.doors; } } this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
+    if (!this.q.length && this.clock.play > this.queueT) { this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
       this.queueT = this.clock.play + (warm ? 0 : 2.5); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const q = this.cell(cx + dx, cz + dz); if (q) for (const t of q.trips) if (h >= t.h0 && h < t.h1 && !this.active.has(t.b.id) && !this.ledger.has(t.b.id) && this.done.get(t.b.id) !== q.day * 100 + t.i) this.q.push({ t, q, r: Math.abs(dx) + Math.abs(dz) + hash(t.b.s, 99) * 1.5 - this.mem.level(t.b.id) * 3 }); }
       this.q.sort((a, b) => b.r - a.r);
     }

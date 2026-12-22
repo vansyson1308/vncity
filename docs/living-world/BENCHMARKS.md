@@ -8,17 +8,17 @@ Mười một chỗ, giờ khác nhau, mỗi chỗ một lượt 2 đến 3 phú
 
 | Điều đo | Bản cũ | Ngưỡng nhắm tới | Bản 5, mức Đẹp | Bản 5, mức Nhẹ |
 |---|---|---|---|---|
-| Người nghe còi trong 12 m có phản ứng trong 1,5 giây | 0/380 (trong 25 m) | ≥ 60% | 48/61 (79%) | 33/41 (80%) |
-| Đi xuyên người đang ngồi | 99/99 lần | 0 | **5 lần** trong 33 phút, đều ở một chỗ | 0 |
-| Lần đổi việc mỗi người, mỗi 5 phút | 0 | ≥ 1 | ≥ 5,1 | ≥ 4,9 |
-| Đi xa năm phút rồi về, gặp lại người còn quanh đấy | 0 | ≥ 70% | 349/349 | 134/134 |
+| Người nghe còi trong 12 m có phản ứng trong 1,5 giây | 0/380 (trong 25 m) | ≥ 60% | 60/70 (86%) | 36/43 (84%) |
+| Đi xuyên người đang ngồi | 99/99 lần | 0 | **5 lần** trong 33 phút: 4 lần kẹt quá bảy giây nên len, 1 lần đang chạy đi trú | 0 |
+| Lần đổi việc mỗi người, mỗi 5 phút | 0 | ≥ 1 | ≥ 5,5 | ≥ 2,9 |
+| Đi xa năm phút rồi về, gặp lại người còn quanh đấy | 0 | ≥ 70% | 352/352 | 135/135 |
 | Người đi bộ dịch nhanh hơn 4 m/s | 1.255 lần/30 phút | 0 | 0 | 0 |
-| Thời gian xe đè lên xe khác, chỗ nặng nhất | tới 28% | < 2% | 0,6% đến **2,6%** tuỳ lượt (Hàng Bông 17:47) | 0,99% |
+| Thời gian xe đè lên xe khác, chỗ nặng nhất | tới 28% | < 2% | **1,2% đến 2,6%** qua bốn lượt | 0,3% đến 1,0% |
 | Người, xe hiện ra hay biến mất trước mắt | tới 168 xe/2 phút | 0 | 0 | 0 |
-| Người thấy trong một khung, bốn chỗ phố cổ | 0 đến 1,3 (Nhẹ) | ≥ 3 | 24,7 · 21 · 5,8 · 8 | 5,5 · 6,6 · **2,1** · 4,0 |
-| Khung không có người lẫn xe | 9/11 chỗ quá nửa (Nhẹ) | < 20% | ≤ 1% | **44%** ở Hồ Gươm 6:18, **20%** ở Ngõ Phất Lộc, chín chỗ còn lại ≤ 2% |
+| Người thấy trong một khung, bốn chỗ phố cổ | 0 đến 1,3 (Nhẹ) | ≥ 3 | 25,1 · 21,1 · 5,5 · 7,7 | 5,5 · 6,6 · **2,0** · 4,0 |
+| Khung không có người lẫn xe | 9/11 chỗ quá nửa (Nhẹ) | < 20% | ≤ 1% | Hồ Gươm 6:18: **6% đến 44%** tuỳ lượt; Ngõ Phất Lộc 15 đến 20%; các chỗ khác ≤ 13% |
 
-Đo lại bằng `node tools/nguong.mjs --dist=… --q=high|low`. Chữ đậm là chưa đạt. Phần người đổi hướng khi bị xe chạm và đồ thấp có thân chặn nằm trong bài kiểm `body` và `props`.
+Số là của bản cuối; chỗ ghi khoảng là qua mấy lượt đo trong ngày trên bốn bản dựng sát nhau. Đo lại bằng `node tools/nguong.mjs --dist=… --q=high|low`. Chữ đậm là chưa đạt. Phần người đổi hướng khi bị xe chạm và đồ thấp có thân chặn nằm trong bài kiểm `body` và `props`.
 
 ## Hiệu năng, trước và sau
 
@@ -40,3 +40,18 @@ Hai bản đo liền nhau trên cùng một máy đang rảnh, cùng một kịc
 - Khung 29 ms là lúc một ô phố mới được nhận vào trong khi phóng nhanh; mức Đẹp còn chỗ để rải việc ấy ra.
 - Tổng thư mục game nén còn 3,3 MB, trước là 2,3 MB. Ảnh truyện chỉ tải khi mở tới.
 - "Tới lúc chơi được" ở đây chậm vì vẽ bằng phần mềm; chỉ dùng để so hai bản với nhau.
+
+## Ngâm phiên dài
+
+`node tools/soak.mjs --phut=120`: 123 phút chơi liền (chừng hai mươi giờ phố), đi bộ, đi xe, ngồi quán, mưa nắng, nhận chuyện rồi bỏ dở. Mức Vừa.
+
+| | Phút 20 | Phút 123 |
+|---|---|---|
+| Bộ nhớ JS | 45,2 MB | 50,5 MB |
+| Nút DOM | 1.309 | 1.309 |
+| Texture | 36 | 37 |
+| Geometry (đáy nửa đầu, đáy nửa sau) | 180 | 205 |
+| JS mỗi khung | 1,3 ms | 1,1 ms |
+| Sổ lưu | 9,2 KB | 34,5 KB |
+
+Không lỗi, không khung nào vỡ, không ai ngồi quá giờ hay đứng kẹt quá hạn đặt ra.

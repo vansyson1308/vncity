@@ -167,11 +167,13 @@ export class Crowd {
   // chủ quán đi từ trong nhà (x, z) ra chỗ của mình, tới nơi mới ngồi hay bắt tay vào việc
   buocRa(a, x, z) { const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz) || 1; a.ra = d / 0.75; a.rx = dx / d; a.rz = dz / d; a.yaw = Math.atan2(dx, dz); a.ngoi = a.clip; a.clip = 'stand'; a.x = x; a.z = z; }
   // một chiếc ghế còn trống của quán, gần cửa vào nhất
+  quanMoi(v) { return this.life && this.life.quanMoi ? this.life.quanMoi(v) : v; }
   freeSeat(v, a) { let best = null, bd = 1e9, n = 0; for (const s of v.seats) { if (s.off || s.role || (s.pose !== 1 && s.pose !== 2 && s.pose !== 13)) continue; if (this.folk.some((f) => (f.x - s.x) ** 2 + (f.z - s.z) ** 2 < 0.2) || this.people.some((q) => q !== a && q.spot && q.spot.x === s.x && q.spot.z === s.z)) continue; n++; const d = (s.x - a.x) ** 2 + (s.z - a.z) ** 2; if (d < bd) { bd = d; best = s; } } return n > 1 ? best : null; } // luôn chừa một ghế cho mình
   // hết giờ ngồi: đứng dậy đi về chứ không tan biến
   getUp(f) { const T = this.life.leaveSeat(f); if (!T || this.life.active.has(f.pid)) return false; const o = this._w || (this._w = []); this.life.pointAt(T, 0, o); const leg = T.legs[0], a = Object.assign(f, { trip: T, act: T.act, v: T.v, hand: T.side0 * leg.dir, off: 0.9, mid: 0.3, path: leg.path, s: o[5], dir: leg.dir, idle: false, seat: false, clip: 'stand', dist: 0, pause: 0.3, vendor: false, id: undefined, ban: null, alt: null }); a.lat = this.laneOf(a, leg.path, a.dir); this.life.active.set(a.pid, a); this.people.push(a); return true; }
 
   update(dt, player, camera) {
+    if (this.life && (this.dbT = (this.dbT || 0) - dt) < 0) { this.dbT = 1; this.life.dongBo(); }
     const px = player.pos.x, pz = player.pos.z, P = this.people, o = this._o || (this._o = [0, 0, 0, 0]); this.time = (this.time || 0) + dt;
     this.nearT -= dt;
     if (this.nearT <= 0) {
@@ -212,7 +214,7 @@ export class Crowd {
           const q = a.mate, side = a.sideOf || (a.sideOf = h1(a.phase * 7) < 0.5 ? -1 : 1); tx = Math.sin(q.yaw); tz = Math.cos(q.yaw); const wide = a.dat ? HANDS : BESIDE, back = a.back ?? 0.1; gx = q.x + tz * wide * side - tx * back; gz = q.z - tx * wide * side - tz * back; const g = Math.hypot(gx - a.x, gz - a.z), qs = q.sp || 0; v = g < 0.08 && qs < 0.1 ? 0 : Math.min(a.v * 1.7 + 0.3, qs + ((gx - a.x) * tx + (gz - a.z) * tz) * 1.6 + (qs < 0.1 ? g : 0)); if (v < 0) v = 0; a.path = q.path; a.lat = q.lat; if (g > 7) this.part(a, q);
           // bạn vào quán ngồi thì mình ngồi theo; hết ghế thì chào nhau rồi đi tiếp, trẻ con thì đứng bên người lớn
           else if (q.spot && q.den && q.trip && q.trip.to.venue) {
-            if (a.spot === undefined || a.spot === null) { a.spot = this.freeSeat(q.trip.to.venue, a) || 0; a.den = false; if (!a.spot && !a.dat && !a.kid) { a.s = q.s; a.dir = q.dir; this.part(a, q); a.spot = null; if (!this.onward(a, a.trip)) { a.trip = null; a.mate = q; q.nhom.push(a); a.spot = 0; } } }
+            if (a.spot === undefined || a.spot === null) { a.spot = this.freeSeat((q.trip.to.venue = this.quanMoi(q.trip.to.venue)), a) || 0; a.den = false; if (!a.spot && !a.dat && !a.kid) { a.s = q.s; a.dir = q.dir; this.part(a, q); a.spot = null; if (!this.onward(a, a.trip)) { a.trip = null; a.mate = q; q.nhom.push(a); a.spot = 0; } } }
             if (a.spot) { gx = a.spot.x; gz = a.spot.z; const l = Math.hypot(gx - a.x, gz - a.z); v = l < 0.05 ? 0 : Math.min(a.v, l * 2 + 0.2); a.den = l < (a.den ? 0.4 : 0.12); }
           } else if (a.spot !== undefined) { a.spot = null; a.den = false; }
         } else if (T) {
@@ -222,7 +224,7 @@ export class Crowd {
           this.life.pointAt(T, T.s, o); const leg = T.legs[o[4]], dir = leg.dir * T.dir; a.path = leg.path; a.s = o[5]; a.dir = dir;
           const want = this.laneOf(a, leg.path, dir) + (a.push || 0) * a.hand * dir; tx = o[2] * dir; tz = o[3] * dir;
           if (leg.path !== leg0) a.lat = want; else a.lat += clamp(want - a.lat, -dt * 1.3, dt * 1.3); gx = o[0] - o[3] * a.lat; gz = o[1] + o[2] * a.lat;
-          const end = T.dir > 0 ? T.to : T.from, rem = T.dir > 0 ? T.len - T.s : T.s; if (rem < 7 && !end.xa) { if (T.dir > 0 && T.to.venue && !a.spot && a.spot !== 0) a.spot = this.freeSeat(T.to.venue, a) || 0; if (a.spot === 0 && T.dir > 0 && T.to.venue && rem < 3) { a.spot = null; T.wait = 0; a.pause = 1.5 + Math.random() * 2; if (this.onward(a, T)) T.one = 1; else { T.dir = -1; T.wait = 4; } } const e = T.dir > 0 && a.spot ? a.spot : end, k = 1 - rem / 7; gx += (e.x - gx) * k; gz += (e.z - gz) * k; }
+          const end = T.dir > 0 ? T.to : T.from, rem = T.dir > 0 ? T.len - T.s : T.s; if (rem < 7 && !end.xa) { if (T.dir > 0 && T.to.venue && !a.spot && a.spot !== 0) a.spot = this.freeSeat((T.to.venue = this.quanMoi(T.to.venue)), a) || 0; if (a.spot === 0 && T.dir > 0 && T.to.venue && rem < 3) { a.spot = null; T.wait = 0; a.pause = 1.5 + Math.random() * 2; if (this.onward(a, T)) T.one = 1; else { T.dir = -1; T.wait = 4; } } const e = T.dir > 0 && a.spot ? a.spot : end, k = 1 - rem / 7; gx += (e.x - gx) * k; gz += (e.z - gz) * k; }
           if (a.spot && T.dir < 0 && T.wait <= 0) a.spot = null; // đứng dậy về thì trả ghế
           if (T.wait > 0 && T.s >= T.len - 0.5 && (a.spot || !T.to.xa)) { const e = a.spot || T.to; gx = e.x; gz = e.z; } // tới nơi thì ngồi hẳn vào ghế, không có ghế thì đứng ngay trước quán, không quay ra đợi giữa lòng đường
           a.gx = gx; a.gz = gz; if (arrived && T.wait <= 0 && Math.hypot(gx - a.x, gz - a.z) < 0.5) { if (T.to.sit) { a.sat = true; T.wait = 1e9; } else if (T.to.xa && pd < 80 && this.onward(a, T)) {} else if (this.life.arrive(a)) a.hand = -a.hand; else a.gone = true; }
@@ -242,7 +244,7 @@ export class Crowd {
           if (d2 < 0.24) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.49 - d, 1.4 * dt), sx = d > 0.05 ? dx / d : -uz * m, sz = d > 0.05 ? dz / d : ux * m; a.x += sx * k - uz * 0.6 * dt * m; a.z += sz * k + ux * 0.6 * dt * m; hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); }
         }
         // người đang ngồi, đang đứng bán: vòng qua họ. Chỉ trừ lúc đã sát cái ghế của mình (55 cm); ghế phía trong thì vòng quanh người ngồi ngoài mà vào, mà ra
-        if (pd < 70 && a.mov && !a.sat && !(ghe && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 0.3) && !toi && !(a.len > 0 && (a.len -= dt))) {
+        if (pd < 100 && a.mov && !a.sat && !(ghe && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 0.3) && !(toi && (toi.x - a.x) ** 2 + (toi.z - a.z) ** 2 < 1.4) && !(a.len > 0 && (a.len -= dt))) {
           let cham = false; if (a.ne > 0) { a.ne -= dt; a.push = Math.max(-1.7, (a.push || 0) - dt * 1.5); }
           for (const f of this.folk) {
             const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3 || (f.pid && f.pid === a.pid)) continue;

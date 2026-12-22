@@ -21,7 +21,7 @@ Cập nhật 22/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - Giờ khách du lịch đông (9 giờ rưỡi sáng, buổi tối ở Mã Mây) chỉ 13 tới 18 phần trăm người đi bộ là dân phố; phần còn lại là khách qua đường.
 - Chưa có cảnh dọn hàng đóng cửa cuối ngày: đồ rời thì có người dọn, cửa cuốn thì tự kéo.
 - Nửa đêm đám hát rong dọn đi trong một nhịp: loa và đàn biến mất chứ không thấy ai cất.
-- Ở hàng ghế dài sát lối đi (trước Văn Miếu) một lượt đo trong nhiều lượt vẫn có hai người đi cùng nhau bước xuyên qua dãy người ngồi. Chưa dựng lại được đều đặn nên chưa sửa.
+- Người bị kẹt giữa hàng ghế quá bảy giây thì len qua chỗ người ngồi; người đang chạy tới chỗ trú, khi còn cách hơn một mét, cũng có thể bước qua. Đo được 5 lần trong 33 phút phố đông (Hàng Bông, Bờ Hồ). Cố ý để vậy: đứng giậm chân mãi còn lạ hơn.
 - Mức Nhẹ: Ngõ Phất Lộc và Hồ Gươm lúc hơn 6 giờ sáng còn vắng hơn ngưỡng đặt ra. Số ở BENCHMARKS.
 - Trường học chưa có cổng; giờ tan học chỉ là trẻ con và phụ huynh đi trên phố.
 
