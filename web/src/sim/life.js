@@ -35,6 +35,7 @@ export class Life {
   goal(t, q, from) {
     const b = t.b, r = (k) => hash(b.s ^ Math.imul(q.day + 1, 7919), k + t.i);
     if (t.to === 've') return { ...this.home(b, q), cua: true };
+    if (this.nhip && t.to === 'xa' && (t.act === 'hoc' || t.act === 'tanhoc')) { const g = this.nhip.school(from); if (g) return { ...g, xa: true }; } // cổng trường thật (sim/rhythm.js)
     if (t.to === 'ho') { let best = null, bs = 1e9; for (const p of this.spots) { const x = p.p[0], z = p.p[1], d = Math.hypot(x - from.x, z - from.z); if (d > 520 || d < 40) continue; const s = d * (0.5 + hash(b.s ^ p.i, 92)); if (s < bs) { bs = s; best = p; } } if (best) { this.walk.at(best, best.len * r(3), this._o); return { x: this._o[0], z: this._o[1] }; } }
     if (t.to === 'an' || t.to === 'trada' || t.to === 'caphe' || t.to === 'bia') { const v = this.haunt(b, t.to, q); if (v) { const c = Math.cos(v.yaw), s = Math.sin(v.yaw); return { x: v.x + s * 1.9 + c * (r(4) - 0.5) * 2, z: v.z + c * 1.9 - s * (r(4) - 0.5) * 2, venue: v, yaw: v.yaw + Math.PI }; } }
     if (t.to === 'cua') { const c = this.cells.get((q.cx + ((r(5) * 3) | 0) - 1) * 1000 + q.cz + ((r(6) * 3) | 0) - 1) || q, n = c.doors.length / 5, i = (r(7) * n) | 0; if (n) return { x: c.doors[i * 5], z: c.doors[i * 5 + 1], yaw: c.doors[i * 5 + 2], cua: true }; }
@@ -54,6 +55,7 @@ export class Life {
   // Trả về { b, legs, len, s, dir, wait, act, to } · s: đã đi được bao nhiêu mét trên lộ trình · dir: 1 đang đi, -1 đang về
   next(px, pz, warm = false) {
     for (const [id, e] of this.ledger) { if (this.active.has(id)) { this.ledger.delete(id); continue; } const p = this.onPaper(e); if (!p) { this.ledger.delete(id); continue; } const o = this.pointAt(e.trip, p.s); if (Math.hypot(o[0] - px, o[1] - pz) < VIEW - 4) { this.ledger.delete(id); this.stats.back++; return { ...e.trip, s: p.s, dir: p.dir, wait: p.wait, mood: e.mood, seen: true }; } }
+    if (this.nhip && (this.ln = (this.ln || 0) + 1) % 2) { const T = this.nhip.lure(px, pz); if (T) return T; } // chỗ đang có giờ đông: bãi tập, cổng trường, chợ, hàng ăn (sim/rhythm.js)
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), h = this.clock.h;
     const at = cx * 1000 + cz; if (warm && this.qAt !== at) { this.q.length = 0; this.queueT = -1; } // vừa vào game hay vừa nhảy sang phố khác: hàng cũ là của chỗ cũ, xếp lại ngay
     if (!this.q.length && this.clock.play > this.queueT) { this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây

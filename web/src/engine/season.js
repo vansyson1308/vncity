@@ -106,8 +106,8 @@ export class Season {
     const n = this.max = q.name === 'high' ? 420 : q.name === 'medium' ? 240 : 90, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 0, 0, 0.42, 1, 0, 0, 0, 0, -0.42]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const s = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) s[i] = Math.random(); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(s, 4));
     this.fall = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.DoubleSide,
-      vertexShader: `attribute vec4 aSeed; varying vec3 vC; uniform sampler2D uHgt; uniform vec4 uLitA; uniform vec3 uLitB; ${SKY_GLSL}${FIELD_GLSL}
-        void main(){ vec3 box = vec3(34.0, 13.0, 34.0); float w = uWind.z, sp = 0.55 + aSeed.w * 0.5; vec3 p = aSeed.xyz * box + vec3(uWind.x * w * 1.4, -sp, uWind.y * w * 1.4) * uTime; p = cameraPosition + mod(p - cameraPosition, box) - vec3(17.0, 3.0, 17.0);
+      vertexShader: `attribute vec4 aSeed; varying vec3 vC; uniform sampler2D uHgt; uniform vec4 uLitA; uniform vec3 uLitB, uBlow; ${SKY_GLSL}${FIELD_GLSL}
+        void main(){ vec3 box = vec3(34.0, 13.0, 34.0); float sp = 0.55 + aSeed.w * 0.5; vec3 p = aSeed.xyz * box + vec3(uBlow.x * 1.4, -sp * uTime, uBlow.y * 1.4); p = cameraPosition + mod(p - cameraPosition, box) - vec3(17.0, 3.0, 17.0);
           float t = uTime * (1.2 + aSeed.x) + aSeed.y * 40.0; p.xz += vec2(sin(t), cos(t * 0.8)) * 0.35;
           vec2 uv = occUV(p.xz), e = abs(uv - 0.5); vec4 h = texture2D(uHgt, uv); float top = h.r * ${HMAX}.0; float vis = step(max(e.x, e.y), 0.49) * step(0.5, h.g) * step(p.y, top - 0.6) * step(0.12, p.y) * step(1.0, length(p - cameraPosition));
           float a = t * 1.3, b = sin(t * 1.7) * 1.1, ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b); vec3 q = position * (0.045 + 0.035 * aSeed.z); q = vec3(q.x * cb - q.y * sb, q.x * sb + q.y * cb, q.z); q = vec3(q.x * ca - q.z * sa, q.y, q.x * sa + q.z * ca);
