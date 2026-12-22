@@ -37,13 +37,14 @@ export class Talk {
     const { player, crowd, G, cam } = this.sim.g; if (!this.free() || (G.tea && !(G.teaTip && G.t >= G.teaTip))) return null;
     const px = player.pos.x, pz = player.pos.z, f = cam.first || player.mode !== 'walk' ? cam.yaw + Math.PI : player.yaw, fx = Math.sin(f), fz = Math.cos(f), cx = -Math.sin(cam.yaw), cz = -Math.cos(cam.yaw), now = this.sim.clock.play; let best = null, m = 1e9;
     for (let k = 0; k < 2; k++) for (const a of k ? crowd.folk : crowd.people) { const dx = a.x - px, dz = a.z - pz; if (Math.abs(dx) > 2.6 || Math.abs(dz) > 2.6) continue; const d = Math.hypot(dx, dz); if (d > TAM + (a.seat ? 0.4 : 0) || !a.b || a.gone || a.sat) continue; if (a.role === 1 && !G.tea && player.mode === 'walk') return null; if (this.off.id === a.pid && now < this.off.t) continue; const c = Math.max(dx * fx + dz * fz, dx * cx + dz * cz) / (d || 1); if (c < 0.25 && d > 0.8) continue; const w = d * (1.7 - c); if (w < m) { m = w; best = a; } }
-    if (!best) return null; const a = this.lon(best); if (this.tip !== a || this.tipL !== lang()) { this.tip = a; this.tipL = lang(); const E = this.chat.entry(a.pid), ten = this.goi(a); this.tipT = lang() === 'en' ? `Talk to ${E && E.ten ? '' : 'the '}${ten}` : E && E.ten ? `Chào ${ten}` : `Bắt chuyện với ${ten.charAt(0).toLowerCase() + ten.slice(1)}`; }
+    if (!best) return null; const a = this.lon(best); if (this.tip !== a || this.tipL !== lang()) { this.tip = a; this.tipL = lang(); const E = this.chat.entry(a.pid), ten = this.goi(a); this.tipT = lang() === 'en' ? `Talk to ${E && E.ten ? ten : `the ${ten.charAt(0).toLowerCase()}${ten.slice(1)}`}` : E && E.ten ? `Chào ${ten}` : `Bắt chuyện với ${ten.charAt(0).toLowerCase() + ten.slice(1)}`; }
     return [{ d: Math.hypot(a.x - px, a.z - pz), pri: -2, text: this.tipT, act: () => this.open(a) }];
   }
   lon(a) { const m = a.mate || a.friend; return a.b.age < 10 && m && m.b && !m.gone && m.b.age > 17 ? m : a; } // trẻ con đi với người lớn thì hỏi người lớn
   open(a) {
     const { sim } = this; if (!a || !a.b || this.cur) return null; const c = this.chat.open(a); this.cur = { a, c, t: 0, idle: 0, hold: 0 }; sim.memory.meet(a.pid, 0.35); for (const s of this.says) if (s.a === a) s.t = 0; if (this.pair && (this.pair.A === a || this.pair.B === a)) this.pair = null;
-    this.keep(c); sim.bus.emit('chao', { x: a.x, z: a.z, who: 'minh', to: a.pid }); this.hold(); this.box.show(this.cur); return c;
+    this.keep(c); sim.bus.emit('chao', { x: a.x, z: a.z, who: 'minh', to: a.pid }); this.hold(); this.box.show(this.cur);
+    const { player: p, cam } = sim.g, h = Math.atan2(a.x - p.pos.x, a.z - p.pos.z); this.cur.face = h; if (p.mode === 'walk' && !cam.first) { const r = wrap(cam.yaw + Math.PI - h); if (Math.abs(r) < 0.42) this.cur.xoay = (r < 0 ? -1 : 1) * 0.5 - r; } return c;
   }
   pick(id) { const q = this.cur; if (!q || q.c.end) return; this.chat.choose(q.c, id); q.idle = 0; q.t = 0; this.keep(q.c); this.box.show(q); }
   close() { const q = this.cur; if (!q) return; this.cur = null; this.off = { id: q.a.pid, t: this.sim.clock.play + 5 }; if (q.a.re && q.a.re.v === 0) q.a.re.t = Math.min(q.a.re.t, 0.3); this.box.hide(); this.gap = Math.max(this.gap, 5); }
