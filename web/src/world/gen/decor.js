@@ -6,7 +6,7 @@ import { hash } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, isSolemn, roadY } from '../data.js';
 import { L, closeHour } from '../layers.js';
 import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL } from '../signs.js';
-import { streetLife, stool, lowTable, tableware, POSE } from './life.js';
+import { addressBook, streetLife, stool, lowTable, tableware, POSE } from './life.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -20,7 +20,7 @@ const bikes = () => BIKES || (BIKES = [motorbike(new G(), 'wave', 0), motorbike(
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
   const W = ctx.world, extraWalls = [], folk = [];
-  streetLife(ctx, env, folk);
+  env.book = addressBook(); streetLife(ctx, env, folk);
 
   // ===== mặt tiền =====
   for (const f of bld.fronts) {
@@ -106,7 +106,7 @@ export function decorate(ctx, env) {
       lowTable(near, tx, 0, kind === 0 && hash(seed, 3) < 0.5);
       tableware(near, tx, 0, kind === 0, seed + t);
       for (const [sx, sz, a] of [[-0.5, 0, 1.57], [0.5, 0, -1.57], [0, 0.5, 3.14], [0, -0.48, 0]]) { const h = hash(seed + t * 7 + sx * 3 + sz * 5, 4); if (h > 0.8) continue; stool(near, tx + sx, sz, red);
-        if (h < 0.5) { const w = kind === 0 ? [[6.2, 9.4], [10.8, 13.6], [17.2, 22]][(hash(seed + t, 5) * 3) | 0] : [7, 23]; folk.push(px + uz * (tx + sx) + ux * sz, CURB, pz - ux * (tx + sx) + uz * sz, Math.atan2(ux, uz) + a, h < 0.2 ? POSE.tea : POSE.sit, 0, w[0] + h, w[1] - h); } }
+        if (h < 0.5) { const w = kind === 0 ? [[6.2, 9.4], [10.8, 13.6], [17.2, 22]][(hash(seed + t, 5) * 3) | 0] : [7, 23], q = [px + uz * (tx + sx) + ux * sz, CURB, pz - ux * (tx + sx) + uz * sz, Math.atan2(ux, uz) + a, h < 0.2 ? POSE.tea : POSE.sit, 0, w[0] + h, w[1] - h]; folk.push(...q); env.book.seat({ seed, x0: px, x1: px, z0: pz, z1: pz, nx: ux, nz: uz }, kind === 0 ? 'an' : 'caphe', q[0], q[2], ...q.slice(3)); } }
     }
     near.pop();
   }
@@ -261,5 +261,5 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
-  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk);
+  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors);
 }

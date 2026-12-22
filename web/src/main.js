@@ -37,6 +37,8 @@ import { openEnvelope } from './ui/envelope.js';
 import { Postcards, momentCard, storyCard } from './ui/postcard.js';
 import { Blobs } from './engine/blobs.js';
 import { Governor } from './engine/governor.js';
+import { Sim } from './sim/sim.js';
+import { install } from './sim/index.js';
 import '@fontsource/be-vietnam-pro/vietnamese-400.css';
 import '@fontsource/be-vietnam-pro/vietnamese-600.css';
 import '@fontsource/be-vietnam-pro/vietnamese-800.css';
@@ -109,6 +111,10 @@ async function boot() {
   const isSolemnAt = (x, z) => solemn.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
   player.noRide = (x, z) => isSolemnAt(x, z) || hours.walkOnly(x, z);
 
+  // phần sống của thành phố: dân phố, sự kiện, trí nhớ (src/sim). shot, fresh: không đọc cũng không ghi bản lưu cũ
+  let store = null; try { store = window.localStorage; } catch { store = { getItem: () => null, setItem() {}, removeItem() {} }; }
+  const sim = new Sim({ scene, camera, world, nav, mats, quality, sky, season, weather, hours, chunks, fields, player, cam, input, traffic, crowd, train, passport, fares, hud, audio, sites, params, R }, { storage: store, fresh: params.has('fresh') });
+
   // ----- điểm xuất phát: bờ hồ, trước cổng đền Ngọc Sơn, nhìn về cầu Thê Húc lúc chiều vàng -----
   let sx = 124, sz = -211, syaw = -1.67, resumed = false;
   const gate = site('ngoc_son_gate'); // bắt đầu trước cổng đền Ngọc Sơn
@@ -135,7 +141,7 @@ async function boot() {
   if (params.has('zoom')) cam.zoom = +params.get('zoom');
 
   camera.position.set(player.pos.x - Math.sin(player.yaw) * 5, 3, player.pos.z - Math.cos(player.yaw) * 5); camera.lookAt(player.pos.x, 1.5, player.pos.z); camera.updateMatrixWorld();
-  crowd.dress(season.cold); hours.update(1, sx, sz); traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera); crowd.hours = sky.hours;
+  crowd.dress(season.cold); hours.update(1, sx, sz); sim.tick(0); crowd.hours = sky.hours; traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera);
 
   // ----- trạng thái và sự kiện lối chơi -----
   const moments = new Moments(passport), stoolG = new G3(); stool(stoolG, 0, 0, true); const stoolMesh = new THREE.Mesh(propGeometry(stoolG.pack()), mats.propSolid); stoolMesh.visible = false; stoolMesh.castShadow = true; scene.add(stoolMesh);
@@ -191,7 +197,7 @@ async function boot() {
   const shareText = () => T('shareText', { n: passport.visited.size, t: passport.items.length });
   const share = async () => { const url = location.origin + location.pathname; try { if (navigator.share) await navigator.share({ title: document.title, text: shareText(), url }); else { await navigator.clipboard.writeText(`${shareText()} ${url}`); hud.toast(T('copied'), 3, '', '🔗'); } } catch { /* người dùng huỷ */ } };
   $('k-share').addEventListener('click', share); $('d-share').addEventListener('click', share);
-  $('k-reset').addEventListener('click', () => { const st = passport.flags.story; passport.reset(); if (st) { passport.flags.story = st; passport.save(); } moments.clear(); counts(); hud.openBook(passport); });
+  $('k-reset').addEventListener('click', () => { const st = passport.flags.story; passport.reset(); if (st) { passport.flags.story = st; passport.save(); } moments.clear(); sim.reset(); counts(); hud.openBook(passport); });
   document.querySelectorAll('#s-quality button').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.q === quality.name) return; // bấm lại mức đang dùng: không làm gì, không tải lại
     if (!window.confirm(T('q_confirm', { q: T('q_' + b.dataset.q) }))) return;
@@ -231,7 +237,7 @@ async function boot() {
   const settings = () => hud.openSettings(quality.name, audio, wxMode, G.fpsPlay ? T('perf', { f: Math.round(G.fpsPlay), d: Math.round((R.dpr / (window.devicePixelRatio || 1)) * 100) }) : T('perf_wait'), { first: cam.first, calm: cam.calm, pure: G.pure, season: seaMode });
   // đổi ngôn ngữ: mọi chữ đang hiện trên màn hình đổi theo ngay
   const setLang = (l) => { const from = lang(); setLangRaw(l); if (from !== lang()) { hud.relang(from); sugT = 0; } };
-  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.flags.day = season.day; passport.save(); };
+  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.flags.day = season.day; passport.save(); sim.store(); };
   addEventListener('pagehide', savePos);
   const TNAME = ['time_morning', 'time_noon', 'time_golden', 'time_night'];
   const nextTime = () => { if (wxMode === 'real') sky.speed = 1 / 360; const TIMES = season.times(), i = TIMES.findIndex((h) => h > sky.hours + 0.3), k = i < 0 ? 0 : i; season.advanceTo(TIMES[k]); hud.toast(T(TNAME[k]), 2.5, '', k === 3 ? '🌙' : k === 2 ? '🌇' : k === 0 ? '🌅' : '☀️', true); G.wasNight = sky.night > 0.5; };
@@ -254,6 +260,8 @@ async function boot() {
   player.onStand = () => { G.tea = null; };
   train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
+
+  Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim);
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');
@@ -291,6 +299,7 @@ async function boot() {
       if (input.take('horn') && player.mode === 'bike' && !player.inNoRide) { audio.horn(0, 0.3); traffic.scare(player.pos.x, player.pos.z, Math.sin(player.yaw), Math.cos(player.yaw)); }
       if (input.take('interact')) {
         if (G.story) G.story.act(); else if (fares.prompt) fares.pickup(player);
+        else if (sim.offer) sim.offer.act(sim);
         else if (G.teaAt) drinkTea(G.teaAt);
         else if (passport.pending) { if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); }
         else hud.toggleCard();
@@ -300,10 +309,11 @@ async function boot() {
     const frozen = !G.started || !!hud.modal;
     if (frozen) { input.move.x = input.move.y = 0; }
     if (warpTo && chunks.missingNear(warpTo[0], warpTo[1], 100)[0] === 0) { const p = { x: warpTo[0], z: warpTo[1] }; if (!onDeck(p.x, p.z)) nav.collide(p, 0.4); player.teleport(p.x, p.z, warpTo[2] ?? player.yaw); cam.snap(player); warpTo = null; }
-    const wasX = player.pos.x, wasZ = player.pos.z;
+    const wasX = player.pos.x, wasZ = player.pos.z; sim.tick(frozen ? 0 : dt);
     player.update(dt, input, cam.yaw);
     traffic.update(dt, player, camera, sky.hours);
     train.update(frozen ? 0 : dt, player); crowd.hours = sky.hours; crowd.update(dt, player, camera);
+    if (!frozen) sim.update(dt);
     if (G.tea && !story.busy && !frozen && !G.photo) { G.tea.t -= dt; if (wxMode !== 'real' && !fixedTime) sky.hours = (sky.hours + dt * sky.speed * 5) % 24; if (G.tea.t <= 0) { const c = { h: sky.hours, rain: weather.v.rain, wind: weather.v.wind, nom: season.nom, cold: season.cold }; G.tea.t = 13; if (G.tea.ba) story.gossip(c, moments.spare).then((r) => { if (r) hud.toast(r[1], 9, r[0], r[2], true); }); else hud.toast(moments.talk(c, lang()), 9, T('tea_who'), '👵', true); } }
     waitBar();
     if (traffic.touch) { fares.bump(0.1 * traffic.touch); traffic.touch = 0; }
@@ -355,10 +365,11 @@ async function boot() {
       hud.setSpeed(player.mode === 'bike' ? Math.abs(player.speed) * 3.6 : null);
       G.story = story.prompt(); if (story.busy) hud.prompt(null); else if (G.story) hud.prompt('E', G.story.text); else if (fares.prompt) hud.prompt('E', T('p_pick'));
       else if (passport.pending) hud.prompt('E', T('p_eat', { d: passport.pending.name[lang()] || passport.pending.name.vi, m: money(passport.pending.price) }));
+      else if (sim.prompt()) hud.prompt('E', sim.offer.text);
       else if ((G.teaAt = teaSpot())) hud.prompt('E', T('p_tea'));
       else if (G.tea && G.t < (G.teaTip || (G.teaTip = G.t + 9))) hud.prompt(input.touch ? '👆' : 'WASD', T('tea_up'));
       else hud.prompt(null);
-      if (fares.prompt || passport.pending || G.story) G.teaAt = null;
+      if (story.busy || fares.prompt || passport.pending || G.story) sim.offer = null; if (sim.offer || fares.prompt || passport.pending || G.story) G.teaAt = null;
       if (!G.photo && !G.pure) minimap.draw(player, cam.yaw, sugs, player.mode === 'bike');
       hud.update(dt);
       const moved = Math.hypot(player.pos.x - wasX, player.pos.z - wasZ) / Math.max(dt, 1e-3);
@@ -385,7 +396,7 @@ async function boot() {
       if (!chunks.pending.size && !chunks.want.length) document.title = lang() === 'vi' ? 'Hà Nội Dạo Phố' : 'Hanoi Stroll', window.__ready = true;
     }
   }
-  window.__game = { story, train, waitBar, season, hours, moments, fields, weather, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
+  window.__game = { sim, story, train, waitBar, season, hours, moments, fields, weather, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
   requestAnimationFrame(loop);
 }
 
