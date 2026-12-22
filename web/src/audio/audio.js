@@ -40,7 +40,7 @@ export class Audio {
     this.master = c.createGain(); this.master.gain.value = 1; this.master.connect(comp); const half = c.createGain(), top = c.createWaveShaper(), cv = new Float32Array(2049); half.gain.value = 0.25; for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); } top.curve = cv; comp.connect(half).connect(top).connect(c.destination);
     this.meter = c.createAnalyser(); this.meter.fftSize = 2048; top.connect(this.meter); this._buf = new Float32Array(2048);
     this.sfx = c.createGain(); this.sfx.gain.value = this.enabled ? 1 : 0; this.sfx.connect(this.master);
-    this.musicGain = c.createGain(); this.musicGain.gain.value = this.music ? 0.6 : 0; this.musicGain.connect(this.master);
+    this.musicGain = c.createGain(); this.musicGain.gain.value = this.music ? 0.34 : 0; /* phố là chính, nhạc chỉ nền */ this.musicGain.connect(this.master);
     // vang nhẹ cho nhạc: đáp ứng xung là tạp âm tắt dần 2,2 giây
     const ir = c.createBuffer(2, c.sampleRate * 2.2, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
@@ -75,7 +75,7 @@ export class Audio {
   shut() { if (!this.space) return; this.engGain.disconnect(this.engWet); this.engWet.disconnect(); this.space.close(); this.space = null; }
   duck(k = 0.5, sec = 2) { if (this.space) this.space.duck(k, sec); }
   setEnabled(v) { this.enabled = !!v; try { localStorage.setItem('hn-sound', v ? '1' : '0'); } catch { /* */ } if (this.sfx) this.sfx.gain.setTargetAtTime(v ? 1 : 0, this.ctx.currentTime, 0.03); if (!v) setTimeout(() => { if (!this.enabled) this.shut(); }, 250); }
-  setMusic(v) { this.music = !!v; try { localStorage.setItem('hn-music', v ? '1' : '0'); } catch { /* */ } if (this.musicGain) this.musicGain.gain.setTargetAtTime(v ? 0.6 : 0, this.ctx.currentTime, 0.05); }
+  setMusic(v) { this.music = !!v; try { localStorage.setItem('hn-music', v ? '1' : '0'); } catch { /* */ } if (this.musicGain) this.musicGain.gain.setTargetAtTime(v ? 0.34 : 0, this.ctx.currentTime, 0.05); }
   // Mức tín hiệu ra loa (RMS, 0..1) trong khoảng 40 ms vừa qua: dùng cho kiểm thử tự động.
   level() { if (!this.meter) return 0; this.meter.getFloatTimeDomainData(this._buf); let s = 0; for (let i = 0; i < this._buf.length; i++) s += this._buf[i] * this._buf[i]; return Math.sqrt(s / this._buf.length); }
 

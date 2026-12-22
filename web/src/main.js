@@ -264,7 +264,7 @@ async function boot() {
   $('lang').addEventListener('click', () => { setLang(lang() === 'vi' ? 'en' : 'vi'); $('lang').textContent = lang() === 'vi' ? 'English' : 'Tiếng Việt'; if (resumed) $('play').textContent = T('resume'); });
 
   // ----- vòng lặp -----
-  const dbg = params.has('debug') ? Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:fixed;left:8px;bottom:8px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000;z-index:50;white-space:pre' }) : null;
+  const dbg = params.has('debug') ? Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:fixed;left:8px;bottom:'+(params.get('debug') === 'life' ? 46 : 8)+'px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000;z-index:50;white-space:pre' }) : null;
   const auto = params.get('auto');
   let last = performance.now(), frames = 0, acc = 0, jsAcc = 0, sugT = 0, sugs = [];
   function loop(now) {
