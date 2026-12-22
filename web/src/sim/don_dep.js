@@ -3,11 +3,11 @@
 // Món nào không ai nhìn thấy thì về chỗ trên giấy, không diễn.
 import { hash, clamp } from '../core/util.js';
 import { lang } from '../ui/i18n.js';
+import { xung } from './shop-lines.js';
 
 const TOIDA = 6, GIA = { r: { w: 3, closed: false }, foot: true, p: [0, 0, 1, 0], cum: [0, 1], len: 1 }; // số người cùng đi dọn · GIA: lối đi giả cho người đang rời ghế
 const PHA = { dung: 1, toi: 22, cui: 1, mang: 26, dat: 0.8, ve: 26 }; // mỗi chặng lâu nhất bao nhiêu giây
-// xưng hô: người nói tự gọi mình, gọi Minh (Minh ngoài hai mươi)
-const xung = (b) => (b.age >= 62 ? [b.fem ? 'bà' : 'ông', 'cháu'] : b.age >= 54 ? ['bác', 'cháu'] : b.age >= 45 ? [b.fem ? 'cô' : 'chú', 'cháu'] : b.age >= 27 ? [b.fem ? 'chị' : 'anh', 'em'] : ['em', 'anh']);
+// {a}: người nói tự gọi mình, {b}: gọi Minh; lấy từ sim/address.js qua shop-lines.js
 const LOI = {
   minh: [['Ối, từ từ thôi {b}! Đổ hết đồ của {a} rồi.', 'Whoa, slow down! You’ve knocked my things over.'], ['Kìa, đi đứng thế à?', 'Hey, watch where you’re going!'], ['{B} ơi, đổ rồi kìa!', 'Hey, that’s fallen over!']],
   lai: [['Lại là {b} à?', 'You again?'], ['Hôm nay {b} va mấy lần rồi đấy.', 'How many times is that today?']],
@@ -29,8 +29,8 @@ export class DonDep {
   constructor(props, sim) { this.P = props; this.sim = sim; this.N = new Map(); this.no = new Map(); this.daNoi = new Map(); this.t2 = 0; this.t1 = 0; this.xet = 0; this.onT = new Map(); this.sau = []; this.mang = null; this.dem = { di: 0, xong: 0, bo: 0, giay: 0 }; }
   get C() { return this.sim.g.crowd; }
   chu(o) { return o.owner ? this.C.all.find((a) => a.pid === o.owner && !a.gone) || null : null; }
-  noi(a, k, sec = 3) { const S = this.sim, L = LOI[k], q = L[(hash(a.b.s, (S.clock.play | 0) & 63) * L.length) | 0], [x, y] = xung(a.b), vi = q[0].replace(/\{a\}/g, x).replace(/\{b\}/g, y).replace(/\{A\}/g, hoa(x)).replace(/\{B\}/g, hoa(y)), line = [vi, q[1]]; if (S.by.talk.offers) S.say(a, line, sec); else S.g.hud.toast(line[lang() === 'en' ? 1 : 0], sec + 1, this.ten(a, x), a.b.fem ? '👵' : '🧓', true); }
-  ten(a, x) { const nha = a.role === 1 || a.role === 3; return this.sim.memory.level(a.pid) > 1 ? `${hoa(x)} ${a.b.name}` : lang() === 'en' ? (nha ? 'Stall owner' : a.b.fem ? 'Woman nearby' : 'Man nearby') : nha ? `${hoa(x === 'em' ? (a.b.fem ? 'cô' : 'anh') : x)} chủ hàng` : `${hoa(x === 'em' ? (a.b.fem ? 'cô' : 'anh') : x)} ngồi gần đấy`; } // chưa quen thì chỉ biết là chủ hàng
+  noi(a, k, sec = 3) { const S = this.sim, L = LOI[k], q = L[(hash(a.b.s, (S.clock.play | 0) & 63) * L.length) | 0], X = xung(a.b), x = X.b, y = X.c, vi = q[0].replace(/\{a\}/g, x).replace(/\{b\}/g, y).replace(/\{A\}/g, hoa(x)).replace(/\{B\}/g, hoa(y)), line = [vi, q[1]]; if (S.by.talk.offers) S.say(a, line, sec); else S.g.hud.toast(line[lang() === 'en' ? 1 : 0], sec + 1, this.ten(a, X.vi), a.b.fem ? '👵' : '🧓', true); }
+  ten(a, x) { const nha = a.role === 1 || a.role === 3; return this.sim.memory.level(a.pid) > 1 ? `${x} ${a.b.name}` : lang() === 'en' ? (nha ? 'Stall owner' : a.b.fem ? 'Woman nearby' : 'Man nearby') : nha ? `${x} chủ hàng` : `${x} ngồi gần đấy`; } // chưa quen thì chỉ biết là chủ hàng
   hen(giay, fn) { this.sau.push([this.sim.clock.play + giay, fn]); }
   // chỗ này người chơi có đang nhìn thấy không
   thayDuoc(x, z) { const e = this.sim.g.camera.matrixWorld.elements, dx = x - e[12], dz = z - e[14], d = Math.hypot(dx, dz); if (d < 9) return true; if (d > 62) return false; const l = Math.hypot(e[8], e[10]) || 1; return (dx * -e[8] + dz * -e[10]) / (d * l) > 0.4; }
@@ -94,7 +94,7 @@ export class DonDep {
   doi(n, pha) { n.pha = pha; n.t = 0; n.x0 = n.a.x; n.z0 = n.a.z; }
   // món kế tiếp của cùng quán, gần tay nhất
   tiep(n) { const a = n.a; let best = null, bd = 144; if (n.so < 14 && !this.ban()) for (const o of this.P.viec) { if (o.quan !== n.quan || this.khongLay(o) || o.dong || this.xaQua(o) || this.P.taiGoc(o) || !this.lamDuoc(o) || (o.t0 > this.sim.clock.play + 12 && !o.bi)) continue; if (!o.bi && o.cho && this.C.folk.some((f) => f.pid === o.cho)) continue; const d = (o.x - a.x) ** 2 + (o.z - a.z) ** 2 + (o.kind === 'ban' ? -9 : 0); if (d < bd) { bd = d; best = o; } } if (best && !(n.ghe === null && n.so > 1)) { n.viec = best; best.nguoi = a.pid; this.doi(n, 'toi'); } else this.doi(n, 've'); }
-  clip(n, t) { const R = this.C.bake.ranges; this.sim.react(n.a, { t, clip: R.nhat ? 'nhat' : 'work', look: n.viec || n.a.di }); }
+  clip(n, t) { const C = this.C, R = ((C.bodies || C).bake || {}).ranges || {}; this.sim.react(n.a, { t, clip: R.nhat ? 'nhat' : 'work', look: n.viec || n.a.di }); }
   tua(n, g, r) { const a = n.a, dx = g.x - a.x, dz = g.z - a.z, d = Math.hypot(dx, dz) || 1; if (d > r) { a.di.x = g.x - (dx / d) * r * 0.85; a.di.z = g.z - (dz / d) * r * 0.85; return false; } a.di.x = a.x; a.di.z = a.z; return true; } // bước tới cách g một tầm tay
   buoc(n, dt) {
     const a = n.a, W = this.P, D = W.D, o = n.viec; n.t += dt; a.pause = 0; a.wait = false; const het = n.t > PHA[n.pha];

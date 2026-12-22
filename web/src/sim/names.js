@@ -26,11 +26,9 @@ const LUA = [
 ];
 const NHA = 'Bống Tít Cún Bin Bông Gấu Sóc Na Mít Ổi Khoai Ngô Tôm Tép Nhím Thóc Kem Bí Đỗ Sâu Cà_Rốt Bơ Vừng Cốm'.split(' ').map((s) => s.replace('_', ' '));
 const TAY = { nam: 'Tom Lukas Pierre Marco Kenji Min-jun Jan Oliver'.split(' '), nu: 'Emma Sofie Claire Yuki Anna Ji-woo Marta Lucy'.split(' ') };
-// món điền vào câu bán hàng: bat là bưng bát, an là món nói chung, qua là hàng gánh
+// quả của hàng gánh, điền vào câu bán hàng: [tiếng Việt, tiếng Anh, [tháng đầu, tháng cuối] có bán ngoài phố, vắt qua năm thì tháng đầu lớn hơn]. Món của hàng ăn thì lấy từ thực đơn thật (chat.js mon)
 export const MON = {
-  bat: [['phở', 'phở'], ['bún riêu', 'crab noodles'], ['bún ốc', 'snail noodles'], ['miến lươn', 'eel noodles'], ['cháo sườn', 'rice porridge'], ['bún thang', 'bún thang'], ['bánh canh', 'thick noodles'], ['mì vằn thắn', 'wonton noodles']],
-  an: [['xôi', 'sticky rice'], ['bún chả', 'bún chả'], ['bánh cuốn', 'steamed rice rolls'], ['bánh mì', 'bánh mì'], ['bún đậu', 'bún đậu'], ['bánh rán', 'fried dough balls'], ['nem rán', 'fried spring rolls']],
-  qua: [['ổi', 'guavas'], ['cam', 'oranges'], ['na', 'custard apples'], ['mận', 'plums'], ['sấu', 'sấu fruit'], ['roi', 'rose apples'], ['khế', 'star fruit'], ['hồng xiêm', 'sapodillas']],
+  qua: [['ổi', 'guavas', [1, 12]], ['cam', 'oranges', [10, 2]], ['na', 'custard apples', [7, 10]], ['mận', 'plums', [5, 7]], ['sấu', 'sấu fruit', [5, 8]], ['roi', 'rose apples', [4, 7]], ['khế', 'star fruit', [8, 12]], ['hồng xiêm', 'sapodillas', [1, 5]], ['bưởi', 'pomelos', [9, 1]], ['vải', 'lychees', [5, 6]]],
 };
 
 const boc = (L, u) => { let s = 0; for (const x of L) s += x[1]; let t = u * s; for (const x of L) if ((t -= x[1]) <= 0) return x[0]; return L[0][0]; };

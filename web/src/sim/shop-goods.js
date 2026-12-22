@@ -6,8 +6,8 @@ import { hash } from '../core/util.js';
 
 // kho: rút từ ngăn nào của STOCK (không có thì không bao giờ hết) · an: ăn uống bao lâu (giây thật) · hinh: khối hình ở shop-view.js · tay: cầm tay, không thì đặt trên bàn · tuy: nhận những lời dặn nào của OPT
 export const GOODS = {
-  tra_da: { n: ['trà đá', 'iced tea'], p: 5000, chac: 'bao', kho: 'da', an: 46, hinh: 'tra_da', tay: 1, tuy: ['duong', 'da'] },
-  tra_nong: { n: ['trà nóng', 'hot tea'], p: 5000, chac: 'doan', an: 40, hinh: 'tra_nong', tay: 1, tuy: ['duong'] },
+  tra_da: { n: ['trà đá', 'iced tea'], p: 5000, chac: 'bao', kho: 'da', an: 46, hinh: 'tra_da', tay: 1, tuy: ['nhat', 'da'] },
+  tra_nong: { n: ['trà nóng', 'hot tea'], p: 5000, chac: 'doan', an: 40, hinh: 'tra_nong', tay: 1, tuy: ['nhat'] },
   nhan_tran: { n: ['nhân trần', 'nhân trần herb tea'], p: 5000, chac: 'doan', kho: 'da', an: 46, hinh: 'nhan_tran', tay: 1, tuy: ['duong', 'da'] },
   keo_lac: { n: ['kẹo lạc', 'peanut brittle'], p: 5000, chac: 'doan', kho: 'keo', an: 22, hinh: 'keo', tay: 1 },
   huong_duong: { n: ['hướng dương', 'sunflower seeds'], p: 10000, chac: 'doan', kho: 'huong', an: 60, hinh: 'huong' },
@@ -38,10 +38,10 @@ export const GOODS = {
   rua: { n: ['rửa xe', 'bike wash'], p: 30000, chac: 'cu', viec: 9 },
   cat_toc: { n: ['cắt tóc', 'haircut'], p: 50000, chac: 'cu', viec: 10 },
 };
-// Lời dặn. Quán nhớ lời dặn cùng với món quen: "trà đá không đường"
-export const OPT = { duong: ['không đường', 'no sugar'], ngot: ['ít ngọt', 'less sweet'], da: ['ít đá', 'light ice'], hanh: ['không hành', 'no spring onion'], ot: ['không ớt', 'no chilli'] };
+// Lời dặn. Quán nhớ lời dặn cùng với món quen: "trà đá pha nhạt". Trà đá, trà nóng vỉa hè vốn không đường nên chỉ dặn được đậm nhạt; nhân trần thì có người cho đường
+export const OPT = { nhat: ['pha nhạt', 'weak'], duong: ['không đường', 'no sugar'], ngot: ['ít ngọt', 'less sweet'], da: ['ít đá', 'light ice'], hanh: ['không hành', 'no spring onion'], ot: ['không ớt', 'no chilli'] };
 export const KIND = {
-  trada: { ngoi: 1, trua: 0, opt: ['duong', 'da'], h: [6, 21.8], ngoai: 1 }, an: { ngoi: 1, opt: ['hanh', 'ot'], h: [6, 21.5] }, caphe: { ngoi: 1, opt: ['duong', 'ngot', 'da'], h: [7, 22.4] }, bia: { ngoi: 1, opt: [], h: [17, 24.5] },
+  trada: { ngoi: 1, trua: 0, opt: ['nhat', 'duong', 'da'], h: [6, 21.8], ngoai: 1 }, an: { ngoi: 1, opt: ['hanh', 'ot'], h: [6, 21.5] }, caphe: { ngoi: 1, opt: ['duong', 'ngot', 'da'], h: [7, 22.4] }, bia: { ngoi: 1, opt: [], h: [17, 24.5] },
   taphoa: { opt: [], h: [7, 21.5] }, vai: { opt: [], h: [8, 20.5] }, long: { opt: [], h: [8, 21] }, hang: { opt: [], h: [8, 21] }, suaxe: { opt: [], h: [7.5, 18], ngoai: 1 }, cattoc: { ngoi: 1, opt: [], h: [7.5, 18], ngoai: 1 },
 };
 // Kho: cap là đầy, ngay là một ngày thường bán được bao nhiêu, nhip là giờ nào đông (PROF), tiet là trời đất kéo lệch ra sao (WX), ve là những giờ có hàng về (đầy lại).

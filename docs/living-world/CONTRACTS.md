@@ -14,7 +14,7 @@ Lời mời có thể kèm `at: { x, y, z }` (nhãn bay ngay tại vật, y tín
 
 ## Thời gian: `sim.clock`
 
-`t` phút tuyệt đối của thế giới, `h` giờ trong ngày, `day`, `dow` (0 thứ Hai … 6 Chủ nhật), `month`, `play` giây thật đã chơi, `rate` giây thật cho một giờ game (360), `jump` số phút vừa nhảy (0 là trôi bình thường), `rain`, `wind`, `night`, `cold`, `heat`, `nom`. Hệ nào tự đếm giờ thì phải xử lý `jump`. Cấm `Date.now()`; ngẫu nhiên có ảnh hưởng tới danh tính hay kết quả phải lấy từ `hash(seed, k)`.
+`t` phút tuyệt đối của thế giới, `h` giờ trong ngày, `day`, `dow` (0 thứ Hai … 6 Chủ nhật), `month`, `play` giây thật đã chơi, `rate` giây thật cho một giờ game (360), `jump` số phút vừa nhảy (0 là trôi bình thường), `rain`, `wind`, `night`, `cold`, `heat`, `nom`. Trời lấy từ `engine/weather.js` mỗi khung: `over` mây che, `mist` sương là là (sương mù thật chừng 0,012), `puddle` nước đọng, `nang` đang có nắng, `tanh` vừa tạnh mưa, `sap` cơn mưa đang kéo tới. Câu chuyện trời chỉ dựa vào nhãn của `chat.js troi(clock)`. Hệ nào tự đếm giờ thì phải xử lý `jump`. Cấm `Date.now()`; ngẫu nhiên có ảnh hưởng tới danh tính hay kết quả phải lấy từ `hash(seed, k)`.
 
 ## Con người
 
@@ -26,6 +26,7 @@ Lời mời có thể kèm `at: { x, y, z }` (nhãn bay ngay tại vật, y tín
 - Người ở ghế mà đang bận nơi khác: thêm pid vào `crowd.away`.
 - Nhớ: `sim.memory.meet(pid)`, `.like(pid, ±)`, `.learn(pid, loại, { w, src, x })`, `.recall(pid, loại)`, `.level(pid)` 0 lạ, 1 biết mặt, 2 quen, 3 thân. `src` là `thay` nếu tự thấy, hoặc pid của người kể. Người chỉ được biết điều họ đã thấy, nghe, hoặc được kể.
 - Nói: `sim.say(a, [vi, en], giây)`.
+- Xưng hô: chỉ một nguồn là `sim/address.js` (`xung(người nói, người nghe, { fam })`). Quán xá, đồ đổ, chuyện phố, tình cờ đều hỏi ở đó; `shop-lines.js xung(b)` là bản gọn cho chủ quán với Minh, `sim.by.shop.nguoiKe()` là người đang bán chỗ Minh ngồi. Lời viết sẵn dùng `{me}` `{you}`, không viết cứng "cô", "cháu".
 - Phản ứng còn nhận: `to: {x, z}` bước tới chỗ ấy (đi bằng chân, chuyến đi đứng chờ), `pri` 0 trò chuyện, 1 chào, 2 giật mình trước sự kiện (mặc định), 3 truyện: đang diễn việc quan trọng hơn thì trả `null`. Đoạn chưa có trong kho tư thế thì tự lùi về đoạn gần nghĩa.
 - Lòng người, `sim.by.mind`: `.mood(pid)` -1..1, `.why(pid)` cớ nặng nhất `{ type, who, vi, en }`, `.like(pid)` thiện cảm với mình kể cả phần nghe kể, `.heard(pid)` tin đã nghe `[{ k, hop, tu, la, tone, line, mine }]`, `.tie(p, q)` hai người quen nhau thế nào, `.murmur()` mấy cặp đang rì rầm quanh mình (cho tiếng), `.onReact((a, re, e) => ...)` ai vừa làm gì (`re.ten`: cau, cuoi, giat, gat, vay..., `re.mat` nét mặt), `.peek(pid)` xem trong đầu một người.
 - `a.mua`: 0 còn chần chừ trước mưa, 1 đã chạy, để trống là bình thường. Ghi bởi `sim/mind-mua.js`.
@@ -61,7 +62,7 @@ Lời mời có thể kèm `at: { x, y, z }` (nhãn bay ngay tại vật, y tín
 
 `bus.emit(type, { x, z, who, to, mag, from, ... })`, `bus.on(type | [types] | '*', fn)`. `who` là `minh` cho người chơi, pid cho người, `xe:<số>` cho xe, `troi` cho thời tiết. Việc sinh ra từ một sự kiện khác **phải** truyền `from`. Bus tự chặn chuỗi sâu quá 3, mỗi gốc tối đa 12 việc, gộp trùng trong 0,25 giây. `e.show` là `false` khi hết ngân sách diễn (1,5 việc mỗi giây, việc do người chơi gây ra được miễn): khi đó chỉ ghi sổ (nhớ, đồ đổ, nợ), không diễn. Luật mới phải giữ tổng xác suất sinh việc con dưới 0,8, nhân `bus.fade(e)`. Loại sự kiện khai ở `EV` (`kinds.js`); hệ nào cần loại mới thì `Object.assign(EV, {...})` trong tệp của mình.
 
-Ai phát gì: xe của mình → `coi`, `va`, `bat_nuoc`; dòng xe → `coi_xe`, `va`, `suyt` (xe lướt sát người); đồ vật → `do`; thời tiết → `mua`, `sam`; tàu → `tau`; máy ảnh → `chup`; thoại → `chao`; quán → `het_hang`, `giao_hang`; chuyện phố → `chuyen`, `giup`, `tra_do`, `tu_tap`; thú → `cho_sua`, `chim_bay`.
+Ai phát gì: xe của mình → `coi`, `va`, `bat_nuoc`; dòng xe → `coi_xe`, `va`, `suyt` (xe lướt sát người); đồ vật → `do`; thời tiết → `mua`, `sam`; tàu → `tau`; máy ảnh → `chup`; thoại → `chao`; quán → `tra_tien` (Minh trả tiền lúc đứng dậy), `het_hang`, `giao_hang`; chuyện phố → `chuyen`, `giup`, `tra_do`, `tu_tap`; thú → `cho_sua`, `chim_bay`.
 
 ## Mặt đường, đồ vật, quán, xe
 

@@ -293,7 +293,7 @@ export const TALES = [
   loi: [
     { ket: ['lich'], sau: 1, o: 'c', gio: [8, 18], thay: 'Bảng phấn ở gốc cây: “2, 4, 6: Mướp. 3, 5, 7: Latte. CN: Trạng.” Năm hôm sau mèo thon lại, chịu trèo', say: [['can', 'Chủ nhật mới đến lượt ông. Nó biết xem lịch đấy.', "I only get Sundays. The cat can read the calendar."]] },
     { ket: ['bien'], sau: 1, o: 'b', gio: [8, 18], thay: 'Mèo đeo biển đi khắp phố; hôm sau biển đổi chữ: “Tôi ăn rồi. Thật.”', say: [['tu', 'Em viết thêm chữ “thật” đấy. Vẫn chưa ai tin.', 'I added “honestly”. Still nobody believes it.']] },
-    { ket: ['im'], sau: 2, o: 'a', gio: [8, 18], thay: 'Mèo to hơn (tỉ lệ 1,15), ngủ giữa vỉa hè, người đi phải vòng', say: [['lieu', 'Dạo này nó mập. Chắc tại trời mát.', "It's filling out. Must be the cool weather."]] },
+    { ket: ['im'], sau: 2, o: 'a', gio: [8, 18], thay: 'Mèo to hơn (tỉ lệ 1,15), ngủ giữa vỉa hè, người đi phải vòng', say: [['lieu', 'Dạo này nó béo ra. Cả phố cho ăn, có mỗi nhà ai.', "It's filling out. The whole street feeds it, not just one house."]] },
   ] },
 
 { id: 'co_dau', nhan: ['Rạp cưới kín ngõ, sáng mai xe xôi không ra được', 'A wedding tent blocks the lane and tomorrow’s sticky rice'], giup: ['trong','nang','dau_ngo'], name: ['Cô Dậu, cô dâu', 'Here comes the sticky rice'],
@@ -327,14 +327,15 @@ export const TALES = [
   ] },
 ];
 // Phố đồn: hàng nước ở phố khác nhắc lại, mỗi chuyện một câu, chỉ nói một lần. Không dùng cho bà ở Hàng Bè.
+// Ai đang bán thì người ấy nói: {me} {you} điền theo chủ quán Minh đang ngồi (tales.js traDa)
 export const DON = {
   hai_minh: ['Nghe bảo Ngõ Gạch gọi Minh là ba người thưa.', 'They say if you shout Minh on Ngõ Gạch, three people answer.'],
   nuoc_co: ['Có hai ông đánh cờ mà nhờ cả phố đi hộ.', 'Two old men are playing chess, and the whole street is moving the pieces.'],
-  dau_hoi: ['Cháu ăn bún riêu của chưa? Của, chứ không phải cua.', 'Tried the noodles “of”? Not crab. Of.'],
+  dau_hoi: ['{You} ăn bún riêu của chưa? Của, chứ không phải cua.', 'Tried the noodles “of”? Not crab. Of.'],
   cai_tu: ['Ngõ Đào Duy Từ có nhà mua tủ to hơn cửa.', 'Someone on Ngõ Đào Duy Từ bought a wardrobe bigger than their door.'],
   trong_hang: ['Ngô ở Lý Quốc Sư dạo này nhiều mỡ hành hẳn.', 'The corn on Lý Quốc Sư has got generous with the oil lately.'],
   sao_tranh: ['Cuối tuần ra bờ hồ mà nghe sáo. Hoặc nghe tranh.', 'Go to the lake at the weekend for the flute. Or the zither.'],
-  meo: ['Con mèo Hàng Buồm ăn sướng hơn cô.', 'That cat on Hàng Buồm eats better than I do.'],
+  meo: ['Con mèo Hàng Buồm ăn sướng hơn {me}.', 'That cat on Hàng Buồm eats better than I do.'],
   co_dau: ['Ngõ Trung Yên cưới mà khách cứ hỏi cô xôi.', 'At the wedding on Ngõ Trung Yên, everyone kept asking for the sticky-rice lady.'],
 };
 // Hàng nước mách trước: phố nào đang có chuyện. Nghe xong thì la bàn chỉ sang đó một ngày.

@@ -20,7 +20,7 @@ export const CAU = {
   truot_la: [['Lá rụng đẹp thì đẹp, mà trơn quá {you} ơi.', 'Pretty leaves, but slippery ones.']],
   truot_da: [['Đá lát ướt trơn thật, {me} phải bám chặt {you} đây này.', 'Wet paving stones. I am holding on tight back here.']],
   oga: [['Ổ gà to thế mà {you} không thấy à? {Me} nảy cả người lên.', 'How did you miss a pothole that size? I left the seat.'], ['Ối, cái lưng {me}. Lần sau tránh ổ gà ra {you} nhé.', 'Oh, my back. Go around the next pothole, please.'], ['Ổ gà phố này {me} thuộc gần hết, còn sót đúng cái vừa rồi.', 'I know nearly every pothole around here. That one was new to me.']],
-  cong: [['Cái nắp cống thấp hơn mặt đường, đi qua là nảy. {you} lách sang bên một tí.', 'That manhole sits lower than the road. Swing around it next time.'], ['Nắp cống đấy {you}. {Me} ngồi sau nhắm mắt cũng biết.', 'Manhole. I could tell with my eyes shut.']],
+  cong: [['Cái nắp cống thấp hơn mặt đường, đi qua là nảy. {You} lách sang bên một tí.', 'That manhole sits lower than the road. Swing around it next time.'], ['Nắp cống đấy {you}. {Me} ngồi sau nhắm mắt cũng biết.', 'Manhole. I could tell with my eyes shut.']],
   em_oga: [['Có cái ổ gà mà {you} rón rén đi qua, {me} chẳng thấy gì.', 'You crept over that pothole so gently I hardly felt it.']],
   bo: [['Leo cả lên vỉa hè à {you}? Ngồi sau nảy lắm đấy.', 'Up on the pavement now? It is bouncy back here.']],
   via: [['Mình đang đi trên vỉa hè đấy. Xuống đường đi {you}, không các bà mắng cho.', 'We are on the pavement. Get back on the road before the grannies tell us off.']],

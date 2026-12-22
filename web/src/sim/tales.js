@@ -9,6 +9,9 @@ import { STALL } from '../story/frames.js';
 import { skyU } from '../engine/sky.js';
 import * as THREE from 'three';
 import { seedOf } from './bio.js';
+import { MINH, dien, xung } from './address.js';
+import { xung as cachGoi } from './shop-lines.js';
+import { FACE } from './shop.js';
 import { TALES, VAI, DON, MACH } from './tales/chuyen-pho.js';
 import { MUOI_BON, VAI14, DON14, TREN_XE, XUONG_XE, thaiDo } from './tales/muoi-bon-nha.js';
 import { ChuyenPho } from './tales/chay.js';
@@ -33,6 +36,7 @@ export class Tales {
     const cd = g.chunks.onLamps; this.den = new Float32Array(0); this.denCu = ''; this.dsDen = null; this.thapDen = () => { if (this.dsDen) cd([...this.dsDen, this.den]); }; g.chunks.onLamps = (l) => { this.dsDen = l; cd([...l, this.den]); };
     const cu = g.player.onCrash; g.player.onCrash = (v) => { if (cu) cu(v); this.xocDo(); }; this.tien0 = g.passport.money; this.th = { mua: g.weather.v.rain, tanh: -1e9, toi: -1e9, may: -1e9, over: g.weather.v.over, wx: null, mua1: 0 };
     const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('chuyen'); if (q) this.epThu = q;
+    sim.bus.on('tra_tien', (e) => { const ban = sim.find(e.to); if (ban) this.vuaMua(ban); }); // quán tính tiền lúc đứng dậy (shop.js dungDay), nên "vừa mua" nghe từ đó
   }
   save() { return { c: this.run.S, ...this.L, choi: Math.round(this.L.choi) }; }
   load(v) { const { c, ...L } = v || {}; const day = this.sim.g.season.day; if (c && c.xong) for (const id in c.xong) if (c.xong[id][1] > day + 1) c.xong[id][1] = day; this.run = new ChuyenPho(DS, c); this.L = { ...moiTinh(), ...L }; this.nguoi.vai = this.L.vai; }
@@ -177,7 +181,11 @@ export class Tales {
   }
 
   // ----- lời nói ngắn: bong bóng của hệ thoại nếu có, không thì dòng nhắn -----
-  noi(a, ai, l, sec = 5) { const s = a && this.sim.say(a, l, sec); if (s === true) return; const h = this.sim.g.hud, ten = at([ai[1], ai[2]]), t = at(l); h.toast(t, sec, ten, ai[0], h.toastT > 0 && (!!this.tc || h._toastText === this.loiCu)); this.loiCu = t; if (a && !NGOI.has(a.clip) && (!a.re || a.re.t < 90)) a.re = { t: Math.min(4, sec), look: this.sim.g.player.pos, turn: 0, clip: a.idle ? 'talk' : undefined }; }
+  // {me} {you} trong lời là cách người ấy xưng và gọi Minh theo tuổi thật
+  xungHo(l, b) { if (!b || !l[0].includes('{')) return l; const p = xung({ age: b.age, sex: b.fem ? 'nu' : 'nam', org: b.que }, MINH, { fam: 1 }); return [dien(l[0], p), l[1]]; }
+  // chủ quán thì hiện đúng tên quán ấy, không phải ai cũng là "Hàng nước"
+  tenBan(a, ai) { const B = this.sim.by.shop, q = B && a && (a.role === 1 || a.role === 3) ? B.cuaAi(a) : null, S = q && B.mo(q); if (!S || !S.b || S.pid !== a.pid) return ai; const t = B.ai(q, S); return [FACE[cachGoi(S.b).k], t, t]; }
+  noi(a, ai, l, sec = 5) { ai = this.tenBan(a, ai); l = this.xungHo(l, a && a.b); const s = a && this.sim.say(a, l, sec); if (s === true) return; const h = this.sim.g.hud, ten = at([ai[1], ai[2]]), t = at(l); h.toast(t, sec, ten, ai[0], h.toastT > 0 && (!!this.tc || h._toastText === this.loiCu)); this.loiCu = t; if (a && !NGOI.has(a.clip) && (!a.re || a.re.t < 90)) a.re = { t: Math.min(4, sec), look: this.sim.g.player.pos, turn: 0, clip: a.idle ? 'talk' : undefined }; }
   loiSau() { // dấu còn lại: lại gần thì người ta nói một câu, mỗi câu một lần
     if (!this.sauNay || this.run.T || this.sim.g.story.busy || this.sim.clock.play < this.loiT || Math.abs(this.sim.g.player.speed) > 4.5) return; const p = this.sim.g.player.pos, S = this.run.S;
     for (const s of this.sauNay) { if (!s.l.say.length || S.loi[s.id + s.i]) continue; const k = s.buoc || 0, l = s.l.say[k], a = this.nguoi.get(l[0]); if (!a || a.ve || kc(a, p) > 7.5) continue; this.noi(a, AI[l[0]], [l[1], l[2]], 5); this.loiT = this.sim.clock.play + 5.5; this.cuChi(a); this.sim.memory.meet(a.pid, 0.3); if (k + 1 < s.l.say.length) { const cu = this._doan || (this._doan = {}); cu[s.id + s.i] = k + 1; s.buoc = k + 1; if (k + 1 >= s.l.say.length) this.run.daNoi(s.id, s.i); } else { this.run.daNoi(s.id, s.i); } this.nhip.bao('ngoi'); return; }
@@ -187,7 +195,7 @@ export class Tales {
   traDa(dt) { // ngồi hàng nước: phố đồn chuyện cũ, mách chuyện chưa gặp
     const t = this.sim.g.G.tea; if (!t || t.ba || this.sim.g.story.busy) { this.traT = 0; return; } if ((this.traT += dt) < 6) return; this.traT = -24; const c = this.ctx(), n = c.day + c.h / 24, X = this.run.S.xong, tin = this.L.tin; let l = null;
     for (const id in X) { const k = `don:${id}`, d = DON[id] || (DON14[id] && DON14[id][X[id][0]]); if (!d || tin[k] || n - X[id][1] < 0.25) continue; tin[k] = 1; l = d; break; } if (!l) for (const T of TALES) if (MACH[T.id] && !X[T.id] && !tin[`mach:${T.id}`] && c.story.ch >= 1 && hash(seedOf(T.id), c.day) < 0.4) { tin[`mach:${T.id}`] = 1; l = MACH[T.id]; break; }
-    if (l) { t.t = 14; this.sim.g.hud.toast(at(l), 9, chu('tea_who'), '👵', true); }
+    if (l) { const K = this.sim.by.shop.nguoiKe(); t.t = 14; this.sim.g.hud.toast(at([dien(l[0], K), l[1]]), 9, K.ten, K.mat, true); }
   }
 
   // ----- đồ trên tay -----
@@ -202,8 +210,8 @@ export class Tales {
     const P = g.passport, tea = g.G.tea; if (tea && !tea.ba && tea !== this.tea0) { this.nhip.bao('ngoi'); let ban = null, d = 3.6; for (const f of g.crowd.folk) if (f.role === 1 || f.role === 3) { const q = Math.hypot(f.x - tea.x, f.z - tea.z); if (q < d) { d = q; ban = f; } } if (ban && P.money < this.tien0) this.vuaMua(ban); } this.tea0 = tea; this.tien0 = P.money;
   }
   vuaMua(ban) {
-    const now = this.sim.clock.play; this.muaHang = { t: now, ban, xong: 0 }; if (this.L.no.thoi_thieu) { delete this.L.no.thoi_thieu; this.muaHang.xong = 1; if (this.tien(-10000)) this.sim.g.hud.toast(at(['Thối thiếu mười nghìn. Cũng do vội.', 'Short-changed by ten thousand. Someone was in a rush.']), 6, '', '👛'); return; }
-    if (this.sim.memory.recall(ban.pid, 'tra_do') && !this.L.no[`dem:${ban.pid}`]) { this.L.no[`dem:${ban.pid}`] = 1; this.muaHang.xong = 1; this.noi(ban, ['🍵', 'Hàng nước', 'Tea seller'], ['Để cô đếm lần nữa. Với cháu là cô phải đếm cho đúng.', 'Let me count that again. With you I count properly.'], 6); } }
+    const now = this.sim.clock.play; this.muaHang = { t: now, ban, xong: 0 }; if (this.L.no.thoi_thieu) { delete this.L.no.thoi_thieu; this.muaHang.xong = 1; if (this.tien(-10000)) this.sim.g.hud.toast(at(['Trả lại thiếu mười nghìn. Cũng do vội.', 'Short-changed by ten thousand. Someone was in a rush.']), 6, '', '👛'); return; }
+    if (this.sim.memory.recall(ban.pid, 'tra_do') && !this.L.no[`dem:${ban.pid}`]) { this.L.no[`dem:${ban.pid}`] = 1; this.muaHang.xong = 1; this.noi(ban, ['🍵', 'Hàng nước', 'Tea seller'], ['Để {me} đếm lần nữa. Với {you} là {me} phải đếm cho đúng.', 'Let me count that again. With you I count properly.'], 6); } }
 
   // ----- đạo diễn: hai giây một lần -----
   daoDien() {
@@ -239,7 +247,7 @@ export class Tales {
       people: () => g.crowd.people, folk: () => g.crowd.folk, d: (a) => kc(a, g.player.pos), thay: (x, z) => T.thay(x, z), quen: (id) => S.memory.level(id) > 0, r: (id, k) => hash(seedOf(id || 'x'), k + S.clock.day * 7), mua: () => T.muaHang,
       nang: () => { const s = skyU.uSunDir.value, l = Math.hypot(s.x, s.z) || 1; return { x: s.x / l, z: s.z / l }; }, tau: () => { const t = g.train; if (!t.active) return null; const d = t.near, gan = d < (T.tauD ?? 1e9); T.tauD = d; return gan ? { d } : null; },
       xaRay: (x, z) => { const P = g.train.P; let b = 1e9; for (let i = 0; i < P.length; i += 3) { const d = (P[i] - x) ** 2 + (P[i + 2] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); }, cho: (x, z) => { const p = { x, z }; g.nav.collide(p, 0.3); return [p.x, p.z]; },
-      noi: (a, ai, l) => T.noi(a, ai, l), bao: (l) => g.hud.toast(at(l), 6, '', '👛'), tieng: (k) => { const A = g.audio; if (k === 'no_may') { A.tone(70, 0.5, 'sawtooth', 0.16, 0, 45); A.noise(0.5, 300, 0.7, 0.14, 'lowpass'); } else if (k === 'thud') A.thud(0.16); else if (k === 'vendorBell') A.vendorBell(0, 0.8); else if (A[k]) A[k](); },
+      noi: (a, ai, l) => T.noi(a, ai, l), bao: (l) => g.hud.toast(at(l), 6, '', '👛'), tieng: (k) => { const A = g.audio; if (k === 'no_may') { A.tone(70, 0.5, 'sawtooth', 0.16, 0, 45); A.noise(0.5, 300, 0.7, 0.14, 'lowpass'); } else if (k === 'thud') A.thud(0.16); else if (k === 'vendorBell') for (let i = 0; i < 3; i++) { A.tone(2093, 0.35, 'sine', 0.036, 0, 0, A.sfx, i * 0.22); A.tone(3136, 0.25, 'sine', 0.021, 0, 0, A.sfx, i * 0.22); } else if (A[k]) A[k](); },
       vat: (k, v) => { T.tcVat[k] = v; T.t7 = 0; }, mang: (m, them = null) => { T.camTC = m; T.camThem = them; T._cam = undefined; if (m === 'xe') T.vat.cam('xe_may'); }, tien: (n) => { if (n < 0 && g.passport.money + n < 0) return false; T.tien(n); return true; },
       datXe: (a) => { const q = lat(a), s = -(Math.sign(q.lat) || 1) * 0.62, x = a.x - q.o[3] * s, z = a.z + q.o[2] * s; T.vat.datTay(x, g.nav.groundY(x, z), z, a.yaw - Math.PI / 2); },
       dungDay: (a) => { const F = g.crowd.folk, i = F.indexOf(a); if (i < 0 || !g.crowd.getUp(a)) return false; F.splice(i, 1); g.crowd.away.add(a.pid); return true; },

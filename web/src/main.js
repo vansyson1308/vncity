@@ -302,7 +302,7 @@ async function boot() {
     traffic.update(dt, player, camera, sky.hours); for (const h of traffic.honks) shell.hear('coi_xe', h[0], h[1]); // tiếng còi thì sim/sound.js phát
     train.update(frozen ? 0 : dt, player); crowd.hours = sky.hours; crowd.update(dt, player, camera);
     if (!frozen) sim.update(dt);
-    if (G.tea && !story.busy && !frozen && !G.photo) { G.tea.t -= dt; if (wxMode !== 'real' && !fixedTime) sky.hours = (sky.hours + dt * sky.speed * 5) % 24; if (G.tea.t <= 0) { const c = { h: sky.hours, rain: weather.v.rain, wind: weather.v.wind, nom: season.nom, cold: season.cold }; G.tea.t = 13; if (G.tea.ba) story.gossip(c, moments.spare).then((r) => { if (r) hud.toast(r[1], 9, r[0], r[2], true); }); else hud.toast(moments.talk(c, lang()), 9, T('tea_who'), '👵', true); } }
+    if (G.tea && !story.busy && !frozen && !G.photo) { G.tea.t -= dt; if (wxMode !== 'real' && !fixedTime) sky.hours = (sky.hours + dt * sky.speed * 5) % 24; if (G.tea.t <= 0) { const c = { h: sky.hours, rain: weather.v.rain, wind: weather.v.wind, nom: season.nom, cold: season.cold, month: season.month }; G.tea.t = 13; if (G.tea.ba) story.gossip(c, moments.spare).then((r) => { if (r) hud.toast(r[1], 9, r[0], r[2], true); }); else { const K = sim.by.shop.nguoiKe(); hud.toast(moments.talk(c, lang(), K), 9, K.ten, K.mat, true); } } }
     waitBar();
     if (traffic.touch) { fares.bump(0.1 * traffic.touch); traffic.touch = 0; }
     traffic.honks.length = 0;

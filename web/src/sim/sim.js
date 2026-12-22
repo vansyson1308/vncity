@@ -16,7 +16,9 @@ export class Sim {
   }
   add(sys) { this.systems.push(sys); this.by[sys.name] = sys; if (sys.start) sys.start(this); if (sys.save) this.save.add(sys.name, sys); return sys; }
   // gọi đầu khung, trước khi người và xe nhúc nhích
-  tick(dt) { const { sky, season, weather } = this.g, c = this.clock; c.tick(dt, { h: sky.hours, day: season.day, dow: season.dow, month: season.month, speed: sky.speed }); c.rain = weather.v.rain; c.wind = weather.v.wind; c.night = sky.night; c.cold = season.cold; c.nom = season.nom; c.heat = season.month > 3.8 && season.month < 9 ? 1 : season.cold > 0.4 ? 0 : 0.4; }
+  tick(dt) { const { sky, season, weather } = this.g, c = this.clock; c.tick(dt, { h: sky.hours, day: season.day, dow: season.dow, month: season.month, speed: sky.speed }); c.rain = weather.v.rain; c.wind = weather.v.wind; c.night = sky.night; c.cold = season.cold; c.nom = season.nom; c.heat = season.month > 3.8 && season.month < 9 ? 1 : season.cold > 0.4 ? 0 : 0.4;
+    const v = weather.v, M = this.by && this.by.troi, tao = v.rain < 0.05; c.over = v.over || 0; c.mist = v.mist || 0; c.puddle = weather.puddle || 0; c.nang = c.over < 0.4 && tao && c.h > 6 && c.h < 17.8; c.sap = !!(M && M.sap); // có nắng, sắp mưa, vừa tạnh: người phố nói chuyện trời theo mấy nhãn này (chat.js troi)
+    c.tanh = tao && (weather.to === 'after' || !!(M && !M.wet && c.play - M.at.tanh < 400)); }
   update(dt) {
     this.bus.pump(); const on = performance.now(); let t0 = on;
     for (const s of this.systems) { if (!s.update) continue; s.update(dt, this); const t = performance.now(); this.cost[s.name] = (this.cost[s.name] || 0) * 0.95 + (t - t0) * 0.05; t0 = t; }
