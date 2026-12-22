@@ -25,7 +25,7 @@ export const MUOI_BON = [
       ['thao', 'Nhà này mặt tiền còn nguyên. Cầm hộ chị cái bìa.', 'This front is still intact. Hold my clipboard, would you?'],
       [m, 'Chị chụp nhà cũ làm gì ạ?', 'What are the photos for?'],
       ['thao', 'Khảo sát thôi. Đi bộ nhé, nhà sau gần lắm.', "Just a survey. Let's walk, the next one's close."]], next: 'di' },
-    di: { den: 'b', theo: 'thao', toc: 1.3, mang: 'bia', nhac: ['Đi bộ cùng chị Thảo', 'Walk with Thảo'], doc: ['thao', 'Alô, chị Thảo Kim Long đây. Align lại deadline giúp chị. Không, hôm nay.', 'Hello, Thảo from Kim Long. Re-align that deadline for me. No. Today.'], next: 'b1' },
+    di: { den: 'b', theo: 'thao', toc: 1.3, mang: 'bia', nhac: ['Đi bộ cùng chị Thảo', 'Walk with Thảo'], doc: ['thao', 'Alô, Thảo Kim Long đây, align lại deadline giúp chị. Không, hôm nay.', 'Hello, Thảo from Kim Long. Re-align that deadline for me. No. Today.'], next: 'b1' },
     b1: { o: 'b', say: [
       ['thao', 'Chờ chị một phút, chị nghe điện thoại.', 'Give me a minute, I have to take this.'],
       ['to14', 'Mười bốn số nhà. Bốn nhà khoanh đỏ.', 'Fourteen house numbers. Four circled in red.'],
