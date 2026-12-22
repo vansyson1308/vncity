@@ -15,13 +15,13 @@ export class Hud {
     $('card').addEventListener('click', (e) => { if (e.target.id !== 'c-close') $('card').classList.toggle('open'); this.cardT = 30; });
     if (this.touch) { $('touchbtns').classList.remove('hidden'); $('keys-desktop').classList.add('hidden'); $('keys-touch').classList.remove('hidden'); }
     const tb = (id, name) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(name); });
-    tb('t-horn', 'horn'); tb('t-use', 'interact'); tb('t-bike', 'mount');
+    tb('t-horn', 'horn'); tb('t-use', 'interact'); tb('t-bike', 'mount'); tb('prompt', 'interact');
     $('t-run').addEventListener('pointerdown', () => { input.runToggle = !input.runToggle; $('t-run').classList.toggle('on', input.runToggle); });
     tb('b-map', 'map'); tb('b-photo', 'photo'); tb('b-time', 'time'); tb('b-book', 'book'); tb('ph-shoot', 'interact'); tb('ph-close', 'back'); $('ph-in').addEventListener('click', () => { input.zoom -= 2; }); $('ph-out').addEventListener('click', () => { input.zoom += 2; }); $('b-set').addEventListener('click', () => input.press('settings'));
   }
   show() { $('hud').classList.remove('hidden'); }
-  open(id) { this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; if (document.pointerLockElement) document.exitPointerLock(); }
-  close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; this.onClose && this.onClose(m); return true; }
+  open(id) { this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; { const x = $(id).querySelector('[data-close]'); if (x && !this.touch) x.focus({ preventScroll: true }); } if (document.pointerLockElement) document.exitPointerLock(); }
+  close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; if (document.activeElement) document.activeElement.blur(); this.onClose && this.onClose(m); return true; }
 
   setCounts(v, t, m) { $('count').textContent = `${v}/${t}`; $('money').textContent = money(m); }
   setClock(h, d) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); $('clock-time').textContent = `${T('dow')[d]} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; $('clock-icon').textContent = h < 5.5 || h >= 19 ? '🌙' : h < 8 ? '🌅' : h < 16.5 ? '☀️' : '🌇'; }
@@ -65,7 +65,7 @@ export class Hud {
     const t = $('toast'); t.classList.remove('hidden'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; this.toastT = secs;
   }
   bubble(text) { const b = $('bubble'); b.textContent = text; b.classList.remove('hidden'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.add('hidden'), 900); }
-  prompt(key, text) { const p = $('prompt'); if (!text) { if (this._prompt) { p.classList.add('hidden'); this._prompt = null; } return; } if (this._prompt === text) return; this._prompt = text; p.innerHTML = ''; if (!this.touch) { const b = document.createElement('b'); b.textContent = key; p.appendChild(b); } p.appendChild(document.createTextNode(text)); p.classList.remove('hidden'); }
+  prompt(key, text) { const p = $('prompt'); if (!text) { if (this._prompt) { p.classList.add('hidden'); this._prompt = null; } return; } if (this._prompt === text) return; this._prompt = text; p.innerHTML = ''; { const b = document.createElement('b'); b.textContent = this.touch ? '👆' : key; p.appendChild(b); } p.appendChild(document.createTextNode(text)); p.classList.remove('hidden'); }
   fare(f, name) {
     const el = $('fare'); if (!f || f.state !== 'ride') { el.classList.add('hidden'); return; }
     el.classList.remove('hidden'); const L = lang();

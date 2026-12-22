@@ -107,19 +107,24 @@ export class Traffic {
     else a.latT = clamp(m * 0.6 + a.pref * (hw - m * 1.6), 0.35, Math.max(0.4, hw - m));
     if (a.type >= 3) a.latT = a.e.oneway ? clamp(a.latT, -(hw - 1.2), hw - 1.2) : Math.max(1.05, Math.min(hw - 1.1, hw * 0.5));
   }
+  // khi rào phố: đường một chiều mà mọi lối ra đều vướng rào thì cũng coi như đóng, xe rẽ tránh từ ngã tư trước
+  trap() {
+    for (const e of this.edges) e.trap = false; if (!this.edges.some((e) => e.r.closed)) return;
+    for (let more = true, k = 0; more && k < 40; k++) { more = false; for (const e of this.edges) { if (!e.oneway || e.trap || e.r.closed) continue; const node = e.oneway > 0 ? e.n1 : e.n0; let out = 0, ok = 0; for (const q of this.nodes.get(node) || []) { if (q === e || (q.oneway && q.oneway !== (q.n0 === node ? 1 : -1))) continue; out++; if (!q.r.closed && !q.trap) ok++; } if (out && !ok) e.trap = more = true; } }
+  }
   nextEdge(a) {
     const node = a.dir > 0 ? a.e.n1 : a.e.n0, list = this.nodes.get(node) || [], o = [0, 0, 0, 0];
     this.sample(a.e, a.e.len, a.dir, o); const tx = o[2], tz = o[3];
     let best = null, bw = 0, tot = 0;
     for (const e of list) {
-      if (e === a.e || (e.r.closed && !a.e.r.closed)) continue;
+      if (e === a.e || (e.r.closed && !a.e.r.closed) || (e.trap && !a.e.trap)) continue;
       const dir = e.n0 === node ? 1 : -1; if (e.oneway && e.oneway !== dir) continue;
       if (a.type >= 3 && e.w < 5.5) continue;
       this.sample(e, 0, dir, o);
       const w = Math.max(0.03, 0.2 + o[2] * tx + o[3] * tz) * (e.kind <= K.secondary ? 2.2 : e.kind === K.tertiary ? 1.6 : 1) * (e.r.name === a.e.r.name ? 2 : 1) * (a.e.r.closed && !e.r.closed ? 8 : 1);
       tot += w; if (Math.random() * tot < w) { best = e; bw = dir; }
     }
-    if (!best) { if (a.e.oneway) return false; a.dir = -a.dir; a.s = 0; this.lane(a); return true; } // ngõ cụt: quay đầu
+    if (!best) { if (a.e.oneway && !a.e.trap) return false; a.dir = -a.dir; a.s = 0; this.lane(a); return true; } // ngõ cụt: quay đầu
     a.e = best; a.dir = bw; a.s = 0; this.lane(a); return true;
   }
 
@@ -138,7 +143,7 @@ export class Traffic {
     this.nearT -= dt;
     if (this.nearT <= 0) {
       this.nearT = 1; this.near.length = 0;
-      let all = 1, open = 1; for (const e of this.edges) { const b = e.r.bb; if (b[0] < px + 220 && b[2] > px - 220 && b[1] < pz + 220 && b[3] > pz - 220) { all += e.len; if (e.r.closed) continue; open += e.len; const n = Math.max(1, Math.round((e.len / 40) * (e.kind <= K.secondary ? 3 : e.kind === K.tertiary ? 2 : 1))); for (let i = 0; i < n; i++) this.near.push(e); } }
+      let all = 1, open = 1; for (const e of this.edges) { const b = e.r.bb; if (b[0] < px + 220 && b[2] > px - 220 && b[1] < pz + 220 && b[3] > pz - 220) { all += e.len; if (e.r.closed || e.trap) continue; open += e.len; const n = Math.max(1, Math.round((e.len / 40) * (e.kind <= K.secondary ? 3 : e.kind === K.tertiary ? 2 : 1))); for (let i = 0; i < n; i++) this.near.push(e); } }
       const h = hours, g = (m, s) => Math.exp(-((h - m) ** 2) / (2 * s * s));
       this.density = clamp(0.42 + 0.58 * Math.max(g(8, 1.4), g(17.9, 1.7)) + 0.2 * g(12, 2), 0.15, 1) * (h > 22.5 || h < 5 ? 0.3 : 1) * (0.1 + 0.9 * (open / all)); // phố đi bộ đóng bớt đường thì dòng xe cũng thưa theo, không dồn hết vào mấy phố còn lại
     }
@@ -146,7 +151,7 @@ export class Traffic {
     { const d = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())); this._cx = d.x; this._cz = d.z; } let bikes = 0, cars = 0, buses = 0;
     for (let i = A.length - 1; i >= 0; i--) {
       const a = A[i]; if (Math.hypot(a.x - px, a.z - pz) > 250) { A[i] = A[A.length - 1]; A.pop(); continue; }
-      if (a.e.r.closed && (this.warming || Math.hypot(a.x - px, a.z - pz) > 60 || (a.x - camera.position.x) * this._cx + (a.z - camera.position.z) * this._cz < 0)) { A[i] = A[A.length - 1]; A.pop(); continue; } // phố vừa rào: xe còn sót lại ra dần, khuất mắt là thôi
+      if ((a.e.r.closed || a.e.trap) && (this.warming || Math.hypot(a.x - px, a.z - pz) > 60 || (a.x - camera.position.x) * this._cx + (a.z - camera.position.z) * this._cz < 0)) { A[i] = A[A.length - 1]; A.pop(); continue; } // phố vừa rào: xe còn sót lại ra dần, khuất mắt là thôi
       if (a.type < 3) bikes++; else if (a.type === 5) buses++; else cars++;
     }
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };

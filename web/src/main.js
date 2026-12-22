@@ -96,7 +96,7 @@ async function boot() {
   const blobs = new Blobs(scene);
   let wxMode = 'natural'; try { wxMode = localStorage.getItem('hn-weather') || 'natural'; } catch { /* */ }
   // mùa: mặc định giữa tháng Mười (hoa sữa); ?mua=3 hoặc ?mua=xuan để ghim
-  const season = new Season(scene, sky, quality), muaP = params.get('mua'); if (passport.flags.dow !== undefined && !fixedTime) season.dow = passport.flags.dow; if (muaP) season.set(SEASONS[muaP] ?? +muaP - 0.5); if (params.has('thu')) season.dow = +params.get('thu');
+  const season = new Season(scene, sky, quality), muaP = params.get('mua'); if (passport.flags.dow !== undefined && !fixedTime) season.dow = passport.flags.dow; season.day = passport.flags.day || 0; if (muaP) season.set(SEASONS[muaP] ?? +muaP - 0.5); if (params.has('thu')) season.dow = +params.get('thu');
   let seaMode = 'auto'; try { seaMode = localStorage.getItem('hn-season') || 'auto'; } catch { /* */ }
   const weather = new Weather(scene, sky, quality, { mode: fixedTime ? 'natural' : wxMode, scene: params.get('wx') || (fixedTime ? 'clear' : null), calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
   weather.onThunder = (delay, near) => audio.thunder(delay, near);
@@ -135,7 +135,7 @@ async function boot() {
   if (params.has('zoom')) cam.zoom = +params.get('zoom');
 
   camera.position.set(player.pos.x - Math.sin(player.yaw) * 5, 3, player.pos.z - Math.cos(player.yaw) * 5); camera.lookAt(player.pos.x, 1.5, player.pos.z); camera.updateMatrixWorld();
-  crowd.cold = season.cold; hours.update(1, sx, sz); traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera); crowd.hours = sky.hours;
+  crowd.dress(season.cold); hours.update(1, sx, sz); traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera); crowd.hours = sky.hours;
 
   // ----- trạng thái và sự kiện lối chơi -----
   const moments = new Moments(passport), stoolG = new G3(); stool(stoolG, 0, 0, true); const stoolMesh = new THREE.Mesh(propGeometry(stoolG.pack()), mats.propSolid); stoolMesh.visible = false; stoolMesh.castShadow = true; scene.add(stoolMesh);
@@ -209,7 +209,7 @@ async function boot() {
   // "Hà Nội lúc này": đồng hồ game chạy đúng giờ Hà Nội (UTC+7)
   const realTime = () => { const real = wxMode === 'real' && !fixedTime; sky.speed = real ? 1 / 3600 : 1 / 360; if (real) { const d = new Date(); d.setTime(d.getTime() + 7 * 3600e3); sky.setHours(d.getUTCHours() + d.getUTCMinutes() / 60); season.setDate(d); weather.month = season.month; } };
   // mùa: theo truyện (mặc định), ghim một mùa trong Cài đặt, hoặc theo lịch thật khi chọn “Hà Nội lúc này”
-  const setSeason = () => { if (!muaP && !(wxMode === 'real' && !fixedTime)) season.set(SEASONS[seaMode] ?? story.month); weather.month = season.month; crowd.cold = season.cold; hours.t = 0; };
+  const setSeason = () => { if (!muaP && !(wxMode === 'real' && !fixedTime)) season.set(SEASONS[seaMode] ?? story.month); weather.month = season.month; crowd.dress(season.cold); hours.t = 0; };
   // các tay nắm mà truyện cần: tua giờ, gọi trời quang, chụp khung hình, bỏ ghim mùa, đưa người chơi tới một chỗ
   const keepS = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const natural = () => { if (wxMode === 'natural') return false; wxMode = 'natural'; keepS('hn-weather', wxMode); weather.mode = 'natural'; sky.speed = 1 / 360; return true; };
@@ -222,7 +222,7 @@ async function boot() {
     goto: async (x, z, yaw) => { warp(x, z, yaw); for (let i = 0; i < 300 && warpTo; i++) await new Promise((r) => setTimeout(r, 50)); }, onEnd: () => { hud.toast(T('st_end'), 6, '', '✉️', true); hud.toast(T('st_epi'), 8, T('st_stall'), '🍵'); } });
   const cards = new Postcards(hud), envelope = () => openEnvelope(story, hud, { raise: (k) => story.raise(k), card: async (k) => cards.show(await storyCard(k), 'envelope') });
   $('b-env').addEventListener('click', () => { if (!story.busy) envelope(); });
-  $('env-again').addEventListener('click', () => { if (window.confirm(T('st_againQ'))) { hud.close(); story.restart(); } });
+  $('env-again').addEventListener('click', () => { if (!story.busy && window.confirm(T('st_againQ'))) { hud.close(); story.restart(); } });
   hours.onChange = (k, v) => { if (!G.started || story.busy) return; const near = k === 'ho' ? Math.hypot(player.pos.x + 40, player.pos.z - 60) < 520 : k === 'hoa_tet' ? season.cold > 0.4 : Math.hypot(player.pos.x + 60, player.pos.z + 620) < 520, key = (v ? 'on_' : 'off_') + k; if (near && T(key) !== key) hud.toast(T(key), 6); };
   realTime(); setSeason();
   weather.onSource = (src) => hud.toast(T(src === 'open-meteo' ? 'wx_live' : 'wx_off'), 5, '', '🌦️');
@@ -231,7 +231,7 @@ async function boot() {
   const settings = () => hud.openSettings(quality.name, audio, wxMode, G.fpsPlay ? T('perf', { f: Math.round(G.fpsPlay), d: Math.round((R.dpr / (window.devicePixelRatio || 1)) * 100) }) : T('perf_wait'), { first: cam.first, calm: cam.calm, pure: G.pure, season: seaMode });
   // đổi ngôn ngữ: mọi chữ đang hiện trên màn hình đổi theo ngay
   const setLang = (l) => { const from = lang(); setLangRaw(l); if (from !== lang()) { hud.relang(from); sugT = 0; } };
-  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.save(); };
+  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.flags.day = season.day; passport.save(); };
   addEventListener('pagehide', savePos);
   const TNAME = ['time_morning', 'time_noon', 'time_golden', 'time_night'];
   const nextTime = () => { if (wxMode === 'real') sky.speed = 1 / 360; const TIMES = season.times(), i = TIMES.findIndex((h) => h > sky.hours + 0.3), k = i < 0 ? 0 : i; season.advanceTo(TIMES[k]); hud.toast(T(TNAME[k]), 2.5, '', k === 3 ? '🌙' : k === 2 ? '🌇' : k === 0 ? '🌅' : '☀️', true); G.wasNight = sky.night > 0.5; };
@@ -250,14 +250,14 @@ async function boot() {
     const c = Math.cos(f.yaw0), s = Math.sin(f.yaw0); let best = null;
     for (const [x, z, a] of [[-0.42, 1.34, 0.35], [0.38, 1.37, -0.35], [0.98, 1.04, -1.0], [-0.95, 0.72, 1.0]]) { const wx = f.x + x * c + z * s, wz = f.z - x * s + z * c; if (!crowd.folk.some((o) => o !== f && Math.hypot(o.x - wx, o.z - wz) < 0.45)) { best = [wx, wz, f.yaw0 + a]; break; } }
     if (!best) best = [f.x + 1.5 * c + 0.9 * s, f.z - 1.5 * s + 0.9 * c, f.yaw0];
-    if (passport.money >= 5000) { passport.money -= 5000; passport.save(); counts(); } else hud.toast(GREET.free[lang() === 'en' ? 1 : 0], 5, T('tea_who'), '👵', true); player.sit(...best, stoolMesh); cam.yaw = best[2] + Math.PI + 0.5; G.tea = { t: 9, x: best[0], z: best[1] }; if (passport.money >= 0) story.greet(`${Math.round(f.x)},${Math.round(f.z)}`); audio.click(); hud.hideCard(); };
+    const paid = passport.money >= 5000; if (paid) { passport.money -= 5000; passport.save(); counts(); } else hud.toast(GREET.free[lang() === 'en' ? 1 : 0], 5, T('tea_who'), '👵', true); player.sit(...best, stoolMesh); cam.yaw = best[2] + Math.PI + 0.5; G.tea = { t: 9, x: best[0], z: best[1] }; if (paid) story.greet(`${Math.round(f.x)},${Math.round(f.z)}`); audio.click(); hud.hideCard(); };
   player.onStand = () => { G.tea = null; };
   train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');
-  const begin = () => { G.started = true; $('start').classList.add('hidden'); hud.show(); input.enabled = true; audio.start(); canvas.focus(); if (!params.has('shot') && pref('hn-pure', false)) setPure(true); if (params.has('shot') || story.active) return; if (start && !resumed) { weather.jump('clear'); weather.left = 500; setTimeout(() => story.play('mo'), 900); } else setTimeout(() => hud.toast(T('st_empty'), 9, '', '✉️'), 2500); };
+  const begin = () => { G.started = true; $('start').classList.add('hidden'); hud.show(); input.enabled = true; audio.start(); canvas.focus(); if (!params.has('shot') && pref('hn-pure', false)) setPure(true); if (params.has('shot') || story.done) return; if (story.active) { setTimeout(() => { if (story.busy) return; const n = story.open().length; if (story.next() || story.wantRide) hud.toast(T('st_goStall'), 7, '', '🍵'); else if (n) { hud.toast(T('st_more', { n }), 7, '', '✉️'); $('b-env').classList.add('new'); } }, 1800); return; } if (start && !resumed) { weather.jump('clear'); weather.left = 500; setTimeout(() => story.play('mo'), 900); } else setTimeout(() => hud.toast(T('st_empty'), 9, '', '✉️'), 2500); };
   if (params.has('shot')) begin(); else { $('start').classList.remove('hidden'); if (resumed) $('play').textContent = T('resume'); }
   $('play').addEventListener('click', begin);
   $('lang').addEventListener('click', () => { setLang(lang() === 'vi' ? 'en' : 'vi'); $('lang').textContent = lang() === 'vi' ? 'English' : 'Tiếng Việt'; if (resumed) $('play').textContent = T('resume'); });
@@ -284,10 +284,10 @@ async function boot() {
       if (input.take('time')) nextTime();
       if (input.take('lang')) setLang(lang() === 'vi' ? 'en' : 'vi');
       if (input.take('photo')) { if (!G.photo) { photoMode(true); hud.bubble('📷'); } else capture(); }
-      if (input.take('camera')) setView(!cam.first);
+      if (input.take('camera') && !story.soi) setView(!cam.first);
       if (input.take('pure')) setPure(!G.pure);
       if (G.photo && input.take('interact')) capture();
-      if (input.take('mount')) { const r = player.toggleBike(); if (r === 'fast') hud.toast(T('g_fast'), 3); else if (r === 'forbidden') hud.toast(T(isSolemnAt(player.pos.x, player.pos.z) ? 'g_solemn' : 'g_walkst'), 4); else audio.click(); }
+      if (input.take('mount') && !story.soi) { const r = player.toggleBike(); if (r === 'fast') hud.toast(T('g_fast'), 3); else if (r === 'forbidden') hud.toast(T(isSolemnAt(player.pos.x, player.pos.z) ? 'g_solemn' : 'g_walkst'), 4); else audio.click(); }
       if (input.take('horn') && player.mode === 'bike' && !player.inNoRide) { audio.horn(0, 0.3); traffic.scare(player.pos.x, player.pos.z, Math.sin(player.yaw), Math.cos(player.yaw)); }
       if (input.take('interact')) {
         if (G.story) G.story.act(); else if (fares.prompt) fares.pickup(player);
@@ -304,7 +304,7 @@ async function boot() {
     player.update(dt, input, cam.yaw);
     traffic.update(dt, player, camera, sky.hours);
     train.update(frozen ? 0 : dt, player); crowd.hours = sky.hours; crowd.update(dt, player, camera);
-    if (G.tea && !story.busy) { G.tea.t -= dt; if (wxMode !== 'real' && !fixedTime && !frozen) sky.hours = (sky.hours + dt * sky.speed * 5) % 24; if (G.tea.t <= 0) { const c = { h: sky.hours, rain: weather.v.rain, wind: weather.v.wind, nom: season.nom, cold: season.cold }; G.tea.t = 13; if (G.tea.ba) story.gossip(c, moments.spare).then((r) => { if (r) hud.toast(r[1], 9, r[0], r[2], true); }); else hud.toast(moments.talk(c, lang()), 9, T('tea_who'), '👵', true); } }
+    if (G.tea && !story.busy && !frozen && !G.photo) { G.tea.t -= dt; if (wxMode !== 'real' && !fixedTime) sky.hours = (sky.hours + dt * sky.speed * 5) % 24; if (G.tea.t <= 0) { const c = { h: sky.hours, rain: weather.v.rain, wind: weather.v.wind, nom: season.nom, cold: season.cold }; G.tea.t = 13; if (G.tea.ba) story.gossip(c, moments.spare).then((r) => { if (r) hud.toast(r[1], 9, r[0], r[2], true); }); else hud.toast(moments.talk(c, lang()), 9, T('tea_who'), '👵', true); } }
     waitBar();
     if (traffic.touch) { fares.bump(0.1 * traffic.touch); traffic.touch = 0; }
     for (const h of traffic.honks) { const dx = h[0] - player.pos.x, dz = h[1] - player.pos.z, d = Math.hypot(dx, dz); if (d < 60) audio.horn(Math.max(-1, Math.min(1, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / 20)), 0.26 / (1 + d * 0.12), h[2] >= 3); }
@@ -337,7 +337,8 @@ async function boot() {
         if (fares.state === 'ride') sugs = sugs.filter((q) => !(Math.hypot(q.x - fares.dest.place.x, q.z - fares.dest.place.z) < 1)); // điểm trả khách trùng địa danh gợi ý: chỉ giữ một ô
         if (fares.state === 'ride') sugs = [{ x: fares.dest.x, z: fares.dest.z, d: fares.left || 0, icon: '🏁', name: fares.dest.place.name, kind: 'fare', color: '#3ae07a', big: true }, ...sugs.slice(0, 2)];
         else if (fares.state === 'offer') sugs = [...sugs.slice(0, 2), { x: fares.cust.x, z: fares.cust.z, d: Math.hypot(fares.cust.x - player.pos.x, fares.cust.z - player.pos.z), icon: '🙋', name: both('fare_wait'), kind: 'fare', color: '#ffd23a', big: true }];
-        sugs = [...story.pins(), ...story.ridePin(), ...sugs].slice(0, 3); $('b-env').classList.toggle('hidden', !story.active); { const n = story.open().length; $('env-n').textContent = n || ''; }
+        sugs = story.ride ? story.ridePin() : [...story.pins(), ...sugs].slice(0, 3); // chở bà thì cất hết gợi ý khác, nghe bà thôi
+        $('b-env').classList.toggle('hidden', !story.active); { const n = story.open().length; $('env-n').textContent = n || ''; }
         if (season.hoasua > 0.3 && sky.night > 0.4 && player.mode === 'walk' && /Quán Thánh|Nguyễn Du|Quang Trung|Thụy Khuê/.test($('street').textContent) && flag('g_scent')) hud.toast(T('scent'), 5, '', '🌼');
         const rd = nav.nearestRoad(player.pos.x, player.pos.z, 14); hud.setStreet(rd && rd.r.name >= 0 ? world.names[rd.r.name] : '');
         hud.setClock(sky.hours, season.dow); hud.fare(fares, fares.cust ? fares.name(lang()) : ''); counts();

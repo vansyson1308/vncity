@@ -116,6 +116,8 @@ export class Crowd {
     if (!idle && !vendor && this.people.length < this.max * (1 + 0.6 * this.busy) && Math.random() < 0.34) { const b = this.person(Math.random() * 1e4); if (a.kid) { b.kid = false; b.scale = 0.92 + Math.random() * 0.06; } this.people.push(Object.assign(b, { path, s: s - 0.1, dir: p1.dir, lat: lat + (path.foot ? 0.62 : side * 0.6), x, z, yaw: p1.yaw, v: p1.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: p1 })); if (a.kid) p1.v = b.v = 0.85; }
   }
 
+  // trời đổi rét, đổi nóng hẳn: cả phố thay áo (gọi lúc màn hình tối hoặc đang mở bảng)
+  dress(cold) { const d = Math.abs(cold - (this.worn ?? cold)); this.cold = cold; if (this.worn === undefined) this.worn = cold; if (d < 0.2) return; this.worn = cold; this.people.length = 0; this.folk = []; this.folkT = 0; this.quick = this.fresh = true; }
   prewarm(player, camera) { this.warming = true; for (let i = 0; i < 60; i++) this.update(0.1, player, camera); this.warming = false; }
   setGuest(x, z, yaw, tint) { this.guest = x === null || x === undefined ? null : { x, z, yaw, idle: true, clip: 'talk', scale: 1, tint: tint || [0.95, 0.75, 0.1], hat: false, path: null, fem: 0, grey: 0, belly: 0, pants: 0, hair: false, umbAt: 9, phase: 0 }; }
 
@@ -125,9 +127,9 @@ export class Crowd {
   // Chọn người ở quanh đây: gần trước, đúng giờ, trời mưa thì ai không có mái che đã về. Chỉ thêm bớt khi người chơi không nhìn thẳng vào chỗ đó.
   gather(px, pz, cam) {
     if (!this.chunks) return; const h = this.hours < 4 ? this.hours + 24 : this.hours, cand = [];
-    const Z = this.clear; for (const c of this.chunks.loaded.values()) { const F = c.folk; if (!F || Math.abs(c.x - px) > 130 || Math.abs(c.z - pz) > 130) continue;
+    const keep0 = new Set(this.folk.map((f) => f.id)), Z = this.clear; for (const c of this.chunks.loaded.values()) { const F = c.folk; if (!F || Math.abs(c.x - px) > 130 || Math.abs(c.z - pz) > 130) continue;
       for (let i = 0; i < F.length; i += 8) { const x = F[i], z = F[i + 2], d = (x - px) ** 2 + (z - pz) ** 2; if (d > 4900 || h < F[i + 6] || h > F[i + 7] || (Z && Math.hypot(x - Z[0], z - Z[1]) < Z[2])) continue; if (this.rain > 0.2 && this.fields && this.fields.shelter(x, z) < 0.9) continue; cand.push([d, F, i]); } }
-    for (const c of this.cast) { const d = (c.x - px) ** 2 + (c.z - pz) ** 2; if (d > 4900 || (this.rain > 0.2 && c.stall !== 'stall' && c.stall !== 'crates')) continue; cand.push([d * 0.7, c, -1]); }
+    for (const c of this.cast) { const d = (c.x - px) ** 2 + (c.z - pz) ** 2; if (d > 4900 || (this.rain > 0.2 && c.stall !== 'stall' && c.stall !== 'crates') || (c.of && c.of.hid)) continue; if (c.of && c.of.free && !keep0.has(c.id)) { const pt = { x: c.x, z: c.z }; if (this.nav.collide(pt, 0.25)) continue; } cand.push([d * 0.7, c, -1]); }
     cand.sort((a, b) => a[0] - b[0]); const keep = new Map(this.folk.map((f) => [f.id, f])), out = [], n = Math.min(cand.length, Math.round(this.maxFolk * (this.max / this.max0)));
     const seen = (x, z) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); return !this.warming && !this.quick && d < 42 && (dx * cam.fx + dz * cam.fz) / (d || 1) > 0.5; };
     for (let k = 0; k < n; k++) { const [, F, i] = cand[k]; if (i < 0) { const old = keep.get(F.id); if (old) { out.push(old); keep.delete(F.id); } else if (!seen(F.x, F.z)) out.push(this.actor(F)); continue; } const id = `${F[i].toFixed(1)},${F[i + 2].toFixed(1)}`, old = keep.get(id); if (old) { out.push(old); keep.delete(id); continue; } if (seen(F[i], F[i + 2])) continue; const a = this.person(F[i] * 3.1 + F[i + 2] * 1.7, F[i + 5]); a.kid = false; a.role = F[i + 5]; if (a.scale < 0.8) a.scale = 0.9; out.push(Object.assign(a, { id, x: F[i], z: F[i + 2], yaw: F[i + 3], yaw0: F[i + 3], clip: POSES[F[i + 4]] || 'stand', idle: true, seat: true, path: null })); }
@@ -145,7 +147,7 @@ export class Crowd {
     const far = this._lx !== undefined && Math.hypot(px - this._lx, pz - this._lz) > 60; this._lx = px; this._lz = pz; if (far) { this.folkT = 0; this.quick = true; }
     for (let i = P.length - 1; i >= 0; i--) if (Math.hypot(P[i].x - px, P[i].z - pz) > 105) { P[i] = P[P.length - 1]; P.pop(); }
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
+    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
     const A = this.anim.array, Lk = this.look.array, M = this.meshes[0].instanceMatrix.array, m = this._m, heads = this.bake.heads, R = this.bake.ranges, gn = { hat: 0, hair: 0, umb: 0, pole: 0 }; let n = 0;
@@ -153,6 +155,7 @@ export class Crowd {
     for (const a of all) {
       if (n >= this.cap) break;
       let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat;
+      if (a.idle && a.path && !a.path.foot && !a.path.r.closed && Math.abs(a.lat) < a.path.r.w / 2 + 0.4) { a.idle = false; a.v = 0.95; } // đang đứng xem giữa phố đi bộ mà phố mở lại: đi thôi
       if (!a.idle) {
         const pd = Math.hypot(px - a.x, pz - a.z);
         let v = a.v; if (a.pause > 0) { a.pause -= dt; v = 0; }
@@ -162,6 +165,8 @@ export class Crowd {
         if (pd < 1.3) { const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), ahead = (px - a.x) * fx + (pz - a.z) * fz; if (ahead > 0) { v *= 0.3; a.lat += (((px - a.x) * fz - (pz - a.z) * fx) > 0 ? -1 : 1) * dt * 0.8; } }
         if (this.train && v > 0 && pd < 60 && this.train.blocks(a.x, a.z, a.y || 0, Math.sin(a.yaw), Math.cos(a.yaw))) v = 0;
         if (a.mate) { const q = a.mate; if (Math.hypot(q.x - a.x, q.z - a.z) < 6) { v = q.pause > 0 ? 0 : v; if (a.dir === q.dir) v += clamp((q.s - a.s) * a.dir, -0.3, 0.3); } else a.mate = null; }
+        // phố mở lại cho xe: ai còn đi giữa lòng đường thì dạt lên vỉa hè
+        if (!a.path.foot && !a.path.r.closed) { const w = a.path.r.w / 2 + 0.75; if (Math.abs(a.lat) < w - 0.1) a.lat += (a.lat < 0 ? -1 : 1) * dt * 1.1; }
         a.s += v * dt * a.dir; a.dist += v * dt;
         if (a.s < 0 || a.s > a.path.len) { a.dir = -a.dir; a.s = clamp(a.s, 0, a.path.len); a.lat = -a.lat; }
         this.at(a.path, a.s, o);

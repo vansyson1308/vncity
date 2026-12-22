@@ -28,7 +28,10 @@ export class Story {
   }
   fresh() { return { v: 1, ch: 0, got: {}, seen: {}, hint: {}, miss: {}, tea: {} }; }
   save() { this.g.passport.flags.story = this.S; this.g.passport.save(); }
-  async restart() { this.lower(); this.talk.close(); this.S = this.fresh(); this.save(); await photos.clear((id) => String(id).startsWith('story-')); this.hangPrints(); this.vipT = 0; this.ride = null; this.g.setSeason(); }
+  async restart() {
+    if (this.busy) return; const g = this.g; this.lower(); this.talk.close(); if (this.ride) { g.fares.hold = false; g.player.passenger = false; g.player.dress(null); }
+    this.S = this.fresh(); this.save(); await photos.clear((id) => String(id).startsWith('story-')); this.hangPrints(); this.vipT = 0; this.ride = null; g.setSeason();
+  }
   get done() { return this.S.ch >= 6; }
   get S() { return this._S; }
   set S(s) { this._S = s; peeled[11] = !!s.seen.lat; }
@@ -41,10 +44,10 @@ export class Story {
   next(opt = false) {
     const s = this.S.seen, g = this.S.got; if (this.done || !s.s7) return null;
     if (!s.ba1) return 'ba1'; if (!s.ba2) return g[8] && g[9] ? 'ba2' : null; if (!s.ba3) return g[10] ? 'ba3' : opt && !s.thang2 ? 'thang2' : null;
-    if (!s.ba4) return this.count(1, 2, 3) >= 2 ? 'ba4' : opt && !s.thang3 ? 'thang3' : null; if (!s.thang4) return this.count(4, 5, 6) >= 2 ? 'thang4' : null; if (!s.ba5) return 'ba5'; if (!s.lat) return g[11] ? 'lat' : null; return null;
+    if (!s.ba4) return this.count(1, 2, 3) >= 2 ? 'ba4' : opt && !s.thang3 ? 'thang3' : null; if (!s.thang4) return this.count(4, 5, 6) >= 2 ? 'thang4' : null; if (!s.ba5) return 'ba5'; if (!s.lat) return g[11] ? 'lat' : null; return s.cau3 && !s.het ? 'het' : null; // tắt máy giữa cảnh cuối: về quán nghe nốt, không phải chở bà ra cầu lần nữa
   }
   get riding() { return !!this.ride; }
-  get wantRide() { return !!this.S.seen.lat && !this.S.seen.het; }
+  get wantRide() { return !!this.S.seen.lat && !this.S.seen.cau3 && !this.S.seen.het; }
   get where() { return !this.S.seen.s7 || (!this.S.seen.ba1 && !this.S.moved) ? 'gate' : 'stall'; } // ông Thắng đang ở đâu
   thangAt() { return this.where === 'gate' ? [GATE.x - 1.5, GATE.z + 0.2] : this.P.thang; }
 
@@ -55,8 +58,10 @@ export class Story {
     if ((this.vipT -= dt) <= 0) { this.vipT = 0.7; this.people(dS); }
     $('hud').classList.toggle('dien', !!this.busy && !this.soi && this.busy !== 'pose');
     if (this.soi) this.aim(dt); if (this.ride) this.guide(dt); if (this.scene) this.scene(dt);
-    if (!this.busy && !this.ride && g.G.started && !g.hud.modal) this.script(dt);
+    if (!this.busy && !this.ride && g.G.started && !g.hud.modal) { this.owe(dt); if (!this.busy) this.script(dt); }
   }
+  // ảnh đã chụp mà cảnh theo sau chưa diễn xong (đóng trang giữa chừng): diễn lại, không thì truyện kẹt
+  owe(dt) { const k = FRAMES.map((f) => f.k).find((q) => this.S.got[q] && LINES['s' + q] && !this.S.seen['s' + q]); if (!k || this.soi || this.g.G.photo || (this.oweT = (this.oweT || 0) + dt) < 1.2) return; this.oweT = 0; this.play('s' + k).then(() => this.after(k)); }
   sunday() { const { season, sky } = this.g; return this.done && season.dow === 6 && sky.hours > 14 && sky.hours < 18; }
   people(dS) {
     const g = this.g, c = g.crowd, h = g.sky.hours, v = [], add = (id, x, z, yaw, clip, look, y) => { const o = c.actor({ id, x, z, yaw, clip, look }), old = c.vip.find((a) => a.id === id); if (old) o.yaw = old.yaw; o.gy = y; v.push(o); };
@@ -77,7 +82,7 @@ export class Story {
   pins() {
     const S = this.S, out = [], pin = (x, z, icon, key) => out.push({ x, z, icon, name: both(key), kind: 'story', color: '#ff8a5c', big: true, d: 0 }); if (this.ride || this.busy) return out;
     if (!S.seen.mo) pin(...this.thangAt(), '✉️', 'st_thang'); else if (this.next() || this.wantRide) pin(...this.stall.toWorld(0, 1.4), '🍵', 'st_stall');
-    else for (const f of this.open()) if ((S.hint[f.k] || 0) >= 3) { const q = f.at || f.pin; pin(q[0], q[1], '🖼️', 'st_print'); break; }
+    else for (const f of this.open().sort((a, b) => (b.k === S.cur) - (a.k === S.cur))) if ((S.hint[f.k] || 0) >= 3) { const q = f.at || f.pin; pin(q[0], q[1], '🖼️', 'st_print'); break; }
     return out;
   }
   // việc có thể làm ngay chỗ đang đứng (phím E)
@@ -86,12 +91,14 @@ export class Story {
     if (!this.S.seen.mo && w !== 'bike' && near(this.thangAt(), 4)) return { text: T('p_thang'), act: () => this.play('mo') };
     if (this.dS > 9) return null; const [sx, sz] = this.stall.toWorld(0, 1.9);
     if (this.wantRide && !this.shut && near([sx, sz], 7)) return { text: T('p_ride'), act: () => this.startRide() };
-    if (w === 'walk' && g.player.speed < 1.6 && near([sx, sz], 3.2)) return this.shut ? { text: T(this.sunday() ? 'st_out' : 'st_shut'), act: () => {} } : { text: T('p_ba'), act: () => this.sit() };
+    if (w === 'walk' && g.player.speed < 1.6 && near([sx, sz], 3.2)) return this.shut ? { text: T(this.sunday() ? 'st_out' : 'st_shut'), act: () => { if (!this.sunday()) this.dawn(); } } : { text: T('p_ba'), act: () => this.sit() };
     return null;
   }
+  // quán nghỉ đêm: đứng đợi tới lúc bà dọn hàng
+  async dawn() { if (this.busy) return; this.busy = 'doi'; await this.talk.fade(T('st_waiting')); if (this.g.unpin()) this.g.setSeason(); this.g.jumpTo(6.1); this.vipT = 0; await this.talk.unfade(); this.busy = null; }
   // ngồi xuống quán: có chuyện thì vào chuyện luôn, không thì trà như mọi quán khác
   async sit() {
-    const g = this.g, [x, z, yaw] = STALL.seat; g.sitAt(x, z, yaw, { ba: true }); g.player.back = this.stall.toWorld(1.1, 3.1); g.cam.yaw = yaw + Math.PI + 0.35; g.cam.pitch = 0.12; const n = this.next(); if (n) { await wait(260); await this.play(n); } else this.greet('ba');
+    const g = this.g, [x, z, yaw] = STALL.seat; g.sitAt(x, z, yaw, { ba: true }); g.player.back = this.stall.toWorld(1.1, 3.1); g.cam.yaw = yaw + Math.PI + 0.35; g.cam.pitch = 0.12; const n = this.next(); if (n) { this.busy = 'ngoi'; await wait(260); this.busy = null; await this.play(n); } else this.greet('ba');
   }
   greet(key) { // quen mặt dần: đếm số lần ngồi ở từng quán
     const tea = this.S.tea, L = lang(), day = this.g.season.day, o = tea[key] || [0, day]; o[0]++; const n = o[0], gap = day - o[1]; o[1] = day; tea[key] = o; const ks = Object.keys(tea); if (ks.length > 40) delete tea[ks.find((k) => k !== 'ba')]; this.save();
@@ -106,15 +113,15 @@ export class Story {
     if (!chat.length) return null; const q = chat[i % chat.length]; return [this.baName(), L === 'en' ? q[2] : q[1], '👵'];
   }
   // lời mách cho tấm k, mỗi lần hỏi rõ thêm một bậc
-  hint(k) { const H = HINT[k], n = Math.min((this.S.hint[k] || 0) + 1, 3), t = H[Math.min(n, H.length - 1)], who = H[0] === 'ba' && this.S.seen.lat ? 'nu' : H[0]; this.S.hint[k] = n; return [at([WHO[who][1], WHO[who][2]], lang()), at(t, lang()), WHO[who][0]]; }
-  ask(k) { if (!k) return; const [who, text, face] = this.hint(k); this.save(); this.g.hud.toast(text, 9, `📞 ${who}`, face, true); this.onNote && this.onNote(); }
+  hint(k) { const H = HINT[k], n = Math.min((this.S.hint[k] || 0) + 1, 3), t = H[Math.min(n, H.length - 1)], who = H[0] === 'ba' && this.S.seen.lat ? 'nu' : H[0]; this.S.hint[k] = n; if (n === 3) this.S.cur = k; return [at([WHO[who][1], WHO[who][2]], lang()), at(t, lang()), WHO[who][0]]; }
+  ask(k) { if (!k) return; const [who, text, face] = this.hint(k); this.save(); this.g.hud.toast(text, 9, `📞 ${who}`, face, true); if (this.S.hint[k] === 3 && !this.told3) { this.told3 = true; this.g.hud.toast(T('st_pinned'), 5, '', '🧭'); } this.onNote && this.onNote(); }
   hints(k) { const H = HINT[k]; return H ? H.slice(1, 1 + (this.S.hint[k] || 0)).map((t) => at(t, lang())) : []; }
   notes() { return NOTES.filter(([id]) => this.S.seen[id]).map((n) => (lang() === 'en' ? n[2] : n[1])); }
 
   // ----- diễn một cảnh -----
   async play(id) {
-    if (this.busy) return; const g = this.g, S = this.S; this.busy = id; g.hud.hideCard(); g.hud.toastT = 0; $('toast').classList.add('hidden'); g.hud.queue.length = 0; if (document.pointerLockElement && LINES[id].some((l) => l[3] && l[3].cho)) document.exitPointerLock();
-    const atStall = /^(ba|thang|lat|het)/.test(id) && g.player.mode === 'sit'; if (id === 'mo' || id === 's7') { this.people(0); this.frameShot(this.thangAt()); } else if (atStall) this.stallShot();
+    if (this.busy) return; const g = this.g, S = this.S; this.busy = id; for (let i = 0; i < 3 && g.hud.modal; i++) g.hud.close(); g.hud.hideCard(); g.hud.toastT = 0; $('toast').classList.add('hidden'); g.hud.queue.length = 0; if (document.pointerLockElement && LINES[id].some((l) => l[3] && l[3].cho)) document.exitPointerLock();
+    const atStall = /^(ba|thang|lat|het)/.test(id) && g.player.mode === 'sit'; if ((id === 'mo' || id === 's7') && Math.hypot(this.thangAt()[0] - g.player.pos.x, this.thangAt()[1] - g.player.pos.z) < 9) { this.people(0); this.frameShot(this.thangAt()); } else if (atStall) this.stallShot();
     if (id === 'thang4') { await this.talk.fade(); this.people(0); if (g.weather.v.rain < 0.45) { g.calm(); g.weather.jump('pour'); g.weather.left = 600; g.weather.wet = 0.9; } await this.talk.unfade(300); }
     const L = LINES[id]; for (let i = 0; i < L.length; i++) {
       let l = L[i]; if (!Array.isArray(l)) { this.S.seen[id + '~'] = 1; await this.turn(l); continue; } if (typeof l[0] === 'function') l = l[0](S); if (i === 0 && /^s\d/.test(id) && byK[+id.slice(1)].at) l = [l[0], l[1], l[2], { ...l[3], k: +id.slice(1), side: 'pair' }];
@@ -122,7 +129,7 @@ export class Story {
     }
     this.talk.close(); S.seen[id] = 1; if (id === 'lat') peeled[11] = true; if (id === 'ba1') S.ch = 1; if (id === 'ba5') S.ch = 5; if (id === 'het') { S.ch = 6; this.hangPrints(); } this.save(); this.busy = null; g.cam.hold = null; g.cam.fovHold = null; this.vipT = 0; if (GIVE[7] === id || Object.values(GIVE).includes(id)) g.onPrints();
     if (id === 'mo') { g.hud.toast(T(g.input.touch ? 'st_raiseT' : 'st_raise'), 10, '', '✉️', true); }
-    if (id === 'ba5') g.weather.left = Math.min(g.weather.left, 25); if (id === 'thang4') { this.busy = 'doi'; await this.talk.fade(); this.busy = null; this.people(0); this.stallShot(); await this.talk.unfade(500); await this.play('ba5'); } else if (id === 'ba5' && S.got[11]) await this.play('lat'); else if (id === 'lat') { await this.talk.fade(T('st_noon')); g.calm(); g.jumpTo(16.5); g.weather.jump('after'); g.weather.left = 1200; await this.talk.unfade(); g.hud.toast(T('st_ride'), 7, '', '🛵', true); }
+    if (id === 'ba5') g.weather.left = Math.min(g.weather.left, 25); if (id === 'thang4') { this.busy = 'doi'; await this.talk.fade(); this.people(0); this.stallShot(); await this.talk.unfade(500); this.busy = null; await this.play('ba5'); } else if (id === 'ba5' && S.got[11]) await this.play('lat'); else if (id === 'lat') { this.busy = 'chieu'; await this.talk.fade(T('st_noon')); g.calm(); g.jumpTo(16.5); g.weather.jump('after'); g.weather.left = 1200; await this.talk.unfade(); this.busy = null; g.hud.toast(T('st_ride'), 7, '', '🛵', true); } else if (id === 'het') g.onEnd();
   }
   // sang mùa: màn tối, đề tên mùa
   async turn(c) { const g = this.g; await this.talk.fade(at(c.label, lang())); this.S.ch = c.season; this.save(); this.claim(); g.jumpTo(c.season === 2 ? 9 : c.season === 3 ? 7.4 : 7.6); g.calm(); await this.talk.unfade(1100); }
@@ -148,7 +155,7 @@ export class Story {
   read(f) {
     const g = this.g, p = g.player.pos, slack = (this.S.miss[f.k] || 0) >= 2 ? 1.5 : 1;
     if (f.dark) return this.readDark(f);
-    const [x, z, yaw, pitch] = f.at, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), sn = Math.sin(yaw), cs = Math.cos(yaw), ahead = dx * sn + dz * cs, left = dx * cs - dz * sn, cy = g.cam.yaw + Math.PI, a = wrapAngle(cy - yaw), up = -g.cam.pitch - pitch, R = 6.5 * slack, A = 0.24 * slack;
+    const [x, z, yaw, pitch] = f.at, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), cy = g.cam.yaw + Math.PI, sn = Math.sin(cy), cs = Math.cos(cy), ahead = dx * sn + dz * cs, left = dx * cs - dz * sn, a = wrapAngle(cy - yaw), up = -g.cam.pitch - pitch, R = 6.5 * slack, A = 0.24 * slack;
     if (d > 150) return { text: T('so_far') }; if (d > 34) return { text: T('so_near') }; const st = (m) => Math.max(2, Math.round(m / 0.7));
     if (d > R) return { text: Math.abs(ahead) > Math.abs(left) ? T(ahead > 0 ? 'so_back' : 'so_fwd', { n: st(Math.abs(ahead)) }) : T(left > 0 ? 'so_right' : 'so_left', { n: st(Math.abs(left)) }) };
     if (!this.inHours(f)) return { text: T('so_hour', { h: T(this.hourWord(f.h)) }), wait: f.h[0] + Math.min(1, (f.h[1] - f.h[0]) / 3) }; if (Math.abs(a) > A) return { text: T(a > 0 ? 'so_tright' : 'so_tleft') }; if (Math.abs(up) > 0.26 * slack) return { text: T(up > 0 ? 'so_down' : 'so_up') };
@@ -178,7 +185,7 @@ export class Story {
   }
   // bấm lúc máy còn đang trôi về chỗ thì ảnh vẫn khít: đặt máy đúng tư thế người chụp năm xưa rồi vẽ lại một khung
   exact([x, z, yaw, pitch]) { const g = this.g, c = g.camera, y = g.nav.groundY(x, z) + EYE; c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), z + Math.cos(yaw) * Math.cos(pitch)); c.fov = g.cam.fov = g.cam.fovHold; c.updateProjectionMatrix(); c.updateMatrixWorld(); g.player.root.visible = false; return g.snap(); }
-  after(k) { const n = this.next(), left = this.open().length; if (n && k !== 7) this.g.hud.toast(T('st_back'), 6, '', '🍵'); else if (!n && left && !this.done) this.g.hud.toast(T('st_more', { n: left }), 5, '', '✉️'); }
+  after(k) { const n = this.next(), left = this.open().length; if (n && k !== 7) this.g.hud.toast(T(left ? 'st_back2' : 'st_back'), 6, '', '🍵'); else if (!n && left && !this.done) this.g.hud.toast(T('st_more', { n: left }), 5, '', '✉️'); }
 
   // ----- cuốc xe có kịch bản -----
   script(dt) {
@@ -199,7 +206,7 @@ export class Story {
   guide(dt) {
     const g = this.g, R = this.ride, P = g.player, p = P.pos; if (this.busy || R.over) return; R.t += dt; const up = P.y > 6 && p.z < -1240 && p.x > -170, gate = Math.hypot(p.x, p.z + 943);
     if (!(R.step & 1) && gate < 34) { R.step |= 1; this.line('nu1'); R.stall = 0; } if (!(R.step & 2) && p.z < -1180 && p.x > -420) { R.step |= 2; this.line('nu2'); R.stall = 0; } const d = Math.hypot(p.x + 158, p.z + 1266); if (d < R.best - 25) { R.best = d; R.stall = 0; } else R.stall += dt;
-    if (!up && R.stall > 45) { R.stall = 0; R.lost = (R.lost || 0) + 1; this.line(R.lost > 1 ? 'nu4' : 'nu3', 8); if (R.lost > 1) R.pin = true; }
+    if (!up && R.stall > (R.lost ? 45 : 25)) { R.stall = 0; R.lost = (R.lost || 0) + 1; this.line(R.lost > 1 ? 'nu4' : 'nu3', 8); if (R.lost > 1) R.pin = true; }
     if (up && !(R.step & 4) && p.x > 230) { R.step |= 4; this.line('nu6'); }
     // ra tới giữa sông, chỗ có vì kèo: dừng lại thì vào cảnh, cứ chạy thì bà cũng cho dừng
     if (up && P.y > 8.4 && p.x > 655) { if (!R.stop) { R.stop = 1; R.sx = p.x; this.line('nu5', 6); } if (Math.abs(P.speed) < 2.2 || p.x > R.sx + 260) { R.over = true; this.bridge(); } } else if (up && P.y > 8.4 && Math.abs(P.speed) < 1) { if ((R.idle = (R.idle || 0) + dt) > 5) { R.idle = -20; this.line('nu7'); } }
@@ -229,7 +236,7 @@ export class Story {
     this.free = true; await this.talk.unfade(200); const v = new THREE.Vector3(), inside = () => { v.set(P.pos.x, Y + 1.45, P.pos.z).project(g.camera); const w = box / innerWidth, d = Math.hypot(P.pos.x - cx, P.pos.z - cz); return v.z < 1 && Math.abs(v.x) < w * 0.62 && d > 1.7 && d < 9; }; let n = 0, told = false;
     for (;;) { for (let i = 0; i < 45 && !(inside() && P.speed < 0.3 && i > 22); i++) await wait(100); const okay = inside(); if (okay && !told) { told = true; this.line('nudung', 4); await wait(3400); if (!inside()) continue; } if (!okay && ++n > 5) { P.pos.x = ax; P.pos.z = az; P.yaw = yaw + Math.PI; P.speed = 0; await wait(400); } else if (!okay) { g.hud.flash(); g.audio.shutter(); this.line('nuthieu', 4); await wait(2600); continue; } break; }
     P.yaw = Math.atan2(cx - P.pos.x, cz - P.pos.z); this.free = false; await wait(700); const cv = g.snap(); await photos.put('story-k12', await toBlob(crop(cv, 1, 900, Math.round((box / innerHeight) * cv.height)))); g.hud.flash(); g.audio.shutter(); this.S.got[12] = 1; this.save(); await wait(900);
-    $('soi').classList.add('hidden'); $('soi').classList.remove('ba', 'near'); $('hud').classList.remove('pose'); this.busy = null; await this.play2('cau3'); this.busy = 'cau'; await this.talk.fade(T('st_home'), 700); q.r.closed = false; if (this.stool) { g.scene.remove(this.stool); this.stool = null; } this.cast = null; this.ride = null; g.fares.hold = false; g.fares.wait = 30; P.dress(null); await g.goto(...this.stall.toWorld(1.1, 3.1), STALL.yaw + Math.PI); g.jumpTo(18.35); this.vipT = 0; this.people(3); g.cam.hold = null; this.hangPrints(); const [x, z, y2] = STALL.seat; g.sitAt(x, z, y2, { ba: true }); P.back = this.stall.toWorld(1.1, 3.1); P.bikePos.x = 166.9; P.bikePos.z = -418.6; P.bikePos.yaw = 0.05; P.bikePos.y = undefined; await this.talk.unfade(1000); this.busy = null; await this.play('het'); g.onEnd();
+    $('soi').classList.add('hidden'); $('soi').classList.remove('ba', 'near'); $('hud').classList.remove('pose'); this.busy = null; await this.play2('cau3'); this.busy = 'cau'; await this.talk.fade(T('st_home'), 700); q.r.closed = false; if (this.stool) { g.scene.remove(this.stool); this.stool = null; } this.cast = null; this.ride = null; g.fares.hold = false; g.fares.wait = 30; P.dress(null); await g.goto(...this.stall.toWorld(1.1, 3.1), STALL.yaw + Math.PI); g.jumpTo(18.35); this.vipT = 0; this.people(3); g.cam.hold = null; this.hangPrints(); const [x, z, y2] = STALL.seat; g.sitAt(x, z, y2, { ba: true }); P.back = this.stall.toWorld(1.1, 3.1); P.bikePos.x = 166.9; P.bikePos.z = -418.6; P.bikePos.yaw = 0.05; P.bikePos.y = undefined; await this.talk.unfade(1000); this.busy = null; await this.play('het');
   }
 }
 export { PULLEY };

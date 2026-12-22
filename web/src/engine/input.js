@@ -14,7 +14,8 @@ export class Input {
 
     addEventListener('keydown', (e) => {
       if (e.repeat) return; const k = e.key.toLowerCase(); this.keys.add(k);
-      if (!this.enabled && !['escape', 'enter', 'e', ' ', 'm', 'b', 'tab'].includes(k)) return; // đang mở hộp thoại: chỉ nhận phím đóng
+      if (!this.enabled && !['escape', 'm', 'b', 'g'].includes(k)) return; // đang mở bảng: chỉ nhận phím đóng, còn Tab, Enter, Space để chọn nút trên bảng
+      if ((k === 'tab' || k === 'enter' || k === ' ') && document.querySelector('#talk:not(.hidden) #talk-cho button')) return; // đang phải chọn câu trả lời
       if (KEYMAP[k]) { this.pressed.add(KEYMAP[k]); if (k === 'tab' || k === ' ') e.preventDefault(); }
     });
     addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));

@@ -72,6 +72,7 @@ export class Player {
 
   teleport(x, z, yaw = this.yaw, onDeck = true) {
     // onDeck: đặt lên mặt cầu nếu điểm đó có cầu (đi nhanh tới một điểm trên cầu); mặc định đặt xuống đất
+    if (this.mode === 'sit') { this.back = [x, z]; this.stand(); }
     this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.vx = this.vz = 0; this.phi = 0; this.curv = 0; this.lean = 0; this.y = this.nav.groundY(x, z, onDeck ? Infinity : 0);
     if (this.mode === 'walk') { this.bikePos.x = x + Math.cos(yaw) * 1.1; this.bikePos.z = z - Math.sin(yaw) * 1.1; this.bikePos.yaw = yaw; this.bikePos.y = undefined; }
     this.sync(0);
@@ -94,13 +95,13 @@ export class Player {
   }
 
   update(dt, input, camYaw) {
-    if (this.mode === 'sit') { this.speed = 0; if (Math.hypot(input.move.x, input.move.y) > 0.4) this.stand(); }
+    if (this.mode === 'sit') { this.speed = 0; const m = Math.hypot(input.move.x, input.move.y); if (m < 0.2) this.still = true; else if (m > 0.4 && this.still) this.stand(); } // còn giữ phím đi lúc ngồi xuống thì chưa tính là muốn đứng dậy
     else if (this.mode === 'bike') this.updateBike(dt, input, camYaw); else this.updateWalk(dt, input, camYaw);
     this.sync(dt);
   }
 
   // ngồi xuống một chiếc ghế nhựa ở (x, z), mặt quay về yaw; bấm hướng đi là đứng dậy
-  sit(x, z, yaw, stool) { this.back = [this.pos.x, this.pos.z]; this.mode = 'sit'; this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.stoolMesh = stool; stool.visible = true; stool.position.set(x, this.nav.groundY(x, z, this.y), z); }
+  sit(x, z, yaw, stool) { this.back = [this.pos.x, this.pos.z]; this.mode = 'sit'; this.still = false; this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.stoolMesh = stool; stool.visible = true; stool.position.set(x, this.nav.groundY(x, z, this.y), z); }
   stand() { if (this.mode !== 'sit') return; this.mode = 'walk'; this.stoolMesh.visible = false; const p = this._col; [p.x, p.z] = this.back; this.nav.collide(p, 0.3, false, this.y); this.pos.x = p.x; this.pos.z = p.z; this.onStand && this.onStand(); }
 
   // Đi bộ: tăng, giảm tốc với gia tốc có hạn của người thật (3,5 và 5,5 m/s²), không đổi vận tốc tức thời.
