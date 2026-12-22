@@ -1,4 +1,4 @@
-// Giao diện trong game (DOM): hộ chiếu, la bàn ba gợi ý, thẻ địa danh không chặn màn hình, lời chú Thắng,
+// Giao diện trong game (DOM): hộ chiếu, la bàn ba gợi ý, thẻ địa danh không chặn màn hình, lời ông Thắng,
 // đồng hồ cuốc xe, hộp thoại bản đồ, cài đặt. Mọi thông tin phụ nằm sau một nút bấm; thế giới là chính.
 import { T, lang, setLang, money, dist, count, retranslate } from './i18n.js';
 
@@ -24,7 +24,7 @@ export class Hud {
   close() { if (!this.modal) return false; $(this.modal).classList.add('hidden'); const m = this.modal; this.modal = null; this.input.enabled = true; this.onClose && this.onClose(m); return true; }
 
   setCounts(v, t, m) { $('count').textContent = `${v}/${t}`; $('money').textContent = money(m); }
-  setClock(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); $('clock-time').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; $('clock-icon').textContent = h < 5.5 || h >= 19 ? '🌙' : h < 8 ? '🌅' : h < 16.5 ? '☀️' : '🌇'; }
+  setClock(h, d) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); $('clock-time').textContent = `${T('dow')[d]} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; $('clock-icon').textContent = h < 5.5 || h >= 19 ? '🌙' : h < 8 ? '🌅' : h < 16.5 ? '☀️' : '🌇'; }
   setStreet(name) { if (name !== this._street) { this._street = name; $('street').textContent = name || ''; } }
   setSpeed(kmh) { $('speedo').classList.toggle('hidden', kmh === null); if (kmh !== null) $('kmh').textContent = Math.round(kmh); }
 
@@ -55,7 +55,7 @@ export class Hud {
   toggleCard() { if (this.cardItem && !$('card').classList.contains('hidden')) { $('card').classList.toggle('open'); this.cardT = 30; return true; } return false; }
   hideCard() { $('card').classList.add('hidden'); this.cardT = 0; }
 
-  // lời nhắn ngắn, không chặn màn hình; who: tên người nói (mặc định chú Thắng)
+  // lời nhắn ngắn, không chặn màn hình; who: tên người nói (mặc định ông Thắng)
   // now: thông báo thay ngay cho cái đang hiện và xoá hàng chờ (đổi buổi trong ngày: chỉ thông báo mới nhất còn đúng)
   toast(text, secs = 5, who = T('guide'), face = '🧓', now = false) {
     if (now) this.queue.length = 0;
@@ -100,18 +100,18 @@ export class Hud {
     $('k-albumn').textContent = Object.keys(passport.flags.moments || {}).length; this.open('book');
   }
   // cuốn sổ khoảnh khắc: ảnh người chơi tự chụp; trang trống ghi lời mách
-  openAlbum(moments, list) {
+  openAlbum(moments, list, card = null) {
     const k = lang() === 'en' ? 1 : 0, el = $('photos'); el.innerHTML = '';
     for (const m of [...list].sort((a, b) => (moments.found[b.id] !== undefined) - (moments.found[a.id] !== undefined))) {
       const ok = moments.found[m.id] !== undefined, src = ok && moments.thumb(m.id), d = document.createElement('div'); d.className = 'pol' + (ok ? '' : ' no');
       if (src) { const i = document.createElement('img'); i.src = src; i.alt = m.name[k]; d.appendChild(i); } else { const i = document.createElement('div'); i.className = 'blank'; i.textContent = ok ? m.icon : '?'; d.appendChild(i); }
-      const b = document.createElement('b'); b.textContent = ok ? m.name[k] : '···'; const s = document.createElement('span'); s.textContent = ok ? m.note[k] : m.hint[k]; d.append(b, s); el.appendChild(d);
+      const b = document.createElement('b'); b.textContent = ok ? m.name[k] : '···'; const s = document.createElement('span'); s.textContent = ok ? m.note[k] : m.hint[k]; d.append(b, s); if (ok && card) { d.classList.add('can'); d.title = T('pc_make'); d.addEventListener('click', () => card(m)); } el.appendChild(d);
     }
     this.open('album');
   }
   openSettings(quality, audio, weather, perf, view = {}) {
     const mark = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val)));
-    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather); mark('s-view', 'v', view.first ? 1 : 0); mark('s-motion', 'v', view.calm ? 0 : 1); mark('s-hud', 'v', view.pure ? 1 : 0);
+    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather); mark('s-season', 's', view.season || 'auto'); mark('s-view', 'v', view.first ? 1 : 0); mark('s-motion', 'v', view.calm ? 0 : 1); mark('s-hud', 'v', view.pure ? 1 : 0);
     $('s-perf').textContent = perf; this.open('settings');
   }
 }

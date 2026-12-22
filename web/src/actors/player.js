@@ -54,11 +54,11 @@ export class Player {
     // passT chạy 0 → 1 khi khách bước từ vỉa hè lên yên (0,6 giây) và ngược lại khi xuống.
     this.passT = 0; this.guest = null;
     if (guestGltf) {
-      const b = bakePose(guestGltf, 'idle', 0, PILLION_POSE), pg = new G();
+      const b = bakePose(guestGltf, 'idle', 0, PILLION_POSE); this.guestGeo = (tint) => { const pg = new G();
       pg.push().rotY(Math.PI / 2); appendBaked(pg, b);
       pg.rgb(0.86, 0.86, 0.84).gloss(0.7).lathe(b.head[0], b.head[1] + 0.085, b.head[2], [[0.128, -0.02], [0.134, 0.02], [0.122, 0.09], [0.088, 0.14], [0.035, 0.162], [0, 0.165]], 10).gloss(0).pop();
-      tintMasked(pg, [0.95, 0.75, 0.1]); // áo vàng, cùng màu với khách đứng vẫy
-      this.guest = new THREE.Mesh(propGeometry(pg.pack()), mats.makeProp({ side: THREE.DoubleSide })); this.guest.castShadow = true; this.guest.visible = false; this.bike.add(this.guest);
+      return propGeometry(tintMasked(pg, tint).pack()); }; // mặc định áo vàng, cùng màu với khách đứng vẫy
+      this.guest = new THREE.Mesh(this.guestGeo([0.95, 0.75, 0.1]), mats.makeProp({ side: THREE.DoubleSide })); this.guest.castShadow = true; this.guest.visible = false; this.bike.add(this.guest);
     }
     // mũ bảo hiểm (đội khi lên xe)
     const hg = new G(); hg.rgb(0.8, 0.62, 0.06).gloss(0.8).lathe(0, 0, 0, [[0.128, -0.02], [0.134, 0.02], [0.122, 0.09], [0.088, 0.14], [0.035, 0.162], [0, 0.165]], 12).gloss(0);
@@ -66,6 +66,9 @@ export class Player {
     this.helmet = new THREE.Mesh(propGeometry(hg.pack()), mats.makeProp({ side: THREE.DoubleSide })); this.helmet.visible = false; scene.add(this.helmet);
     this._col = { x: 0, z: 0 };
   }
+
+  // đổi màu áo người ngồi sau (khách có tên trong truyện); không truyền gì thì về áo vàng
+  dress(tint) { if (!this.guest) return; const t = tint || [0.95, 0.75, 0.1], key = t.join(); if (key === (this._dress || '0.95,0.75,0.1')) return; this._dress = key; this.guest.geometry.dispose(); this.guest.geometry = this.guestGeo(t); }
 
   teleport(x, z, yaw = this.yaw, onDeck = true) {
     // onDeck: đặt lên mặt cầu nếu điểm đó có cầu (đi nhanh tới một điểm trên cầu); mặc định đặt xuống đất

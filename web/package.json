@@ -13,6 +13,8 @@
     "reach": "node tools/reach_check.mjs",
     "physics": "node tools/physics_check.mjs",
     "accept": "node tools/accept.mjs",
+    "story": "node tools/story.mjs",
+    "oldphotos": "node tools/oldphotos.mjs public/story",
     "world": "node tools/fetch_osm.mjs && node tools/build_world.mjs && node tools/build_places.mjs",
     "places": "node tools/build_places.mjs",
     "assets": "node tools/build_assets.mjs"

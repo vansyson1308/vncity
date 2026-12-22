@@ -33,7 +33,7 @@ function loco(g) {
 
 export class Train {
   constructor(scene, world, mats, shadow) {
-    this.P = this.chain(world); this.len = (this.P.length / 3 - 1) * STEP; this.active = false; this.wait = 25; this.dir = 1; this.s = 0; this.cars = Array.from({ length: CARS }, () => ({ x: 0, y: -99, z: 0, tx: 1, tz: 0 })); this.near = Infinity; this.horn = 0; this.onHorn = null;
+    this.P = this.chain(world); this.len = (this.P.length / 3 - 1) * STEP; this.active = false; this.nx = this.nz = 0; this.wait = 25; this.dir = 1; this.s = 0; this.cars = Array.from({ length: CARS }, () => ({ x: 0, y: -99, z: 0, tx: 1, tz: 0 })); this.near = Infinity; this.horn = 0; this.onHorn = null;
     const mat = mats.makeProp({ instanced: true, side: THREE.DoubleSide });
     const mk = (f, n) => { const g = new G(); f(g); const geo = propGeometry(g.pack()); for (const k of ['aTint', 'aTint2']) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = shadow; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
     this.head = mk(loco, 1); this.body = mk(coach, CARS - 1); this._m = new THREE.Matrix4(); this._o = new THREE.Object3D(); this._o.rotation.order = 'YXZ';
@@ -55,6 +55,9 @@ export class Train {
   }
   at(s, o) { const P = this.P, n = P.length / 3 - 1, f = Math.max(0, Math.min(n - 0.001, s / STEP)), i = Math.floor(f), t = f - i, a = i * 3; o.x = P[a] + (P[a + 3] - P[a]) * t; o.y = P[a + 1] + (P[a + 4] - P[a + 1]) * t; o.z = P[a + 2] + (P[a + 5] - P[a + 2]) * t; return o; }
   start(dir = Math.random() < 0.5 ? 1 : -1, s = null) { this.active = true; this.dir = dir; this.s = s ?? (dir > 0 ? 0 : this.len); this.horn = 4; }
+  // cho tàu tới gần (x, z): đầu máy còn cách chừng dist mét, chạy từ ga ra cầu. quiet: hẹn vắng tàu trong bấy nhiêu giây
+  pass(x, z, dist) { const o = {}; let best = 1e9, bs = 0; for (let s = 0; s < this.len; s += 4) { this.at(s, o); const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < best) { best = d; bs = s; } } this.start(1, Math.max(0, bs - dist)); this.horn = 1; }
+  quiet(secs) { this.active = false; this.near = Infinity; this.wait = secs; this.head.visible = this.body.visible = false; }
   // xe hay người ở (x, z) đi theo hướng (tx, tz) có sắp cắt ngang đoàn tàu không
   blocks(x, z, y, tx, tz) {
     if (!this.active || this.near > 400) return false;

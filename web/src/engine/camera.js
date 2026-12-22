@@ -13,7 +13,14 @@ export class FollowCamera {
   }
   snap(player) { this.yaw = player.yaw + Math.PI; this.pyaw = player.yaw; this._first = true; }
 
+  // Soi ảnh cũ: hold = { x, y, z, yaw, pitch, fov, k } kéo máy về đúng tư thế của người chụp năm xưa (k = 0..1). yaw: hướng nhìn (sin, cos) như player.yaw.
   update(dt, player, input) {
+    this.move(dt, player, input); const o = this.hold; if (!o || !(o.k > 0)) return;
+    const c = this.cam, q = this._hq || (this._hq = new THREE.Object3D()), cp = Math.cos(o.pitch), k = o.k * o.k * (3 - 2 * o.k); q.position.set(o.x, o.y, o.z);
+    this._ht = (this._ht || new THREE.Vector3()).set(o.x - Math.sin(o.yaw) * cp, o.y - Math.sin(o.pitch), o.z - Math.cos(o.yaw) * cp); q.lookAt(this._ht); // Object3D quay +z về đích, máy ảnh nhìn theo -z
+    c.position.lerp(q.position, k); c.quaternion.slerp(q.quaternion, k);
+  }
+  move(dt, player, input) {
     if (this.first) return this.updateFirst(dt, player, input);
     this.lensTo(dt, player);
     const riding = player.mode === 'bike', speed = Math.abs(player.speed);
@@ -66,7 +73,7 @@ export class FollowCamera {
   // góc ống kính: rộng dần theo tốc độ; khi chụp ảnh thì lăn chuột (hay kéo hai ngón) để kéo gần
   lensTo(dt, player) {
     const c = this.cam, base = this.first ? 66 : 58, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
-    const fov = this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * 0.85), near = this.first ? 0.12 : 0.3;
+    const fov = this.fovHold ? this.fovHold : this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * 0.85), near = this.first ? 0.12 : 0.3;
     if (Math.abs(fov - this.fov) > 0.05 || c.near !== near) { this.fov = damp(this.fov, fov, this.photo ? 9 : 3, dt); c.fov = this.fov; c.near = near; c.updateProjectionMatrix(); }
   }
   // Nhìn bằng mắt mình: ngồi xe thì hướng nhìn quay theo xe, vẫn ngoái được; đi bộ thì người đi theo hướng nhìn.

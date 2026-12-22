@@ -2,6 +2,7 @@
 // (sương trên hồ, tàu qua cầu, người nép mưa dưới mái hiên) thì tấm ảnh được dán vào cuốn sổ kèm một câu ghi.
 // Trang còn trống chỉ gợi ý mơ hồ; các bà bán nước cũng hay kể. Ảnh thu nhỏ do chính người chơi chụp, chỉ nằm trong máy của họ.
 import * as THREE from 'three';
+import { photos, crop, toBlob } from '../story/photos.js';
 
 const KEY = 'hn-moment-';
 // id, biểu tượng, tên, câu ghi, gợi ý (vi, en) và điều kiện nhận ra khoảnh khắc trong khung hình
@@ -14,7 +15,7 @@ export const MOMENTS = [
   { id: 'o_trong_mua', icon: '☔', name: ['Ô trong mưa', 'Umbrellas'], note: ['Người cầm ô đi chậm hơn cả cơn mưa.', 'People with umbrellas walk slower than the rain.'], hint: ['Người ta cầm ô đi trong mưa trông thong thả lắm.', 'People under umbrellas always look unhurried.'], ok: (c) => c.rain > 0.1 && c.umbrellas >= 2 },
   { id: 'tru_mua', icon: '🏚️', name: ['Trú mưa', 'Waiting out the rain'], note: ['Đứng nhờ hiên nhà người lạ, nghe mái tôn kể chuyện.', 'Under a stranger’s awning, listening to the tin roof talk.'], hint: ['Mưa to thì cứ nép vào hiên nhà ai đó. Không ai đuổi đâu.', 'In a downpour, just step under someone’s awning. Nobody minds.'], ok: (c) => c.rain > 0.5 && c.roof > 0.9 },
   { id: 'vung_nuoc', icon: '💧', name: ['Phố lộn ngược', 'The street upside down'], note: ['Mưa vừa tạnh, đèn biển nằm dưới chân.', 'The rain has just stopped and the neon lies at your feet.'], hint: ['Mưa tối vừa tạnh thì cúi xuống nhìn mặt đường.', 'Just after an evening rain, look down at the road.'], ok: (c) => c.puddle > 0.3 && c.rain < 0.12 && c.lit > 0.7 && c.pitch < -0.08 && c.road },
-  { id: 'tra_da', icon: '🍵', name: ['Cốc trà đá', 'Iced tea'], note: ['Ba nghìn một cốc, chuyện thì bà cho không.', 'Three thousand a glass; the stories are free.'], hint: ['Quán nước chỉ cần một cái bàn con với bà cụ thích nói chuyện.', 'All a tea stall needs is a small table and an old lady who likes to talk.'], ok: (c) => c.folk((f) => f.role === 1, 9) },
+  { id: 'tra_da', icon: '🍵', name: ['Cốc trà đá', 'Iced tea'], note: ['Năm nghìn một cốc, chuyện thì bà cho không.', 'Five thousand a glass; the stories are free.'], hint: ['Quán nước chỉ cần một cái bàn con với bà cụ thích nói chuyện.', 'All a tea stall needs is a small table and an old lady who likes to talk.'], ok: (c) => c.folk((f) => f.role === 1, 9) },
   { id: 'cat_toc', icon: '💈', name: ['Hiệu cắt tóc không mái', 'The open-air barber'], note: ['Một tấm gương, một cái ghế, cả vỉa hè là phòng chờ.', 'One mirror, one chair, and the pavement for a waiting room.'], hint: ['Có hiệu cắt tóc chỉ gồm tấm gương treo tường và cái ghế.', 'Some barbershops are only a mirror on a wall and a chair.'], ok: (c) => c.folk((f) => f.role === 3 && f.clip === 'work', 11) },
   { id: 'ganh_hang', icon: '🧺', name: ['Gánh hàng rong', 'The shoulder pole'], note: ['Cả khu vườn đi qua phố trên một bên vai.', 'A whole garden crosses the city on one shoulder.'], hint: ['Hoa quả ở phố cổ biết đi. Để ý mấy chiếc nón.', 'In the Old Quarter the fruit walks. Look for the conical hats.'], ok: (c) => c.walker((p) => p.vendor, 16) },
   { id: 'ta_hien_dem', icon: '🍺', name: ['Tạ Hiện về đêm', 'Tạ Hiện at night'], note: ['Ghế nhựa, đèn lồng, tiếng “dô” vọng từ đầu ngõ.', 'Plastic stools, lanterns, and a cheer from the end of the lane.'], hint: ['Muốn biết Hà Nội thức khuya thế nào thì ra Tạ Hiện sau bảy giờ.', 'To see how late Hanoi stays up, go to Tạ Hiện after seven.'], ok: (c) => c.street === 'Phố Tạ Hiện' && (c.h > 19 || c.h < 1) },
@@ -40,7 +41,7 @@ export class Moments {
   constructor(passport) { this.p = passport; this.found = passport.flags.moments || {}; this.talkI = Math.floor(Math.random() * 99); }
   get count() { return Object.keys(this.found).length; }
   thumb(id) { try { return localStorage.getItem(KEY + id); } catch { return null; } }
-  clear() { this.found = {}; try { for (const m of MOMENTS) localStorage.removeItem(KEY + m.id); } catch { /* bộ nhớ bị chặn */ } }
+  clear() { this.found = {}; photos.clear((id) => String(id).startsWith('m-')); try { for (const m of MOMENTS) localStorage.removeItem(KEY + m.id); } catch { /* bộ nhớ bị chặn */ } }
 
   // Những gì đang có trong khung hình. g: các hệ thống của game (main.js) kèm lit (đèn phố 0..1) và roof (đang đứng dưới mái).
   look(g) {
@@ -60,8 +61,10 @@ export class Moments {
     const c = this.look(g), hit = MOMENTS.find((m) => !this.found[m.id] && m.ok(c)); if (!hit) return null;
     this.found[hit.id] = +c.h.toFixed(1); this.p.flags.moments = this.found; this.p.save();
     try { const w = 260, h = 174, t = document.createElement('canvas'); t.width = w; t.height = h; const k = Math.max(w / canvas.width, h / canvas.height), sw = w / k, sh = h / k; t.getContext('2d').drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, w, h); localStorage.setItem(KEY + hit.id, t.toDataURL('image/jpeg', 0.74)); } catch { /* hết chỗ lưu: vẫn giữ dấu, chỉ thiếu ảnh */ }
-    return hit;
+    toBlob(crop(canvas, 1.5, 1200)).then((b) => photos.put(`m-${hit.id}`, b)); return hit; // bản lớn nằm trong IndexedDB, để làm bưu thiếp
   }
+  // một khoảnh khắc chưa gặp, cho bà hàng nước ở Hàng Bè hỏi (story/script.js ASK)
+  get spare() { const rest = MOMENTS.filter((m) => !this.found[m.id]); return rest.length ? rest[(this.talkI++ * 7) % rest.length].id : null; }
   // lời bà bán nước: xen kẽ chuyện vặt hợp cảnh và gợi ý về một khoảnh khắc chưa gặp
   talk(c, L) {
     const i = this.talkI++, k = L === 'en' ? 1 : 0, rest = MOMENTS.filter((m) => !this.found[m.id]);

@@ -12,6 +12,7 @@ import { bakeAnimation, SKIN_PARS } from './humans.js';
 import { litMaterial } from '../engine/fields.js';
 
 const SHIRTS = [[0.85, 0.85, 0.82], [0.1, 0.22, 0.5], [0.62, 0.08, 0.08], [0.1, 0.1, 0.12], [0.12, 0.35, 0.18], [0.8, 0.6, 0.08], [0.45, 0.45, 0.47], [0.7, 0.28, 0.42], [0.18, 0.5, 0.55], [0.85, 0.42, 0.1], [0.55, 0.4, 0.7], [0.9, 0.82, 0.6], [0.36, 0.22, 0.14], [0.72, 0.74, 0.78], [0.24, 0.3, 0.2]];
+const COATS = [[0.05, 0.06, 0.09], [0.16, 0.05, 0.06], [0.04, 0.08, 0.16], [0.14, 0.12, 0.09], [0.08, 0.1, 0.07], [0.22, 0.2, 0.17], [0.3, 0.09, 0.07], [0.1, 0.1, 0.11]];
 const UMB = [[0.04, 0.06, 0.2], [0.5, 0.05, 0.07], [0.05, 0.05, 0.06], [0.06, 0.26, 0.2], [0.6, 0.42, 0.06], [0.42, 0.44, 0.48], [0.4, 0.1, 0.3]];
 const WALK_FRAMES = 24, STRIDE = 1.21, STILL = 12; // một chu kỳ bước đi được 1,21 m; các tư thế đứng, ngồi có 12 khung thở nhẹ
 // tư thế: góc xoay thêm quanh trục z riêng của xương (cùng quy ước với RIDE_POSE)
@@ -29,7 +30,7 @@ const h1 = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.
 export class Crowd {
   constructor(scene, world, nav, humanLod, quality, mats) {
     this.nav = nav; this.world = world; this.max = quality.crowd; this.maxFolk = quality.name === 'high' ? 54 : quality.name === 'medium' ? 30 : 10;
-    const bake = bakeAnimation(humanLod, CLIPS); this.bake = bake; const cap = this.max + this.maxFolk + 1; this.cap = cap;
+    const bake = bakeAnimation(humanLod, CLIPS); this.bake = bake; const cap = Math.ceil(this.max * 1.6) + this.maxFolk + 9; this.cap = cap;
     const attr = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
     const anim = this.anim = attr(), look = this.look = attr(); this.meshes = [];
     const unit = bake.unit;
@@ -79,13 +80,16 @@ export class Crowd {
       const p = r.p, cum = [0]; for (let i = 0; i < p.length - 2; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]));
       this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot });
     }
+    this.max0 = this.max; this.cast = []; this.vip = []; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức)
     this.guest = null; // khách xe ôm đang đứng vẫy
-    this.folk = []; this.all = []; this.folkT = 0; this.hours = 12; this.rain = 0; this.coat = 0; this.fields = null; this.chunks = null;
+    this.folk = []; this.all = []; this.folkT = 0; this.hours = 12; this.cold = 0; this.rain = 0; this.coat = 0; this.fields = null; this.chunks = null;
     this.people = []; this.near = []; this.nearT = 0; this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0);
   }
 
   // một con người: vóc dáng, tuổi, quần áo. role: 1 bà hàng nước, 2 người già, 3 chủ tiệm
-  person(seed, role = 0) {
+  // trời rét (cold 0..1): dần dần cả phố khoác áo ấm, màu trầm, dáng dày lên
+  person(seed, role = 0) { const a = this.body(seed, role); if (this.cold > 0.02 && h1(seed * 1.37 + 5.1) < this.cold) { a.tint = COATS[(h1(seed * 2.11) * COATS.length) | 0]; a.belly = Math.max(a.belly, 0.45); if (a.pants === 8) a.pants = 1; } return a; }
+  body(seed, role = 0) {
     const r = (k) => h1(seed * 0.7311 + k * 3.17), fem = role === 1 || r(1) < 0.5 ? 1 : 0, old = role === 2 || (role === 1 && r(2) < 0.6) || r(3) < 0.14, kid = role === 0 && !old && r(4) < 0.09;
     const suit = fem && (old || r(5) < 0.2); // đồ bộ: quần cùng màu áo
     return { scale: kid ? 0.62 + r(6) * 0.16 : (fem ? 0.875 : 0.94) + r(6) * 0.1 - (old ? 0.03 : 0), fem: fem * (kid ? 0.3 : 0.85 + r(7) * 0.3), grey: old ? 0.45 + r(8) * 0.55 : 0, belly: kid ? 0 : r(9) < 0.25 ? r(10) * 0.9 : r(10) * 0.15, tint: SHIRTS[(r(11) * SHIRTS.length) | 0].map((c) => c * 0.72 + 0.05), pants: suit ? 8 : (r(12) * 8) | 0, hat: role === 1 ? r(13) < 0.75 : fem && !kid ? r(13) < 0.3 : false, hair: fem === 1, umbAt: r(14) * 1.9, umb: UMB[(r(15) * UMB.length) | 0], old, kid, phase: r(16) };
@@ -100,7 +104,7 @@ export class Crowd {
     if (!this.near.length) return;
     const path = this.near[Math.floor(Math.random() * this.near.length)], o = [0, 0, 0, 0], s = Math.random() * path.len;
     this.at(path, s, o);
-    const side = Math.random() < 0.5 ? -1 : 1, lat = path.foot ? (Math.random() - 0.5) * Math.max(0.4, path.r.w - 0.8) : side * (path.r.w / 2 + 0.75 + Math.random() * 0.9);
+    const side = Math.random() < 0.5 ? -1 : 1, open = path.foot || path.r.closed, lat = open ? (Math.random() - 0.5) * Math.max(0.4, path.r.w - 0.8) : side * (path.r.w / 2 + 0.75 + Math.random() * 0.9);
     const x = o[0] - o[3] * lat, z = o[1] + o[2] * lat, d = Math.hypot(x - px, z - pz);
     if (d < (this.warming ? 6 : 14) || d > 95) return;
     if (cam && !this.warming && d < 45 && (x - cam.x) * cam.fx + (z - cam.z) * cam.fz > 0 && Math.random() < 0.8) return;
@@ -109,20 +113,24 @@ export class Crowd {
     const p1 = Object.assign(a, { path, s, dir: Math.random() < 0.5 ? 1 : -1, lat, x, z, yaw: Math.random() * 6.28, v: idle ? 0 : (0.85 + Math.random() * 0.5) * (a.old ? 0.62 : vendor ? 0.85 : 1), idle, clip: idle ? (Math.random() < 0.5 ? 'phone' : 'stand') : 'stand', dist: 0, pause: 0, vendor });
     this.people.push(p1);
     // có người đi cùng: bạn bè, hoặc người lớn dắt trẻ con
-    if (!idle && !vendor && this.people.length < this.max && Math.random() < 0.34) { const b = this.person(Math.random() * 1e4); if (a.kid) { b.kid = false; b.scale = 0.92 + Math.random() * 0.06; } this.people.push(Object.assign(b, { path, s: s - 0.1, dir: p1.dir, lat: lat + (path.foot ? 0.62 : side * 0.6), x, z, yaw: p1.yaw, v: p1.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: p1 })); if (a.kid) p1.v = b.v = 0.85; }
+    if (!idle && !vendor && this.people.length < this.max * (1 + 0.6 * this.busy) && Math.random() < 0.34) { const b = this.person(Math.random() * 1e4); if (a.kid) { b.kid = false; b.scale = 0.92 + Math.random() * 0.06; } this.people.push(Object.assign(b, { path, s: s - 0.1, dir: p1.dir, lat: lat + (path.foot ? 0.62 : side * 0.6), x, z, yaw: p1.yaw, v: p1.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: p1 })); if (a.kid) p1.v = b.v = 0.85; }
   }
 
   prewarm(player, camera) { this.warming = true; for (let i = 0; i < 60; i++) this.update(0.1, player, camera); this.warming = false; }
-  setGuest(x, z, yaw) { this.guest = x === null || x === undefined ? null : { x, z, yaw, idle: true, clip: 'talk', scale: 1, tint: [0.95, 0.75, 0.1], hat: false, path: null, fem: 0, grey: 0, belly: 0, pants: 0, hair: false, umbAt: 9, phase: 0 }; }
+  setGuest(x, z, yaw, tint) { this.guest = x === null || x === undefined ? null : { x, z, yaw, idle: true, clip: 'talk', scale: 1, tint: tint || [0.95, 0.75, 0.1], hat: false, path: null, fem: 0, grey: 0, belly: 0, pants: 0, hair: false, umbAt: 9, phase: 0 }; }
+
+  // người đứng cố định theo mô tả {id, x, z, yaw, clip, role, look}: nét riêng ghi đè lên vóc dáng sinh theo toạ độ
+  actor(c) { const a = this.person(c.x * 3.1 + c.z * 1.7, c.role || 0); if (!(c.look && c.look.kid)) { a.kid = false; if (a.scale < 0.8) a.scale = 0.9; } return Object.assign(a, { id: c.id, role: c.role === 1 && c.stall ? 0 : c.role || 0, x: c.x, z: c.z, yaw: c.yaw, yaw0: c.yaw, clip: c.clip, idle: true, seat: true, path: null, tag: c.tag || null }, c.look || {}); }
 
   // Chọn người ở quanh đây: gần trước, đúng giờ, trời mưa thì ai không có mái che đã về. Chỉ thêm bớt khi người chơi không nhìn thẳng vào chỗ đó.
   gather(px, pz, cam) {
     if (!this.chunks) return; const h = this.hours < 4 ? this.hours + 24 : this.hours, cand = [];
-    for (const c of this.chunks.loaded.values()) { const F = c.folk; if (!F || Math.abs(c.x - px) > 130 || Math.abs(c.z - pz) > 130) continue;
-      for (let i = 0; i < F.length; i += 8) { const x = F[i], z = F[i + 2], d = (x - px) ** 2 + (z - pz) ** 2; if (d > 4900 || h < F[i + 6] || h > F[i + 7]) continue; if (this.rain > 0.2 && this.fields && this.fields.shelter(x, z) < 0.9) continue; cand.push([d, F, i]); } }
-    cand.sort((a, b) => a[0] - b[0]); const keep = new Map(this.folk.map((f) => [f.id, f])), out = [], n = Math.min(cand.length, Math.round(this.maxFolk * (this.max / Math.max(1, this.cap - this.maxFolk - 1))));
+    const Z = this.clear; for (const c of this.chunks.loaded.values()) { const F = c.folk; if (!F || Math.abs(c.x - px) > 130 || Math.abs(c.z - pz) > 130) continue;
+      for (let i = 0; i < F.length; i += 8) { const x = F[i], z = F[i + 2], d = (x - px) ** 2 + (z - pz) ** 2; if (d > 4900 || h < F[i + 6] || h > F[i + 7] || (Z && Math.hypot(x - Z[0], z - Z[1]) < Z[2])) continue; if (this.rain > 0.2 && this.fields && this.fields.shelter(x, z) < 0.9) continue; cand.push([d, F, i]); } }
+    for (const c of this.cast) { const d = (c.x - px) ** 2 + (c.z - pz) ** 2; if (d > 4900 || (this.rain > 0.2 && c.stall !== 'stall' && c.stall !== 'crates')) continue; cand.push([d * 0.7, c, -1]); }
+    cand.sort((a, b) => a[0] - b[0]); const keep = new Map(this.folk.map((f) => [f.id, f])), out = [], n = Math.min(cand.length, Math.round(this.maxFolk * (this.max / this.max0)));
     const seen = (x, z) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); return !this.warming && !this.quick && d < 42 && (dx * cam.fx + dz * cam.fz) / (d || 1) > 0.5; };
-    for (let k = 0; k < n; k++) { const [, F, i] = cand[k], id = `${F[i].toFixed(1)},${F[i + 2].toFixed(1)}`, old = keep.get(id); if (old) { out.push(old); keep.delete(id); continue; } if (seen(F[i], F[i + 2])) continue; const a = this.person(F[i] * 3.1 + F[i + 2] * 1.7, F[i + 5]); a.kid = false; a.role = F[i + 5]; if (a.scale < 0.8) a.scale = 0.9; out.push(Object.assign(a, { id, x: F[i], z: F[i + 2], yaw: F[i + 3], yaw0: F[i + 3], clip: POSES[F[i + 4]] || 'stand', idle: true, seat: true, path: null })); }
+    for (let k = 0; k < n; k++) { const [, F, i] = cand[k]; if (i < 0) { const old = keep.get(F.id); if (old) { out.push(old); keep.delete(F.id); } else if (!seen(F.x, F.z)) out.push(this.actor(F)); continue; } const id = `${F[i].toFixed(1)},${F[i + 2].toFixed(1)}`, old = keep.get(id); if (old) { out.push(old); keep.delete(id); continue; } if (seen(F[i], F[i + 2])) continue; const a = this.person(F[i] * 3.1 + F[i + 2] * 1.7, F[i + 5]); a.kid = false; a.role = F[i + 5]; if (a.scale < 0.8) a.scale = 0.9; out.push(Object.assign(a, { id, x: F[i], z: F[i + 2], yaw: F[i + 3], yaw0: F[i + 3], clip: POSES[F[i + 4]] || 'stand', idle: true, seat: true, path: null })); }
     for (const f of keep.values()) if (out.length < this.maxFolk && (f.x - px) ** 2 + (f.z - pz) ** 2 < 6400 && seen(f.x, f.z)) out.push(f); // đang nhìn thì chưa biến mất
     this.folk = out; this.quick = false;
   }
@@ -131,17 +139,17 @@ export class Crowd {
     const px = player.pos.x, pz = player.pos.z, P = this.people, o = this._o || (this._o = [0, 0, 0, 0]); this.time = (this.time || 0) + dt;
     this.nearT -= dt;
     if (this.nearT <= 0) {
-      this.nearT = 1.5; this.near.length = 0;
-      for (const path of this.paths) { const b = path.r.bb; if (b[0] < px + 95 && b[2] > px - 95 && b[1] < pz + 95 && b[3] > pz - 95) { const zn = zoneAt(path.p[0], path.p[1]); const n = Math.max(1, Math.round((path.len / 40) * (path.foot ? 2.5 : zn === ZONE.old ? 2 : path.r.kind >= K.residential ? 0.6 : 1))); for (let i = 0; i < n; i++) this.near.push(path); } }
+      this.nearT = 1.5; this.near.length = 0; let shut = 0;
+      for (const path of this.paths) { const b = path.r.bb; if (b[0] < px + 95 && b[2] > px - 95 && b[1] < pz + 95 && b[3] > pz - 95) { const zn = zoneAt(path.p[0], path.p[1]); if (path.r.closed) shut += path.len; const n = Math.max(1, Math.round((path.len / 40) * (path.r.closed ? 7 : path.foot ? 2.5 : zn === ZONE.old ? 2 : path.r.kind >= K.residential ? 0.6 : 1))); for (let i = 0; i < n; i++) this.near.push(path); } } this.busy = Math.min(1, shut / 150);
     }
     const far = this._lx !== undefined && Math.hypot(px - this._lx, pz - this._lz) > 60; this._lx = px; this._lz = pz; if (far) { this.folkT = 0; this.quick = true; }
     for (let i = P.length - 1; i >= 0; i--) if (Math.hypot(P[i].x - px, P[i].z - pz) > 105) { P[i] = P[P.length - 1]; P.pop(); }
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    const h = this.hours, want = Math.round(this.max * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
+    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
     const A = this.anim.array, Lk = this.look.array, M = this.meshes[0].instanceMatrix.array, m = this._m, heads = this.bake.heads, R = this.bake.ranges, gn = { hat: 0, hair: 0, umb: 0, pole: 0 }; let n = 0;
-    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
+    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) all.push(a); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
       if (n >= this.cap) break;
       let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat;
@@ -169,7 +177,7 @@ export class Crowd {
       } else if (a.seat) a.yaw = dampAngle(a.yaw, a.yaw0, 1.5, dt);
       if (row < 0) { const c = R[a.wait || umb ? 'stand' : a.clip] || R.stand; row = c[0] + ((this.time * 0.16 * (0.8 + a.phase * 0.4) + a.phase) % 1) * STILL; }
       { const dx = a.x - cam.x, dz = a.z - cam.z, d2 = dx * dx + dz * dz, fl = Math.hypot(cam.fx, cam.fz); if (d2 > 200 && fl > 0.3 && dx * cam.fx + dz * cam.fz < Math.sqrt(d2) * fl * 0.25 && !this.warming) continue; } // ngoài khung hình và đủ xa để bóng cũng không lọt vào: khỏi vẽ
-      const y = this.nav.groundY(a.x, a.z); a.y = y;
+      const y = this.nav.groundY(a.x, a.z, a.gy); a.y = y;
       this._q.setFromAxisAngle(this._up, a.yaw); this._s.set(a.scale, a.scale, a.scale); this._p.set(a.x, y, a.z);
       m.compose(this._p, this._q, this._s); m.toArray(M, n * 16);
       A[n * 4] = row; A[n * 4 + 1] = a.tint[0]; A[n * 4 + 2] = a.tint[1]; A[n * 4 + 3] = a.tint[2]; Lk[n * 4] = a.pants; Lk[n * 4 + 1] = a.fem; Lk[n * 4 + 2] = a.grey; Lk[n * 4 + 3] = a.belly;

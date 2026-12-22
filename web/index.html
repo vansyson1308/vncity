@@ -15,22 +15,22 @@
 <canvas id="game" tabindex="0"></canvas>
 
 <div id="loading" class="screen">
-  <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một buổi chiều tối thong dong ở Hà Nội</p></div>
+  <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một phong bì ảnh, mười hai kiểu, một thành phố</p></div>
   <div class="bar"><div id="bar"></div></div>
   <p id="loadtext" class="muted">Đang tải…</p>
 </div>
 
 <div id="start" class="screen hidden">
   <div class="paper intro">
-    <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một buổi chiều tối thong dong ở Hà Nội</p></div>
-    <p class="goal" data-i18n="goal">Đóng đầy cuốn hộ chiếu Hà Nội: đi tới các địa danh và món ngon, mỗi nơi một con dấu.</p>
-    <p data-i18n="intro">Bạn là Minh, chạy xe ôm phố cổ. Dạo bộ quanh Hồ Gươm, lên xe luồn qua dòng xe máy, chở khách kiếm tiền ăn phở. Không thua, không đồng hồ đếm ngược: cứ thong thả.</p>
+    <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một phong bì ảnh, mười hai kiểu, một thành phố</p></div>
+    <p class="goal" data-i18n="goal"></p>
+    <p data-i18n="intro"></p>
     <div class="keys" id="keys-desktop">
       <div><b>WASD</b> <span data-i18n="k_move">đi, lái</span></div><div><b>Shift</b> <span data-i18n="k_run">chạy, tăng ga</span></div>
       <div><b>F</b> <span data-i18n="k_bike">lên, xuống xe</span></div><div><b>E</b> <span data-i18n="k_use">đón khách, đọc thẻ</span></div>
       <div><b>Space</b> <span data-i18n="k_horn">bóp còi, phanh</span></div><div><b>M</b> <span data-i18n="k_map">bản đồ</span></div>
       <div><b>N</b> <span data-i18n="k_time">đổi giờ</span></div><div><b>P</b> <span data-i18n="k_photo">chụp ảnh</span></div>
-      <div><b>C</b> <span data-i18n="k_view">đổi góc nhìn</span></div><div><b>X</b> <span data-i18n="k_pure">ẩn giao diện</span></div>
+      <div><b>G</b> <span data-i18n="k_env">phong bì ảnh</span></div><div><b>C</b> <span data-i18n="k_view">đổi góc nhìn</span></div><div><b>X</b> <span data-i18n="k_pure">ẩn giao diện</span></div>
     </div>
     <div class="keys hidden" id="keys-touch">
       <div><b>👆</b> <span data-i18n="t_move">nửa trái: di chuyển</span></div><div><b>👉</b> <span data-i18n="t_look">nửa phải: nhìn quanh</span></div>
@@ -46,6 +46,7 @@
 <div id="hud" class="hidden">
   <div id="topleft">
     <button id="b-book" class="chip" title="B"><span>🛂</span> <b id="count">0/0</b></button>
+    <button id="b-env" class="chip hidden" title="G"><span>✉️</span> <b id="env-n"></b></button>
     <div class="chip" id="wallet"><span>💵</span> <b id="money">0</b></div>
     <div class="chip" id="clock"><span id="clock-icon">🌇</span> <b id="clock-time">17:10</b></div>
   </div>
@@ -85,6 +86,10 @@
     <button id="t-bike" class="round big">🛵</button>
   </div>
 </div>
+<div id="soi" class="hidden"><div id="soi-img"></div><p id="soi-back"></p><div id="soi-say"><span id="soi-t"></span><button id="soi-wait" class="ghost small hidden"></button><button id="soi-ask" class="ghost small"></button></div></div>
+<div id="wait" class="hidden"></div>
+<div id="talk" class="paper hidden" role="dialog" aria-live="polite"><div id="talk-pic" class="hidden"></div><div id="talk-body"><div class="talkhead"><span id="talk-face"></span><b id="talk-who"></b></div><p id="talk-text"></p><div id="talk-cho"></div></div><button id="talk-skip" class="ghost small"></button><span id="talk-more">▸</span></div>
+<div id="fade"></div>
 <div id="flash"></div>
 
 <div id="map" class="modal hidden">
@@ -104,6 +109,27 @@
   </div>
 </div>
 
+<div id="envelope" class="modal hidden">
+  <div class="paper wide">
+    <div class="modalhead"><h2 data-i18n="st_title">Giao cho người trong ảnh</h2><button class="ghost" data-close>✕</button></div>
+    <p class="muted small" id="env-where"></p>
+    <p class="muted" id="env-empty" data-i18n="st_empty">Ông Thắng đang đợi trước cổng đền Ngọc Sơn.</p>
+    <div id="env-list"></div>
+    <ul id="env-notes"></ul>
+    <div class="row"><button class="ghost small" id="env-again" data-i18n="st_again">Kể lại từ đầu</button></div>
+  </div>
+</div>
+
+<div id="post" class="modal hidden">
+  <div class="paper wide">
+    <div class="modalhead"><h2 data-i18n="pc_title">Bưu thiếp</h2><button class="ghost" data-close>✕</button></div>
+    <div class="pcrow"><div id="pc-front"></div><div id="pc-back"></div></div>
+    <input id="pc-text" type="text" maxlength="90" autocomplete="off" enterkeyhint="done">
+    <div class="row"><button class="primary" id="pc-share" data-i18n="pc_share">Gửi đi</button><button class="ghost" id="pc-save" data-i18n="pc_save">Lưu ảnh</button></div>
+    <p class="muted small" data-i18n="pc_note">Ảnh nằm trong máy bạn, không gửi lên máy chủ nào.</p>
+  </div>
+</div>
+
 <div id="album" class="modal hidden">
   <div class="paper wide">
     <div class="modalhead"><h2 data-i18n="album">Khoảnh khắc</h2><button class="ghost" data-close>✕</button></div>
@@ -119,6 +145,7 @@
     <div class="setrow"><span data-i18n="s_sound">Âm thanh</span><div class="seg" id="s-sound"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
     <div class="setrow"><span data-i18n="s_music">Nhạc nền</span><div class="seg" id="s-music"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
     <div class="setrow"><span data-i18n="s_weather">Thời tiết</span><div class="seg" id="s-weather"><button data-w="natural" data-i18n="w_natural">Tự nhiên</button><button data-w="real" data-i18n="w_real">Hà Nội lúc này</button><button data-w="fair" data-i18n="w_fair">Tạnh ráo</button></div></div>
+    <div class="setrow"><span data-i18n="s_season">Mùa</span><div class="seg" id="s-season"><button data-s="auto" data-i18n="sea_auto">Theo truyện</button><button data-s="xuan" data-i18n="sea_xuan">Xuân</button><button data-s="ha" data-i18n="sea_ha">Hạ</button><button data-s="thu" data-i18n="sea_thu">Thu</button><button data-s="dong" data-i18n="sea_dong">Đông</button></div></div>
     <div class="setrow"><span data-i18n="s_view">Góc nhìn</span><div class="seg" id="s-view"><button data-v="0" data-i18n="v_third">Sau lưng</button><button data-v="1" data-i18n="v_first">Mắt mình</button></div></div>
     <div class="setrow"><span data-i18n="s_motion">Nhịp máy quay</span><div class="seg" id="s-motion"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
     <div class="setrow"><span data-i18n="s_hud">Giao diện</span><div class="seg" id="s-hud"><button data-v="0" data-i18n="h_full">Đủ</button><button data-v="1" data-i18n="h_pure">Ẩn hết</button></div></div>

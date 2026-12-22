@@ -25,7 +25,7 @@ export class Fares {
   curbside(x, z, rmin, rmax) {
     for (let k = 0; k < 14; k++) {
       const a = Math.random() * 6.283, r = rmin + Math.random() * (rmax - rmin), qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r;
-      const h = this.nav.nearestRoad(qx, qz, 40, (rd) => rd.veh && rd.kind <= 3 && !rd.bridge); if (!h || h.d < 0.01) continue;
+      const h = this.nav.nearestRoad(qx, qz, 40, (rd) => rd.veh && rd.kind <= 3 && !rd.bridge && !rd.closed); if (!h || h.d < 0.01) continue;
       const rd = h.r, i = h.seg, dx = rd.p[i + 2] - rd.p[i], dz = rd.p[i + 3] - rd.p[i + 1], L = Math.hypot(dx, dz) || 1, side = Math.random() < 0.5 ? 1 : -1;
       const px = h.px + (-dz / L) * side * (rd.w / 2 - 0.9), pz = h.pz + (dx / L) * side * (rd.w / 2 - 0.9);
       const sx = h.px + (-dz / L) * side * (rd.w / 2 + 0.8), sz = h.pz + (dx / L) * side * (rd.w / 2 + 0.8);
@@ -34,23 +34,26 @@ export class Fares {
     }
     return null;
   }
-  offer(player) {
-    const c = this.curbside(player.pos.x, player.pos.z, 35, 110); if (!c) return;
+  // sc: khách có tên trong truyện { id, face, name, tint, to: { x, z, name, icon } } (story/story.js)
+  offer(player, sc = null) {
+    const c = this.curbside(player.pos.x, player.pos.z, 35, sc ? 80 : 110); if (!c) return;
     const k = Math.floor(Math.random() * FACES.length);
-    this.cust = { ...c, k, face: FACES[k] }; this.state = 'offer';
+    this.cust = { ...c, k, face: sc ? sc.face : FACES[k], sc }; this.state = 'offer';
     this.pickRing.position.set(c.x, 0.06, c.z); this.pickBeam.position.set(c.x, 0, c.z); this.pickRing.visible = this.pickBeam.visible = true;
-    this.crowd.setGuest(c.sx, c.sz, c.yaw);
+    this.crowd.setGuest(c.sx, c.sz, c.yaw, sc && sc.tint);
     this.onEvent && this.onEvent('offer', this);
   }
-  name(l) { return NAMES[l][this.cust.k]; }
+  name(l) { return this.cust.sc ? this.cust.sc.name[l] : NAMES[l][this.cust.k]; }
   pickup(player) {
     // điểm trả: cạnh một điểm chưa đóng dấu, cách đây 250 m trở lên nếu có
     const P = this.passport, cands = P.items.filter((i) => !P.visited.has(i.id) && !i.solemn).map((i) => ({ i, d: Math.hypot(i.x - player.pos.x, i.z - player.pos.z) })).filter((c) => c.d > 220).sort((a, b) => a.d - b.d);
-    const target = cands.length ? cands[Math.floor(Math.random() * Math.min(4, cands.length))].i : P.items[Math.floor(Math.random() * P.items.length)];
+    // thỉnh thoảng khách trả gần chỗ tấm ảnh đang tìm (lure), để cuốc xe cũng dắt vào truyện
+    const sc = this.cust.sc, lure = !sc && this.lure && this.lure(), byLure = lure && P.items.filter((i) => !i.solemn).map((i) => ({ i, d: Math.hypot(i.x - lure.x, i.z - lure.z), p: Math.hypot(i.x - player.pos.x, i.z - player.pos.z) })).filter((c) => c.d < 320 && c.p > 220).sort((a, b) => a.d - b.d)[0];
+    const target = sc ? { id: 'truyen', x: sc.to.x, z: sc.to.z, name: sc.to.name, icon: sc.to.icon } : byLure ? byLure.i : cands.length ? cands[Math.floor(Math.random() * Math.min(4, cands.length))].i : P.items[Math.floor(Math.random() * P.items.length)];
     const c = this.curbside(target.x, target.z, 8, 40) || { x: target.x, z: target.z };
     this.dest = { x: c.x, z: c.z, place: target }; this.state = 'ride'; this.comfort = 1; this.penalty = 0; this.hits = 0; this.total = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); this.start = { x: player.pos.x, z: player.pos.z };
     this.pickRing.visible = this.pickBeam.visible = false; this.dropRing.position.set(c.x, 0.06, c.z); this.dropBeam.position.set(c.x, 0, c.z); this.dropRing.visible = this.dropBeam.visible = true;
-    this.crowd.setGuest(null); player.passenger = true;
+    this.crowd.setGuest(null); player.dress(sc ? sc.tint : null); player.passenger = true;
     this.onEvent && this.onEvent('pickup', this);
   }
   fareNow() { return 15000 + Math.round((this.total * 1.25 * 55) / 1000) * 1000; } // 15k mở cửa + khoảng 5,5k mỗi 100 m đường
@@ -64,7 +67,7 @@ export class Fares {
     this.pickRing.scale.setScalar(s); this.dropRing.scale.setScalar(s);
     this.prompt = false;
     if (this.byeT > 0) { this.byeT -= dt; if (this.byeT <= 0 && this.state === 'idle') this.crowd.setGuest(null); }
-    if (this.state === 'idle') { this.wait -= dt; if (this.wait <= 0) { this.wait = 8; if (player.mode === 'bike' || this.passport.visited.size >= 1) this.offer(player); } return; }
+    if (this.state === 'idle') { if (this.hold) return; this.wait -= dt; if (this.wait <= 0) { this.wait = 8; if (player.mode === 'bike' || this.passport.visited.size >= 1) this.offer(player); } return; }
     if (this.state === 'offer') {
       const d = Math.hypot(this.cust.x - player.pos.x, this.cust.z - player.pos.z);
       if (d > 320) { this.cancel(); return; }
@@ -81,10 +84,10 @@ export class Fares {
       if (d < 6 && Math.abs(player.speed) < 2 && player.mode === 'bike') {
         const base = this.fareNow(), stars = this.comfort > 0.8 ? 5 : this.comfort > 0.6 ? 4 : this.comfort > 0.35 ? 3 : 2, tip = stars === 5 ? Math.round((base * 0.3) / 1000) * 1000 : stars === 4 ? Math.round((base * 0.1) / 1000) * 1000 : 0;
         const P = this.passport; P.money += base + tip; P.rides++; P.save();
-        this.result = { base, tip, stars, hits: this.hits, comment: pick('c' + stars), name: this.cust.k, place: this.dest.place };
+        this.result = { base, tip, stars, hits: this.hits, comment: pick('c' + stars), name: this.cust.k, place: this.dest.place, sc: this.cust.sc };
         const done = this.result, kerb = this.curbside(player.pos.x, player.pos.z, 1, 6); this.cancel(player); this.wait = 14;
         // khách xuống xe, đứng lại trên vỉa hè vẫy chào vài giây
-        if (kerb) { this.crowd.setGuest(kerb.sx, kerb.sz, kerb.yaw); this.byeT = 6; }
+        if (kerb) { this.crowd.setGuest(kerb.sx, kerb.sz, kerb.yaw, done.sc && done.sc.tint); this.byeT = 6; }
         this.onEvent && this.onEvent('drop', this, done);
       }
     }

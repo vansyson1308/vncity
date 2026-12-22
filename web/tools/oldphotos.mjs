@@ -1,0 +1,35 @@
+// Rửa “ảnh cũ” cho truyện: đứng đúng chỗ của từng kiểu (src/story/frames.js), dọn hết xe cộ, người đi đường, in bóng người chụp xuống đất,
+// rồi xử lý thành ảnh đen trắng, có hạt, xước nhẹ. Không dùng ảnh tư liệu của ai. Chạy sau khi build:
+//   node tools/oldphotos.mjs [thư mục ra = public/story] [k=7,8,...] [dist=dist] ["try=k,x,z,yaw,pitch,fov;..." để thử chỗ đứng khác]
+import fs from 'node:fs';
+import path from 'node:path';
+import { Buffer } from 'node:buffer';
+import { launch } from './postcards.mjs';
+import { FRAMES, EYE, STALL } from '../src/story/frames.js';
+
+const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.includes('=')).map((a) => a.split('='))), out = args.find((a) => !a.includes('=')) || 'public/story'; fs.mkdirSync(out, { recursive: true });
+const only = opt.k && opt.k.split(',').map(Number), q = opt.try ? opt.try.split(';').map((t, i) => { const [k, ...at] = t.split(',').map(Number); return { ...FRAMES[k - 1], at, name: `k${k}_${i}` }; }) : FRAMES.filter((f) => f.at && (!only || only.includes(f.k))), S = 560;
+await Promise.all([0, 1, 2].slice(0, q.length).map(async () => {
+  const { browser, url, close } = await launch(opt.dist || 'dist');
+  while (q.length) {
+    const f = q.shift(), [x, z, yaw, pitch, fov] = f.at, page = await browser.newPage({ viewport: { width: 640, height: 640 } }), errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); await page.addInitScript(() => { window.__norender = true; });
+    await page.goto(`${url}?shot&fresh&lang=vi&dpr=1&q=high&wx=clear&h=${f.snap}&mua=${f.month + 0.5}&at=${x},${z}&yaw=${yaw}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+    const data = await page.evaluate(async ({ f, x, z, yaw, pitch, fov, EYE, STALL, S }) => {
+      const g = window.__game, nap = (n) => new Promise((r) => { const a = g.R.frame, t = setInterval(() => { if (g.R.frame - a >= n) { clearInterval(t); r(); } }, 20); });
+      document.querySelectorAll('#hud, #soi, #talk').forEach((e) => { e.style.display = 'none'; }); g.passport.uni.uShow.value = 0; g.crowd.max = g.crowd.maxFolk = 0; g.crowd.people.length = 0; g.crowd.folk = []; g.crowd.update = () => {}; for (const m of [...g.crowd.meshes, ...Object.values(g.crowd.gear)]) { m.count = 0; m.visible = false; } g.traffic.update = () => {}; g.traffic.agents.length = 0; g.scene.traverse((o) => { if (o.isInstancedMesh && g.traffic.meshes && Object.values(g.traffic.meshes).flat().includes(o)) o.visible = false; });
+      for (const k in g.hours.mesh) if (f.k !== 10) g.hours.mesh[k].visible = false; if (f.k !== 10) g.hours.fill = () => {};
+      g.story.cast = []; g.story.stall.lamp.visible = false; g.story.stall.basket.visible = true; g.story.stall.park = () => {}; g.story.stall.cyclo.visible = false; g.player.bike.visible = false; const P = g.player, upd = P.update.bind(P); P.update = (...a) => { upd(...a); P.root.visible = false; P.bike.visible = false; };
+      const c = g.cam, y = g.nav.groundY(x, z) + EYE; c.hold = { x, y, z, yaw, pitch, k: 1 }; c.fovHold = fov; c.fov = fov; c.close = 0; const su = g.story.update.bind(g.story); g.story.update = (dt) => { su(dt); P.root.visible = false; g.story.shade.show(f.shade, x, z, 0.16, 1); };
+      if (f.train) { g.train.pass(x + Math.sin(yaw) * 40, z + Math.cos(yaw) * 40, 60); for (let i = 0; i < 400; i++) { if (g.moments.look({ camera: g.camera, nav: g.nav, world: g.world, crowd: g.crowd, traffic: g.traffic, train: g.train, weather: g.weather, sky: g.sky, sites: g.sites, player: P, lit: 0, roof: 0 }).inTrain) break; await new Promise((r) => setTimeout(r, 30)); } await new Promise((r) => setTimeout(r, 1500)); g.train.update = () => {}; }
+      window.__norender = false; await nap(7); g.R.render(16, g.sky.exposure, g.sky.night); const src = document.getElementById('game'), cv = document.createElement('canvas'); cv.width = cv.height = S; const q = cv.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.filter = 'blur(0.7px)'; q.drawImage(src, 0, 0, S, S); q.filter = 'none';
+      if (f.k === 11) { // cái cúc áo: người ngồi sau cửa sổ tầng ba, dưới ròng rọc
+        const co = Math.cos(STALL.yaw), si = Math.sin(STALL.yaw), pt = (lx, ly, lz) => { const v = g.camera.position.clone().set(STALL.x + lx * co + lz * si, 0.16 + ly, STALL.z - lx * si + lz * co).project(g.camera); return [(v.x + 1) / 2 * S, (1 - v.y) / 2 * S]; }; const W = [[-0.6, 10.62], [0.5, 10.62], [0.5, 8.3], [-0.6, 8.3]].map(([lx, ly]) => pt(lx, ly, 0.02)); q.fillStyle = '#c9c2b2'; q.beginPath(); W.forEach(([i, j], n) => (n ? q.lineTo(i, j) : q.moveTo(i, j))); q.fill(); // cửa mở, trong nhà sáng
+        const [a, b] = pt(0, 9.12, 0.02), [, t] = pt(0, 9.42, 0.02), r = Math.max(2.2, Math.abs(t - b) * 0.5), [, base] = pt(0, 8.32, 0.02); q.fillStyle = '#0a090a'; q.beginPath(); q.ellipse(a, b, r * 0.8, r, 0, 0, 7); q.fill(); q.beginPath(); q.moveTo(a - r * 1.9, base); q.quadraticCurveTo(a - r * 1.8, b + r, a, b + r * 0.7); q.quadraticCurveTo(a + r * 1.8, b + r, a + r * 1.9, base); q.fill(); window.__dot = [a, b, r]; }
+      const im = q.getImageData(0, 0, S, S), D = im.data; let sd = f.k * 7919 + 17; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }; const hist = new Uint32Array(256); for (let i = 0; i < D.length; i += 4) hist[Math.round(D[i] * 0.34 + D[i + 1] * 0.52 + D[i + 2] * 0.14)]++; let lo = 0, hi = 255, n = 0; while ((n += hist[lo]) < S * S * 0.01) lo++; n = 0; while ((n += hist[hi]) < S * S * 0.01) hi--;
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const o = (j * S + i) * 4; let l = (D[o] * 0.34 + D[o + 1] * 0.52 + D[o + 2] * 0.14 - lo) / (hi - lo); l = Math.min(1, Math.max(0, l)); l = l * l * (3 - 2 * l) * 0.55 + l * 0.45; const dx = i / S - 0.5, dy = j / S - 0.5, v = 1 - Math.min(1, (dx * dx + dy * dy) * 1.05); l = 0.07 + l * 0.82 * v + (rnd() + rnd() - 1) * 0.085; D[o] = 255 * Math.min(1, l * 1.02 + 0.012); D[o + 1] = 255 * Math.min(1, l * 0.985 + 0.006); D[o + 2] = 255 * Math.min(1, l * 0.925); }
+      q.putImageData(im, 0, 0); q.globalAlpha = 0.28; for (let i = 0; i < 4; i++) { q.strokeStyle = rnd() < 0.6 ? '#f3ecdc' : '#1a1816'; q.lineWidth = 0.6 + rnd() * 0.5; const a = rnd() * S; q.beginPath(); q.moveTo(a, rnd() * S * 0.4); q.lineTo(a + (rnd() - 0.5) * 16, S * (0.45 + rnd() * 0.5)); q.stroke(); } for (let i = 0; i < 26; i++) { q.fillStyle = rnd() < 0.7 ? '#f3ecdc' : '#15130f'; q.beginPath(); q.arc(rnd() * S, rnd() * S, 0.5 + rnd() * 1.1, 0, 7); q.fill(); } return { url: cv.toDataURL('image/jpeg', 0.8), dot: window.__dot };
+    }, { f: { ...f, back: 0, ok: 0 }, x, z, yaw, pitch, fov, EYE, STALL, S });
+    const buf = Buffer.from(data.url.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, `${f.name || `k${f.k}`}.jpg`), buf); console.log(`k${f.k}`, `${(buf.length / 1024).toFixed(0)} KB`, data.dot ? `cúc áo ở ${data.dot.map((v) => v.toFixed(0))}` : '', errs.join(' | ')); await page.close();
+  }
+  await close();
+}));
