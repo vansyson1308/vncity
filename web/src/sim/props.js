@@ -118,11 +118,11 @@ export class Props {
   buong() { const o = this.tay, P = this.sim.g.player, D = this.D; this.tay = null; this.cho = null; this.ve.bong(null); o.tay = null; o.cua = null; for (let k = 0; k < 8; k++) { const a = P.yaw + k * 0.785, x = P.pos.x + Math.sin(a) * 0.95, z = P.pos.z + Math.cos(a) * 0.95; if (!this.sim.g.nav.isWater(x, z) && D.dat(o, x, z, P.yaw, P.y)) { o.giu = true; this.viec.add(o); this.ghiCho(o); return; } } D.nem(o, P.pos.x + Math.sin(P.yaw) * 0.5, P.y + 0.6, P.pos.z + Math.cos(P.yaw) * 0.5, 0, 0, 0); this.viec.add(o); this.ghiCho(o); }
   moiCam(P) {
     if (P.speed > 2.2) return null; const D = this.D, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), x = P.pos.x + fx * 0.45, z = P.pos.z + fz * 0.45, C = this.sim.g.crowd; let o = D.gan(x, z, 0.95, (b) => b.do || b.L.shape === 2 || (b.giu && P.speed < 1)); if (!o && P.speed < 0.5) o = D.gan(x, z, 0.7, (b) => !b.L.nho && !b.dong && (b.y < P.y + 0.7)); if (!o) return null; const d = Math.hypot(o.x - P.pos.x, o.z - P.pos.z);
-    if (o.L.shape === 2) return [{ d, pri: 1, text: tr(['Đá bóng', 'Kick the ball']), act: () => this.sut(o) }];
-    if (o.do || !D.dung(o)) { const gan = Math.hypot(o.x - o.goc.x, o.z - o.goc.z) < 1.5 && !o.goc.an; return [{ d, pri: 2, text: (gan ? DUNG : NHAT)(o), act: () => (gan ? this.dungLen(o) : o.L.nho ? this.dungLen(o) : this.cam(o)) }]; }
-    if (o.giu && o.kind === 'ghe' && !o.ngoi && !o.gop.length) return [{ d, pri: 1, text: tr(['Ngồi xuống', 'Sit down']), act: () => this.ngoi(o) }];
+    if (o.L.shape === 2) return [{ id: `do:${o.id}`, at: { x: o.x, y: o.y + 0.5, z: o.z }, d, pri: 1, text: tr(['Đá bóng', 'Kick the ball']), act: () => this.sut(o) }];
+    if (o.do || !D.dung(o)) { const gan = Math.hypot(o.x - o.goc.x, o.z - o.goc.z) < 1.5 && !o.goc.an; return [{ id: `do:${o.id}`, at: { x: o.x, y: o.y + 0.5, z: o.z }, d, pri: 2, text: (gan ? DUNG : NHAT)(o), act: () => (gan ? this.dungLen(o) : o.L.nho ? this.dungLen(o) : this.cam(o)) }]; }
+    if (o.giu && o.kind === 'ghe' && !o.ngoi && !o.gop.length) return [{ id: `do:${o.id}`, at: { x: o.x, y: o.y + 0.5, z: o.z }, d, pri: 1, text: tr(['Ngồi xuống', 'Sit down']), act: () => this.ngoi(o) }];
     if (C.folk.some((f) => (f.x - o.x) ** 2 + (f.z - o.z) ** 2 < 0.12) || C.folk.some((f) => f.role === 1 && (f.x - P.pos.x) ** 2 + (f.z - P.pos.z) ** 2 < 7.3)) return null; // ghế đang có người ngồi; cạnh bà hàng nước thì phím E là uống trà
-    return [{ d, pri: -1, text: BE(o), act: () => this.cam(o) }];
+    return [{ id: `do:${o.id}`, at: { x: o.x, y: o.y + 0.5, z: o.z }, d, pri: -3, text: BE(o), act: () => this.cam(o) }];
   }
   // dựng lên ngay tại chỗ: chỗ cũ còn trống thì kê lại đúng chỗ cũ, không thì đứng thẳng lên ở nơi nó nằm
   dungLen(o) {

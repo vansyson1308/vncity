@@ -17,14 +17,8 @@ const frac = (v) => v - Math.floor(v), R = Math.random; // ngẫu nhiên ở đ�
 const CHUA = [[-2022, 639], [-1620, 698], [-2015, 10], [-2045, -434], [-548, -969], [-555, -778], [-287, -1342], [-376, -973], [-1624, -2111], [-495, -1520]], NHA_THO = [[-330, 25], [-1214, -1398]], BUU_DIEN = [187, 276];
 // tiếng đồ rơi theo chất liệu; không biết thì đoán theo cân nặng
 const CHAT = [[/ghe|nhua|xo|ban/, 'do_nhua', 2.2], [/chai|coc|ly|bat|binh|lo/, 'do_chai', 1], [/noi|xoong|mam|ton|sat|xe|bien/, 'do_kim', 5], [/sot|thung|go|ro|ganh|quang|ket/, 'do_got', 6]];
-// Tia nhìn trong lưới va chạm của nav (ô 16 m): đi từng ô mà tia xuyên qua, gặp tường là dừng. Cùng kết quả với nav.raycast nhưng nhẹ hơn nhiều lần (tools/audio_check.mjs so hai bên).
-export function ray(nav, x, z, dx, dz, max, y = 0, ky = 0) {
-  const C = 16; let cx = Math.floor(x / C), cz = Math.floor(z / C), best = max, t = 0; const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ax = Math.abs(dx) > 1e-9 ? C / Math.abs(dx) : 1e9, az = Math.abs(dz) > 1e-9 ? C / Math.abs(dz) : 1e9; let nx = Math.abs(dx) > 1e-9 ? ((cx + (sx > 0 ? 1 : 0)) * C - x) / dx : 1e9, nz = Math.abs(dz) > 1e-9 ? ((cz + (sz > 0 ? 1 : 0)) * C - z) / dz : 1e9;
-  for (let n = 0; n < 40 && t < best; n++) {
-    const k = cx * 65537 + cz; for (const c of nav.chunks.values()) { const l = c.cells.get(k); if (!l) continue; const g = c.segs; for (let j = 0; j < l.length; j++) { const i = l[j], h = g[i + 4]; if (h < 0) continue; const px = g[i] - x, pz = g[i + 1] - z, ex = g[i + 2] - g[i], ez = g[i + 3] - g[i + 1], den = dx * ez - dz * ex; if (den < 1e-9 && den > -1e-9) continue; const tt = (px * ez - pz * ex) / den; if (tt <= 0 || tt >= best) continue; const u = (px * dz - pz * dx) / den; if (u >= 0 && u <= 1 && h >= y + ky * tt) best = tt; } }
-    if (nx < nz) { t = nx; nx += ax; cx += sx; } else { t = nz; nz += az; cz += sz; }
-  } return best;
-}
+// tia nhìn: của lưới va chạm (world/nav.js)
+export const ray = (nav, x, z, dx, dz, max, y = 0, ky = 0) => nav.raycast(x, z, dx, dz, max, y, ky);
 const HO = { an: 1, trada: 1, bia: 1, caphe: 1, cattoc: 1, suaxe: 1 };
 
 export class Sound {

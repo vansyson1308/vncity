@@ -9,7 +9,10 @@ export function pickQuality(params) {
   const q = params.get('q');
   if (q && QUALITY[q]) return QUALITY[q];
   try { const s = localStorage.getItem('hn-quality'); if (s && QUALITY[s]) return QUALITY[s]; } catch { /* chế độ riêng tư */ }
-  const touch = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-  if (touch) return mem >= 6 && cores >= 8 ? QUALITY.medium : QUALITY.low;
-  return cores >= 8 && mem >= 8 ? QUALITY.high : QUALITY.medium;
+  // lần trước tự chọn mà máy không theo nổi thì lần này nhẹ xuống một bậc (engine/renderer.js ghi lại)
+  let tru = 0; try { tru = +localStorage.getItem('hn-nang') || 0; } catch { /* */ } const bac = (n) => QUALITY[['low', 'medium', 'high'][Math.max(0, n - tru)]];
+  // iPhone, iPad và Firefox không khai bộ nhớ, iPhone còn khai ít nhân đi: không biết thì nhìn màn hình. Màn từ 3 điểm ảnh một chấm là máy đời cao, cho mức Vừa rồi để phần tự hạ lo tiếp.
+  const touch = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency || 4, dpr = window.devicePixelRatio || 1;
+  if (touch) return bac((mem === undefined ? dpr >= 2.9 : mem >= 6 && cores >= 8) ? 1 : 0);
+  return bac(cores >= 8 && (mem ?? 8) >= 8 ? 2 : 1);
 }
