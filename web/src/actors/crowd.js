@@ -4,7 +4,8 @@
 //   - người ở: ngồi quán, bán nước, cắt tóc, đứng xem điện thoại... đúng chỗ mà world/gen/life.js đã bày ghế, theo giờ trong ngày.
 // Mỗi người một vóc dáng, tuổi, màu quần áo, tóc; có người đội nón, gánh hàng rong.
 // Hợp đồng với phần mô phỏng: a.pid là mã lý lịch (sim/bio.js), a.b lý lịch, a.trip chuyến đi, a.mood tâm trạng, a.re phản ứng đang diễn (sim/mind.js đặt, lớp này diễn):
-//   re = { t: còn mấy giây, clip?: tên đoạn, look?: { x, z } nhìn vào đâu, turn?: 1 quay cả người, v?: nhân tốc độ bước, side?: dạt ngang m/s (dương: tránh xa tim đường) }
+//   re = { t: còn mấy giây, clip?: tên đoạn, look?: { x, z } nhìn vào đâu, turn?: 1 quay cả người, v?: nhân tốc độ bước, side?: dạt ngang m/s (dương: tránh xa tim đường),
+//          to?: { x, z } tạm rời lộ trình bước tới chỗ này (trú mưa, lại gần xem, đứng nói chuyện), xong thì tự về lại } · a.mua: 0 mưa mà chưa chịu chạy (sim/mind-mua.js)
 import * as THREE from 'three';
 import { clamp, damp, dampAngle } from '../core/util.js';
 import { G } from '../core/geo.js';
@@ -171,7 +172,7 @@ export class Crowd {
     const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) all.push(a); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
       if (n >= this.cap) break;
-      let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat;
+      let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat && a.mua !== 0;
       if (a.re && (a.re.t -= dt) <= 0) a.re = null;
       if (!a.idle) {
         const pd = Math.hypot(px - a.x, pz - a.z), T = a.trip, re = a.re;
@@ -189,7 +190,7 @@ export class Crowd {
           const q = a.mate, side = a.sideOf || (a.sideOf = h1(a.phase * 7) < 0.5 ? -1 : 1); tx = Math.sin(q.yaw); tz = Math.cos(q.yaw); gx = q.x + tz * 0.58 * side - tx * 0.1; gz = q.z - tx * 0.58 * side - tz * 0.1; const g = Math.hypot(gx - a.x, gz - a.z); v = g < 0.12 ? 0 : Math.min(v * 1.7 + 0.3, g * 2.4); a.path = q.path; a.lat = q.lat; if (g > 7) { a.mate = null; a.gone = pd > 30; }
         } else if (T) {
           const gap = Math.hypot((a.gx ?? a.x) - a.x, (a.gz ?? a.z) - a.z);
-          if (T.wait > 0) { T.wait -= dt; v = 0; } else T.s += v * dt * T.dir * clamp(1.6 - gap * 0.8, 0, 1);
+          if (T.wait > 0) { T.wait -= dt; v = 0; } else if (!(re && re.to)) T.s += v * dt * T.dir * clamp(1.6 - gap * 0.8, 0, 1);
           if (T.s >= T.len || T.s <= 0 && T.dir < 0) { T.s = clamp(T.s, 0, T.len); arrived = true; }
           this.life.pointAt(T, T.s, o); const leg = T.legs[o[4]], dir = leg.dir * T.dir; a.path = leg.path; a.s = o[5]; a.dir = dir;
           const want = this.laneOf(a, leg.path, dir) + (a.push || 0) * a.hand * dir; tx = o[2] * dir; tz = o[3] * dir;
@@ -198,6 +199,7 @@ export class Crowd {
           a.gx = gx; a.gz = gz; if (arrived && T.wait <= 0 && Math.hypot(gx - a.x, gz - a.z) < 0.5) { if (T.to.sit) { a.sat = true; T.wait = 1e9; } else if (this.life.arrive(a)) a.hand = -a.hand; else a.gone = true; }
           if (v > 0 && arrived && T.wait <= 0) v = Math.max(v, 0.8);
         } else { tx = Math.sin(a.yaw); tz = Math.cos(a.yaw); gx = a.x; gz = a.z; v = 0; if (pd > 30) a.gone = true; }
+        if (re && re.to) { gx = re.to.x; gz = re.to.z; const g = Math.hypot(gx - a.x, gz - a.z); v = g < 0.15 ? 0 : a.v * (re.v || 1); if (v) { tx = (gx - a.x) / g; tz = (gz - a.z) / g; } } // phản ứng cần bước tới một chỗ
         // bước tới chỗ cần tới, không nhanh hơn sức chân
         { const dx = gx - a.x, dz = gz - a.z, d = Math.hypot(dx, dz), hop = a.pause > 0 || (re && re.v === 0) ? 0 : Math.min(d, Math.max(v * 1.5, d > 0.25 ? 1.1 : 0) * dt); if (d > 1e-4 && hop > 0) { a.x += (dx / d) * hop; a.z += (dz / d) * hop; } v = hop / Math.max(dt, 1e-4); if (d > 0.4) { tx = tx * 0.5 + (dx / d); tz = tz * 0.5 + (dz / d); } a.dist += hop; a.sp = v; a.bx = a.x; a.bz = a.z; a.hop = hop; }
         { const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz), r = player.mode === 'bike' ? 0.85 : 0.6; if (d < r && Math.abs((a.y || 0) - player.y) < 2) { const nx = d > 0.02 ? dx / d : tz, nz = d > 0.02 ? dz / d : -tx; a.x = px + nx * r; a.z = pz + nz * r; } } // không ai đi xuyên qua mình

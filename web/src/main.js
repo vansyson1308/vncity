@@ -296,7 +296,7 @@ async function boot() {
       if (input.take('pure')) setPure(!G.pure);
       if (G.photo && input.take('interact')) capture();
       if (input.take('mount') && !story.soi) { const r = player.toggleBike(); if (r === 'fast') hud.toast(T('g_fast'), 3); else if (r === 'forbidden') hud.toast(T(isSolemnAt(player.pos.x, player.pos.z) ? 'g_solemn' : 'g_walkst'), 4); else audio.click(); }
-      if (input.take('horn') && player.mode === 'bike' && !player.inNoRide) { audio.horn(0, 0.3); traffic.scare(player.pos.x, player.pos.z, Math.sin(player.yaw), Math.cos(player.yaw)); }
+      if (input.take('horn') && player.mode === 'bike' && !player.inNoRide) { audio.horn(0, 0.3); traffic.scare(player.pos.x, player.pos.z, Math.sin(player.yaw), Math.cos(player.yaw)); sim.bus.emit('coi', { x: player.pos.x, z: player.pos.z, who: 'minh' }); }
       if (input.take('interact')) {
         if (G.story) G.story.act(); else if (fares.prompt) fares.pickup(player);
         else if (sim.offer) sim.offer.act(sim);
