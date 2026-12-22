@@ -44,13 +44,12 @@ jobs:
         run: node tools/gen_check.mjs
       - name: Xưởng vẽ soát lỗi mọi mô hình thủ tục (ngân sách tam giác, toạ độ hỏng)
         run: node tools/studio.mjs
-      - name: Thành phố sống (người, trí nhớ, chuyện phố, quán xá, đồ rời, xe cộ)
-        run: npm run life
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Thành phố sống (người, trí nhớ, chuyện phố, quán xá, đồ rời, xe cộ); bài âm thanh cần Chromium và bản dựng
+        run: npm run life
       - name: Kiểm thử khói trong Chromium (SwiftShader)
-        run: |
-          npx playwright install --with-deps chromium
-          node tools/smoke.mjs shots
+        run: node tools/smoke.mjs shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

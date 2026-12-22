@@ -16,7 +16,7 @@ Thêm `?debug=life` vào địa chỉ, bấm vào một người: tên, việc �
 cd web && npm run lint && npm run life && npm test
 ```
 
-`npm run life` chạy hết các bài không cần trình duyệt (`tools/*_check.mjs`, chừng hai phút). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`, `exp_ad` và `exp_eh` (tám trải nghiệm nghiệm thu), `soak` (ngâm phiên dài). Bài nào cũng nhận bản dựng ở nơi khác qua `DIST=` hoặc `--dist=`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
+`npm run life` chạy các bài nhanh (`tools/*_check.mjs`, chừng hai phút; riêng `audio` cần Chromium và bản dựng ở `dist`, nên phải `npx vite build` trước). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`, `exp_ad` và `exp_eh` (tám trải nghiệm nghiệm thu), `soak` (ngâm phiên dài). Bài nào cũng nhận bản dựng ở nơi khác qua `DIST=` hoặc `--dist=`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
 
 ## Bẫy đã dính, đừng dính lại
 
