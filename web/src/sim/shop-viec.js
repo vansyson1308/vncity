@@ -7,6 +7,7 @@ import { VENUE } from './kinds.js';
 import { bio } from './bio.js';
 import { GOODS, buoi } from './shop-goods.js';
 import { noi, xung, nghin } from './shop-lines.js';
+import { MINH, nhac } from './address.js';
 const pick = (q) => q[lang() === 'en' ? 1 : 0], MAX = 4;
 
 export class Viec {
@@ -30,10 +31,10 @@ export class Viec {
   // chủ quán mở lời
   nho(q) {
     const w = this.can(q), s = this.s, S = s.mo(q), ui = s.uiOn(); if (!w || !ui || !S.b) return false; const X = this.ten(w), v = w.k === 'da' ? { ai: X } : w.k === 'giao' ? { ai: X, mon: GOODS[this.mon(q)].n } : {}, xua = xung(S.b);
-    ui.open({ who: s.ai(q, S), line: pick(noi(`nho_${w.k}`, S.b, v, this.sim.clock.day)), items: [{ ten: pick([`Để ${xua.c} giúp`, 'Sure, I’ll do it']), nhat: true, fn: () => this.nhan(q, w) }, { ten: pick([`Hôm nay ${xua.c} bận mất rồi`, 'Sorry, not today']), fn: () => { s.r(q, true).xin = this.sim.clock.day; s.dong1(); s.loi(q, S, 'thoi', {}, 3); } }], thoi: pick(['Để xem đã', 'Let me think']) }); ui.q = q; return true;
+    ui.open({ who: s.ai(q, S), line: pick(noi(`nho_${w.k}`, S.b, v, this.sim.clock.day)), items: [{ ten: pick([`Để ${xua.m} giúp`, 'Sure, I’ll do it']), nhat: true, fn: () => this.nhan(q, w) }, { ten: pick([`Hôm nay ${xua.m} bận mất rồi`, 'Sorry, not today']), fn: () => { s.r(q, true).xin = this.sim.clock.day; s.dong1(); s.loi(q, S, 'thoi', {}, 3); } }], thoi: pick(['Để xem đã', 'Let me think']) }); ui.q = q; return true;
   }
   mon(q) { return this.s.thucDon(q).find((k) => GOODS[k].an && !GOODS[k].tay && this.s.con1(q, GOODS[k].kho) >= 1) || this.s.thucDon(q)[0]; }
-  ten(w) { if (w.k === 'da') { const V = VENUE[w.den.kind]; return [w.den.kind === 'trada' ? 'quán nước' : V.vi, V.en]; } if (w.k === 'giao') { const X = xung(w.nha.b); return [`${X.b} ${w.nha.b.name.split(' ').pop()}`, `${X.en} ${w.nha.b.name.split(' ').pop()}`]; } return ['', '']; }
+  ten(w) { if (w.k === 'da') { const V = VENUE[w.den.kind]; return [w.den.kind === 'trada' ? 'quán nước' : V.vi, V.en]; } if (w.k === 'giao') { const b = w.nha.b, ten = b.name.split(' ').pop(); return [nhac(MINH, MINH, { age: b.age, sex: b.fem ? 'nu' : 'nam', org: b.que, name: ten }), `${xung(b).en} ${ten}`]; } return ['', '']; }
   nhan(q, w) {
     const s = this.s, C = this.sim.clock, S = s.mo(q), r = s.r(q, true); r.xin = C.day; if (this.dem[0] !== C.day) this.dem = [C.day, 0]; this.dem[1]++; s.dong1(); this.cur = { ...w, q, pid: S.pid, b: S.b, buoc: 0, t: 0, nong: 1 };
     if (w.k === 'giao') { this.cur.mon = this.mon(q); if (GOODS[this.cur.mon].kho) s.lay(q, GOODS[this.cur.mon].kho); s.do.xach('tui_com', 1); s.ke([`Mang sang nhà ${this.ten(w)[0]}, theo mũi tên trên la bàn.`, `Take it to ${this.ten(w)[1]}. The compass shows the way.`], 6); this.dung(); }

@@ -15,8 +15,9 @@ import { Khach } from './shop-khach.js';
 import { Do } from './shop-do.js';
 import { Menu } from './shop-ui.js';
 
-for (const [k, v] of Object.entries({ mua_hang: { r: 6, v: 0.08, a: 0.05, nho: 0.1 }, nghi_ban: { r: 0, v: 0, a: 0, nho: 0.2 } })) if (!EV[k]) EV[k] = v; // mua_hang: mình vừa gọi món ở một quán · nghi_ban: quán dọn hàng, nghỉ
-const pick = (q) => q[lang() === 'en' ? 1 : 0], FACE = { ba: '👵', ong: '👴', co: '👩‍🦱', chu: '👨‍🦳', chi: '👩', anh: '👨' };
+for (const [k, v] of Object.entries({ mua_hang: { r: 6, v: 0.08, a: 0.05, nho: 0.1 }, nghi_ban: { r: 0, v: 0, a: 0, nho: 0.2 }, tra_tien: { r: 0, v: 0, a: 0, nho: 0 } })) if (!EV[k]) EV[k] = v; // mua_hang: mình vừa gọi món ở một quán · nghi_ban: quán dọn hàng, nghỉ · tra_tien: mình vừa trả tiền lúc đứng dậy, chủ quán đưa đúng (tales.js nghe để kể chuyện trả thừa, trả thiếu)
+const pick = (q) => q[lang() === 'en' ? 1 : 0];
+export const FACE = { ba: '👵', ong: '👴', bac: '🧓', co: '👩‍🦱', chu: '👨‍🦳', chi: '👩', anh: '👨' };
 const MOI = { trada: ['Ngồi uống nước', 'Sit down for tea'], an: ['Ngồi ăn', 'Sit down to eat'], caphe: ['Ngồi uống cà phê', 'Sit down for coffee'], bia: ['Ngồi uống bia, uống nước', 'Sit down for a drink'], taphoa: ['Ghé tạp hoá', 'Corner shop'], vai: ['Xem hàng vải', 'Look at the fabrics'], long: ['Xem đèn lồng', 'Look at the lanterns'], hang: ['Xem hàng', 'Browse the shop'], suaxe: ['Nhờ sửa xe', 'Bike repair'], cattoc: ['Cắt tóc', 'Get a haircut'] };
 const DONG = { nghi: ['Hôm nay quán nghỉ', 'Closed today'], som: ['Quán chưa mở', 'Not open yet'], muon: ['Quán đóng cửa rồi', 'Closed for the night'], mua: ['Mưa, quán dọn rồi', 'Packed up for the rain'] };
 const KE = { nghi: ['Bàn ghế còn đấy mà không thấy ai. Chắc hôm nay nghỉ, mai quay lại xem.', 'The stools are here but nobody is. Must be a day off. Try tomorrow.'], muon: ['Muộn rồi, quán đã dọn.', 'Too late, they’ve packed up.'], mua: ['Mưa thế này thì chẳng ai ngồi. Tạnh là lại bày ra thôi.', 'Nobody sits out in this. They’ll set up again once it stops.'] };
@@ -42,6 +43,7 @@ export class Shop {
     this.so.set(v, q); return q;
   }
   ben(v) { const C = this.sim && this.sim.life && this.sim.life.chunks, out = []; if (!C) return out; const b = this.sim.g.world.bounds, cx = Math.floor((v.x - b.x0) / CS), cz = Math.floor((v.z - b.z0) / CS); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = C.get((cx + i) * 1000 + cz + j); if (c && c.venues) for (const o of c.venues) if (o !== v && Math.hypot(o.x - v.x, o.z - v.z) < 6) out.push(o, ...o.seats); } return out; }
+  cuaAi(a, chac = false) { const W = this.cuaCu || (this.cuaCu = new WeakMap()); let q = W.get(a); if (q === undefined) { q = null; if (a.role === 1 || a.role === 3) for (const e of this.near(a.x, a.z, 5)) if (this.mo(e.q).pid === a.pid) { q = e.q; break; } W.set(a, q); } return q || (chac ? null : this.at(a.x, a.z)); } // hai quán sát vách thì người bán thuộc về quán mình trông, không phải quán gần chỗ đứng nhất
   at(x, z, r = 3.4) { const v = this.sim.life.venueAt(x, z, r), q = v && this.q(v); return q && !q.truyen ? q : null; }
   near(x, z, r = 40) { const out = [], b = this.sim.g.world.bounds, cx = Math.floor((x - b.x0) / CS), cz = Math.floor((z - b.z0) / CS), n = Math.ceil(r / CS), C = this.sim.life.chunks; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const c = C && C.get((cx + i) * 1000 + cz + j); if (c && c.venues) for (const v of c.venues) { const d = Math.hypot(v.x - x, v.z - z); if (d > r) continue; const q = this.q(v); if (q && !q.truyen) out.push({ q, d }); } } return out.sort((p, o) => p.d - o.d); }
   // ----- mở cửa chưa? vì sao chưa? ai đứng bán? -----
@@ -53,7 +55,7 @@ export class Shop {
   hoMai(p) { const F = this.sim.g.fields; return !!F && F.shelter(p.x, p.z) < 0.9; }
   chuQuan(q, S = null) { S = S || this.mo(q); return S.b ? this.sim.g.crowd.folk.find((f) => f.pid === S.pid) || null : null; } // người bằng xương bằng thịt, nếu đang ở đây
   // ----- kho và giá -----
-  r(q, tao = false) { let r = this.ghi.get(q.id); if (!r && tao) { r = { d: -1, n: 0, mon: null, no: 0, moi: 0, giup: 0, thua: -99, xin: -99, a: {} }; this.ghi.set(q.id, r); if (this.ghi.size > 70) this.tia(); } return r || null; }
+  r(q, tao = false) { let r = this.ghi.get(q.id); if (!r && tao) { r = { d: -1, n: 0, mon: null, no: 0, moi: 0, giup: 0, thua: -99, xin: -99, noD: -1, a: {} }; this.ghi.set(q.id, r); if (this.ghi.size > 70) this.tia(); } return r || null; }
   tia() { let w = null, ws = 1e9; for (const [id, r] of this.ghi) { const s = r.n + r.giup * 4 + (r.no ? 6 : 0) + (r.d - this.sim.clock.day) * 0.2; if (s < ws && !(this.ses && this.ses.q.id === id)) { ws = s; w = id; } } if (w) this.ghi.delete(w); }
   con1(q, k) { const P = ngan(q.kind, k); if (!P) return Infinity; const r = this.r(q); return con(P, q.seed ^ Math.round(q.x * 10), this.sim.clock.t, this.troi, r && r.a[k]); }
   het1(q, k) { const P = ngan(q.kind, k), r = this.r(q); return P ? can(P, q.seed ^ Math.round(q.x * 10), this.sim.clock.t, this.troi, r && r.a[k]) : null; }
@@ -75,9 +77,12 @@ export class Shop {
   // ----- lời -----
   ten(S) { return S && S.b ? pick([xung(S.b).vi, xung(S.b).en]) : ''; }
   ai(q, S) { const quen = S.b && this.sim.memory.level(S.pid) >= 2, X = S.b ? xung(S.b) : null; return !X ? pick([VENUE[q.kind].vi, VENUE[q.kind].en]) : quen ? `${this.ten(S)} ${S.b.name.split(' ').pop()}` : pick([X.vi, X.en]) + (lang() === 'en' ? '' : ` ${VENUE[q.kind].vi.replace(/^(quán|hàng|chỗ|cửa) /, (m) => (m === 'quán ' ? 'hàng ' : m === 'chỗ ' ? '' : m))}`); }
+  // người đang bán chỗ Minh ngồi: { ten, mat, me, you }, để chuyện vặt và chuyện phố nói đúng miệng người ấy. Không rõ ai thì là bà hàng nước
+  nguoiKe() { const s = this.ses, tea = this.sim.g.G.tea, q = s ? s.q : tea ? this.at(tea.x, tea.z, 4.5) : null, S = s ? { b: s.b, pid: s.pid } : q && this.mo(q); if (!q || !S.b) return { ten: T('tea_who'), mat: FACE.ba, me: 'bà', you: 'cháu' }; const X = xung(S.b); return { ten: this.ai(q, S), mat: FACE[X.k], me: X.b, you: X.c }; }
+  hetDa() { return this.sim.clock.heat > 0.6 ? 'het_da' : 'het_da_mat'; }
   loi(q, S, k, v = {}, sec = 5) { if (!S.b) return ''; const s = pick(noi(k, S.b, v, this.sim.clock.day)); if (this.ui && this.ui.on && this.ses && this.ses.q === q) return s; const a = this.chuQuan(q, S), g = this.sim.g; if (a && !g.story.busy && Math.hypot(a.x - g.player.pos.x, a.z - g.player.pos.z) < 7 && Math.cos(Math.atan2(a.x - g.camera.position.x, a.z - g.camera.position.z) - g.cam.yaw - Math.PI) > 0.8) { this.sim.say(a, s, sec); return s; } g.hud.toast(s, sec, this.ai(q, S), FACE[xung(S.b).k], true); return s; }
   ke(s, sec = 5) { this.sim.g.hud.toast(pick(s), sec, T('guide'), '🧓'); }
-  monTen(k, dan) { const n = GOODS[k].n, o = dan && OPT[dan]; return [o ? `${n[0]} ${o[0]}` : n[0], o ? `${n[1]}, ${o[1]}` : n[1]]; }
+  monTen(k, dan) { const n = GOODS[k].n, o = dan && (GOODS[k].tuy || []).includes(dan) && OPT[dan]; return [o ? `${n[0]} ${o[0]}` : n[0], !o ? n[1] : dan === 'nhat' ? `${o[1]} ${n[1]}` : `${n[1]}, ${o[1]}`]; } // lời dặn cũ mà món không còn nhận (bản lưu trước) thì thôi không nhắc
 
   // ----- lại gần, bấm E -----
   offers() {
@@ -123,16 +128,16 @@ export class Shop {
   chao(q, S, vi) {
     const C = this.sim.clock, r = this.r(q, true), lan = r.d !== C.day, quen = r.n > 0 && r.mon, cach = C.day - r.d, v = quen ? { mon: this.monTen(r.mon[0], r.mon[1]) } : {}; const a = this.chuQuan(q, S); this.sim.memory.meet(S.pid, 0.35); if (lan) { r.n++; r.d = C.day; }
     if (a && !(a.re && a.re.clip)) this.sim.react(a, { t: 2.2, look: this.sim.g.player.pos, turn: false }, this.sim.bus.emit('chao', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.4 }));
-    if (vi === 'mang') return ['mang']; if (r.no > 0) return ['no', { tien: nghin(r.no) }]; if (this.uot > 0.5 && C.rain > 0.05) return ['uot']; if (r.moi > 0 && q.K.ngoi && lan) return quen && this.ban1(q, r.mon[0]) ? ['quen_moi', v] : ['moi_lai'];
-    if (q.kind === 'trada' && this.con1(q, 'da') < 1 && C.cold < 0.45) return ['het_da']; if (q.kind === 'bia' && this.con1(q, 'bom') < 1) return ['het_bom'];
-    if (lan && quen && q.K.ngoi && GOODS[r.mon[0]] && this.thucDon(q).includes(r.mon[0])) return [cach >= 4 ? 'lau' : 'quen', v]; if (lan && r.n > 1 && q.K.ngoi && vi !== 'ke') return ['lai']; if (this.toc >= C.day - 1 && q.kind !== 'cattoc' && r.n > 1) return ['toc']; if (!lan && q.K.ngoi && r.n) return ['ngoi']; if (vi === 'ke') return ['ke_ghe']; if (vi === 'cuoi') return [q.kind === 'trada' ? 'moi_cuoi' : `moi_${q.kind}`]; return [`moi_${q.kind}`];
+    if (vi === 'mang') return ['mang']; if (r.no > 0) return [r.noD === C.day ? 'no_nay' : 'no', { tien: nghin(r.no) }]; if (this.uot > 0.5 && C.rain > 0.05) return ['uot']; if (r.moi > 0 && q.K.ngoi && lan) return quen && this.ban1(q, r.mon[0]) ? ['quen_moi', v] : ['moi_lai'];
+    if (q.kind === 'trada' && this.con1(q, 'da') < 1 && C.cold < 0.45) return [this.hetDa()]; if (q.kind === 'bia' && this.con1(q, 'bom') < 1) return ['het_bom'];
+    if (lan && quen && q.K.ngoi && GOODS[r.mon[0]] && this.thucDon(q).includes(r.mon[0])) return [cach >= 4 ? 'lau' : 'quen', v]; if (lan && r.n > 1 && q.K.ngoi && vi !== 'ke') return ['lai']; if (this.toc >= C.day - 1 && q.kind !== 'cattoc' && r.n > 1) return ['toc']; if (!lan && q.K.ngoi && r.n) return ['ngoi']; if (vi === 'ke') return ['ke_ghe']; if (vi === 'cuoi' && q.kind === 'trada') return ['moi_cuoi']; return [q.kind === 'trada' && C.cold > 0.45 ? 'moi_trada_ret' : `moi_${q.kind}`];
   }
   uiOn() { if (!this.ui && typeof document !== 'undefined') this.ui = new Menu(() => !this.sim.g.hud.modal); return this.ui; }
   mo1(q, vi = null, line = null) { // mở thực đơn. line: câu đã chọn sẵn
     const S = this.mo(q); if (!S.b) return; const ui = this.uiOn(); if (!ui) return; const [k, v] = line || this.chao(q, S, vi), st = this.stock(q), r = this.r(q, true), dan = this.dan[q.id] || (this.dan[q.id] = r.mon && r.mon[1] ? { [r.mon[1]]: 1 } : {}), ngon = r.mon && st.mon.find((m) => m.k === r.mon[0] && !m.het), C = this.sim.clock; if (this.ses) this.ses.them = null;
     if (!this.ses && q.K.ngoi) st.mon = st.mon.filter((m) => GOODS[m.k].tay); // hết chỗ thì chỉ bán thứ cầm đi được
     const mon = ngon && st.mon.includes(ngon) ? [ngon, ...st.mon.filter((m) => m !== ngon)] : st.mon, items = mon.map((m) => { const G = GOODS[m.k], quen = m === ngon && q.K.ngoi, ve = G.kho && this.ve1(q, G.kho); return { ten: pick(quen ? this.monTen(m.k, this.danCho(q, m.k)) : G.n).replace(/^./, (c) => c.toUpperCase()), gia: r.moi > 0 && q.K.ngoi && m.gia <= 20000 && !m.het ? pick(['mời', 'free']) : money(m.gia), het: m.het, nhat: quen, phu: m.het ? (G.kho === 'da' ? pick([`hết đá, chừng ${hh(ve.sau)} đá về`, `no ice till about ${hh(ve.sau)}`]) : pick(['vừa hết', 'just ran out'])) : m.con !== null && m.con <= 5 ? pick([`còn ${m.con}`, `${m.con} left`]) : quen ? pick(['như mọi khi', 'the usual']) : '', fn: () => this.goi(q, m.k) }; });
-    if (r.no > 0) items.unshift({ ten: pick(['Trả tiền hôm nọ', 'Settle up']), gia: money(r.no), nhat: true, fn: () => this.traNo(q) }); if (this.tui.qua.length && q.K.ngoi) items.push({ ten: pick([`Biếu ${xung(S.b).b} ${GOODS[this.tui.qua[0]].n[0]}`, `Give the ${GOODS[this.tui.qua[0]].n[1]}`]), fn: () => this.bieu(q) });
+    if (r.no > 0) items.unshift({ ten: pick(r.noD === C.day ? ['Trả tiền lúc nãy', 'Settle up'] : ['Trả tiền hôm nọ', 'Settle up']), gia: money(r.no), nhat: true, fn: () => this.traNo(q) }); if (this.tui.qua.length && q.K.ngoi) items.push({ ten: pick([`Biếu ${xung(S.b).g} ${GOODS[this.tui.qua[0]].n[0]}`, `Give the ${GOODS[this.tui.qua[0]].n[1]}`]), fn: () => this.bieu(q) });
     const dung = new Set(mon.flatMap((m) => (m.het ? [] : GOODS[m.k].tuy || []))), chips = q.K.opt.filter((o) => dung.has(o)).map((o) => ({ ten: pick(OPT[o]), on: !!dan[o], fn: () => { const on = !dan[o]; for (const x in dan) delete dan[x]; if (on) dan[o] = 1; this.mo1(q, null, [k, v]); } }));
     if (this._me) this._me.text = ''; ui.open({ who: this.ai(q, S), line: pick(noi(k, S.b, v, C.day)), items: items.slice(0, 5), dan: chips, thoi: pick(this.ses ? ['Ngồi chơi đã', 'Just sit for now'] : ['Thôi ạ', 'No, thanks']) }); ui.q = q;
   }
@@ -142,7 +147,7 @@ export class Shop {
 
   // ----- gọi món -----
   goi(q, k) {
-    const S = this.mo(q), G = GOODS[k], g = this.sim.g, r = this.r(q, true), s = this.ses; if (!S.mo) { this.dong1(); return; } const n = G.kho ? this.con1(q, G.kho) : Infinity; if (n < 1) return this.mo1(q, null, [G.kho === 'da' ? 'het_da' : G.kho === 'bom' ? 'het_bom' : 'het', { mon: G.n }]);
+    const S = this.mo(q), G = GOODS[k], g = this.sim.g, r = this.r(q, true), s = this.ses; if (!S.mo) { this.dong1(); return; } const n = G.kho ? this.con1(q, G.kho) : Infinity; if (n < 1) return this.mo1(q, null, [G.kho === 'da' ? this.hetDa() : G.kho === 'bom' ? 'het_bom' : 'het', { mon: G.n }]);
     let p = this.gia(q, k), moi = false; if (q.K.ngoi && r.moi > 0 && p <= 20000) { p = 0; moi = true; } const no = s ? s.bill : 0, cho = p <= 10000 && r.no === 0 && no === 0;
     if (G.viec) return this.dichVu(q, k, p, S);
     if (g.passport.money < no + p && !(s && cho)) { g.hud.toast(T('g_poor'), 5); return; }
@@ -176,10 +181,11 @@ export class Shop {
     if (s.goi) { if (GOODS[s.goi.k].kho) this.lay(q, GOODS[s.goi.k].kho, -1); s.bill = Math.max(0, s.bill - (s.goi.moi ? 0 : this.gia(q, s.goi.k))); if (s.goi.moi) r.moi++; } // chưa làm xong mà đã đứng lên thì thôi, không tính
     if (!S.b || !s.ly) return; const a = this.chuQuan(q, S); if (a) this.sim.react(a, { t: 2, look: g.player.pos }, null);
     if (s.bill <= 0) { if (s.moi) this.loi(q, S, 'tinh0'); return; }
-    if (!this.sim.pay(-s.bill)) { r.no += s.bill; this.loi(q, S, 'thieu', {}, 6); this.sim.memory.learn(S.pid, 'no', { x: r.no, w: 0.8 }); return; }
+    if (!this.sim.pay(-s.bill)) { r.no += s.bill; r.noD = this.sim.clock.day; this.loi(q, S, 'thieu', {}, 6); this.sim.memory.learn(S.pid, 'no', { x: r.no, w: 0.8 }); return; }
     g.audio.coin(); const bia = q.kind === 'bia' && this.say > this.sim.clock.t; this.loi(q, S, bia ? 'xe' : 'tinh', { tien: nghin(s.bill) }, 5);
-    // bà đếm nhầm, thối thừa: một quán hoạ hoằn vài tuần mới có một lần
-    const C = this.sim.clock; if (s.bill >= 5000 && C.day - r.thua > 14 && hash(q.seed ^ Math.imul(C.day + 5, 9973), 430) < 0.14) { r.thua = C.day; const x = hash(q.seed ^ C.day, 431) < 0.6 ? 5000 : 10000; this.sim.pay(x); this.thua = { q, x, t: 50, d: 0, pri: 4, text: pick([`Trả lại ${Math.round(x / 1000)} nghìn thối thừa`, `Give back the extra ${Math.round(x / 1000)}k`]), act: () => this.traThua() }; this.ke([`Đếm lại thấy ${this.ai(q, S)} đưa thừa ${Math.round(x / 1000)} nghìn.`, `Counting the change, there’s ${Math.round(x / 1000)}k too much.`], 6); }
+    // bà đếm nhầm, trả thừa: một quán hoạ hoằn vài tuần mới có một lần
+    const C = this.sim.clock; if (s.bill >= 5000 && C.day - r.thua > 14 && hash(q.seed ^ Math.imul(C.day + 5, 9973), 430) < 0.14) { r.thua = C.day; const x = hash(q.seed ^ C.day, 431) < 0.6 ? 5000 : 10000; this.sim.pay(x); this.thua = { q, x, t: 50, d: 0, pri: 4, text: pick([`Trả lại ${Math.round(x / 1000)} nghìn đưa thừa`, `Give back the extra ${Math.round(x / 1000)}k`]), act: () => this.traThua() }; this.ke([`Đếm lại thấy ${this.ai(q, S)} đưa thừa ${Math.round(x / 1000)} nghìn.`, `Counting the change, there’s ${Math.round(x / 1000)}k too much.`], 6); }
+    else this.sim.bus.emit('tra_tien', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.2 });
   }
   traThua() { const { q, x } = this.thua, S = this.mo(q); this.thua = null; if (!S.b || !this.sim.pay(-x)) return; this.sim.memory.like(S.pid, 0.2); this.sim.memory.learn(S.pid, 'tra_thua', { w: 0.9 }); const e = this.sim.bus.emit('tra_do', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.8 }), a = this.chuQuan(q, S); if (a) this.sim.react(a, { t: 2.6, look: this.sim.g.player.pos, clip: 'talk' }, e); this.loi(q, S, 'thua', {}, 6); }
 
@@ -213,11 +219,11 @@ export class Shop {
 
   // ----- lưu: chỉ phần khác đi vì mình -----
   save() {
-    const T = this.sim.clock.t, R = {}; for (const [id, r] of this.ghi) { const a = {}; let n = 0; for (const k in r.a) { const P = ngan(id.split(':')[0], k); if (P && T - r.a[k].t < 1440) { a[k] = [Math.round(r.a[k].t), +r.a[k].s.toFixed(1)]; n++; } } if (r.n || r.no || r.giup || n) R[id] = [r.d, r.n, r.mon, r.no + (this.ses && this.ses.q.id === id && this.ses.ly ? this.ses.bill : 0), r.moi, r.giup, r.thua, r.xin, n ? a : 0]; }
+    const T = this.sim.clock.t, R = {}; for (const [id, r] of this.ghi) { const a = {}; let n = 0; for (const k in r.a) { const P = ngan(id.split(':')[0], k); if (P && T - r.a[k].t < 1440) { a[k] = [Math.round(r.a[k].t), +r.a[k].s.toFixed(1)]; n++; } } if (r.n || r.no || r.giup || n) R[id] = [r.d, r.n, r.mon, r.no + (this.ses && this.ses.q.id === id && this.ses.ly ? this.ses.bill : 0), r.moi, r.giup, r.thua, r.xin, n ? a : 0, this.ses && this.ses.q.id === id && this.ses.bill ? this.sim.clock.day : r.noD ?? -1]; }
     return { r: R, tr: this.troi.save(), tui: [this.tui.o, this.tui.ao_mua, this.tui.qua], xe: this.xe, toc: this.toc, dem: this.viec.dem };
   }
   load(v) {
-    if (!v || typeof v !== 'object') return; this.ghi.clear(); for (const id in v.r || {}) { const [d, n, mon, no, moi, giup, thua, xin, a] = v.r[id], A = {}; if (a) for (const k in a) if (a[k][1] >= 0) A[k] = { t: a[k][0], s: a[k][1] }; this.ghi.set(id, { d, n, mon: mon && GOODS[mon[0]] ? mon : null, no: Math.max(0, no || 0), moi: moi || 0, giup: giup || 0, thua: thua ?? -99, xin: xin ?? -99, a: A }); }
+    if (!v || typeof v !== 'object') return; this.ghi.clear(); for (const id in v.r || {}) { const [d, n, mon, no, moi, giup, thua, xin, a, noD] = v.r[id], A = {}; if (a) for (const k in a) if (a[k][1] >= 0) A[k] = { t: a[k][0], s: a[k][1] }; this.ghi.set(id, { d, n, mon: mon && GOODS[mon[0]] ? mon : null, no: Math.max(0, no || 0), moi: moi || 0, giup: giup || 0, thua: thua ?? -99, xin: xin ?? -99, noD: noD ?? -1, a: A }); }
     this.troi.load(v.tr); if (v.tui) this.tui = { o: v.tui[0] || 0, ao_mua: v.tui[1] || 0, qua: (v.tui[2] || []).filter((k) => GOODS[k]) }; this.xe = v.xe || {}; this.toc = v.toc ?? -99; if (v.dem) this.viec.dem = v.dem;
   }
   reset() { this.ghi.clear(); this.troi = new Troi(); this.tui = { o: 0, ao_mua: 0, qua: [] }; this.xe = {}; this.toc = -99; this.thua = null; this.viec.huy(); this.viec.dem = [-1, 0]; this.dan = {}; }

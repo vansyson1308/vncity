@@ -1,8 +1,9 @@
-// Lời của chủ quán và khách quen. Mỗi câu là cặp [vi, en]; {b} là tiếng chủ quán tự xưng, {c} là tiếng gọi Minh, {mon} món, {tien} số tiền, {ai} người được nhắc tới. {B}, {C} là bản viết hoa.
+// Lời của chủ quán và khách quen. Mỗi câu là cặp [vi, en]; {b} là tiếng chủ quán tự xưng, {c} là tiếng gọi Minh (cả hai lấy từ sim/address.js), {mon} món, {tien} số tiền, {ai} người được nhắc tới. {B}, {C} là bản viết hoa.
 import { hash } from '../core/util.js';
+import { MINH, xung as xungHo } from './address.js';
 
 export const L = {
-  moi_trada: [['Ngồi đi {c}. Uống gì nào?', 'Have a seat. What’ll it be?'], ['Ngồi đây cho mát {c}. Uống gì?', 'Sit here, it’s cooler. What’ll you have?']], moi_cuoi: [['Còn đúng ghế này thôi, ngồi đi {c}. Uống gì nào?', 'Just this one stool left, sit. What’ll it be?']],
+  moi_trada: [['Ngồi đi {c}. Uống gì nào?', 'Have a seat. What’ll it be?'], ['Ngồi đây cho mát {c}. Uống gì?', 'Sit here, it’s cooler. What’ll you have?']], moi_trada_ret: [['Ngồi đi {c}. Uống gì nào?', 'Have a seat. What’ll it be?'], ['Ngồi vào đây cho ấm {c}. Uống gì?', 'Sit in here, it’s warmer. What’ll you have?']], moi_cuoi: [['Còn đúng ghế này thôi, ngồi đi {c}. Uống gì nào?', 'Just this one stool left, sit. What’ll it be?']],
   moi_an: [['Ngồi {c} ơi, còn chỗ đây. Ăn gì {b} làm?', 'Sit down, there’s room. What can I make you?'], ['Ăn gì gọi luôn đi {c}, {b} làm cho nóng.', 'Order away, I’ll do it hot.']],
   moi_caphe: [['Ngồi đi {c}. Uống gì để {b} pha?', 'Take a seat. What shall I make you?']],
   moi_bia: [['Ngồi đi {c}. Mấy cốc đây?', 'Sit down. How many glasses?']],
@@ -11,13 +12,13 @@ export const L = {
   ke_ghe: [['Hết ghế rồi, để {b} kê thêm cái nữa. Uống gì {c}?', 'No stools left, let me fetch another. What’ll it be?']],
   lai: [['Lại {c} đấy à. Ngồi đi.', 'You again. Sit down.'], ['À, {c} hôm nọ. Ngồi đi, hôm nay dùng gì?', 'Ah, you from the other day. Sit. What’ll it be today?']],
   quen: [['Vẫn {mon} hả {c}?', '{Mon} again, is it?'], ['{Mon} như mọi hôm chứ {c}?', 'The usual {mon}?']],
-  quen_moi: [['Vẫn {mon} hả {c}? Hôm nọ giúp {b}, cốc này {b} mời.', '{Mon} again, is it? You helped me out, so it’s on me.']],
+  quen_moi: [['Vẫn {mon} hả {c}? Hôm nọ giúp {b}, hôm nay {b} mời.', '{Mon} again, is it? You helped me out, so today’s on me.']],
   lau: [['Mấy hôm không thấy {c}. Vẫn {mon} chứ?', 'Haven’t seen you in days. Still {mon}?']],
   uot: [['Ướt hết rồi kìa. Ngồi sát vào trong này {c}.', 'You’re soaked. Come in under here.']],
   toc: [['Mới cắt tóc à? Trông sáng sủa hẳn.', 'New haircut? You look sharp.']],
   mang: [['Hết chỗ mất rồi. {C} cầm đi nhé?', 'No seats left. Take it with you?']],
   ngoi: [['Ngồi đi, uống gì để {b} làm.', 'Do sit. Tell me what you want.']],
-  het_da: [['Hết đá từ nãy rồi {c} ạ, trời này bao nhiêu đá cho đủ. Uống tạm cốc trà nóng nhé?', 'Ice ran out a while ago. Never enough in this heat. Hot tea instead?']],
+  het_da: [['Hết đá từ nãy rồi {c} ạ, trời này bao nhiêu đá cho đủ. Uống tạm cốc trà nóng nhé?', 'Ice ran out a while ago. There’s never enough in this heat. Hot tea instead?']], het_da_mat: [['Hết đá từ nãy rồi {c} ạ, hôm nay đông khách quá. Uống tạm cốc trà nóng nhé?', 'Ice ran out a while ago, it’s been busy. Hot tea instead?']], // het_da: hôm nóng · het_da_mat: hôm không nóng
   het_bom: [['Hết bom mất rồi, mai {c} ra sớm nhé.', 'The keg’s dry. Come earlier tomorrow.']],
   het: [['Hết {mon} rồi {c} ơi. Gọi món khác nhé.', 'We’re out of {mon}. Something else?']],
   da_ve: [['Đá về rồi đây. Làm lại cốc không {c}?', 'Ice is here. Another glass?']],
@@ -26,8 +27,8 @@ export const L = {
   dua: [['Của {c} đây.', 'Here you go.'], ['Đây {c}, cầm cẩn thận.', 'Here, mind your hands.']],
   tinh: [['Của {c} {tien}.', 'That’s {tien}.'], ['{Tien} {c} nhé.', '{Tien}, please.']], tinh0: [['Thôi, hôm nay {b} mời.', 'No, it’s on me today.']],
   thieu: [['Thôi cứ uống đi, hôm khác trả {b} cũng được.', 'Never mind, drink up. Pay me another day.']],
-  no: [['Hôm nọ {c} đi vội, còn {tien} chưa trả {b} đấy nhé.', 'You left in a hurry the other day. You still owe me {tien}.']], tra_no: [['Ừ, {b} nhận nhé. {B} cũng chẳng nhớ đâu.', 'Thanks. I’d half forgotten.']],
-  bot: [['Người quen, {b} bớt cho.', 'You’re a regular, so a little off.']], moi_lai: [['Hôm nọ {c} giúp {b}, cốc này {b} mời.', 'You helped me out, so this one’s on me.']],
+  no: [['Hôm nọ còn {tien} đấy {c} nhé, có thì đưa {b}.', 'There’s {tien} from the other day. Whenever you’ve got it.']], no_nay: [['Còn {tien} lúc nãy đấy nhé {c}. Uống gì thì cứ gọi.', 'There’s still that {tien} from earlier. Order what you like, though.']], tra_no: [['Ừ, {b} nhận nhé. {B} cũng chẳng nhớ đâu.', 'Thanks. I’d half forgotten.']],
+  bot: [['Người quen, {b} bớt cho.', 'You’re a regular, so a little off.']], moi_lai: [['Hôm nọ {c} giúp {b}, hôm nay {b} mời.', 'You helped me out the other day, so this one’s on me.']],
   thua: [['Ơ, {b} đưa thừa à? Mắt mũi dạo này. Cảm ơn {c} nhé.', 'I gave you too much? My eyes these days. Thank you.']],
   dong: [['{B} dọn hàng đây {c} ạ. Mai lại ra nhé.', 'I’m packing up now. Come back tomorrow.']], dong_mua: [['Mưa to quá, {b} dọn đây. {C} tìm chỗ trú đi.', 'It’s pouring, I’m packing up. Go find some shelter.']],
   xe: [['Uống rồi thì để xe đấy, đi bộ cho lành.', 'You’ve had a drink. Leave the bike and walk.']],
@@ -45,12 +46,17 @@ export const L = {
   nhan_giao: [['Ôi, bên quán nhờ mang sang à? Cảm ơn nhé, còn nóng nguyên.', 'They sent you over with it? Thank you, it’s still hot.']], nguoi_giao: [['Cảm ơn nhé. Hơi nguội một tí nhưng không sao.', 'Thanks. Gone a bit cold, but no matter.']],
   xong_giao: [['{Ai} vừa nhắn là nhận được rồi. Cảm ơn {c}, đây {tien} tiền công.', '{ai} says it arrived. Thank you. Here’s {tien} for your trouble.']],
   thoi: [['Ừ, không sao.', 'That’s all right.'], ['Ừ, thế thôi, để {b} tính.', 'No problem, I’ll manage.']],
-  // khách của quán
-  goi: [['Cho cháu cốc trà đá.', 'One iced tea, please.'], ['Cho tôi như mọi khi nhé.', 'The usual for me.'], ['Một nhân trần ít đá.', 'One nhân trần, light ice.']], goi_an: [['Cho một suất nhé.', 'One portion, please.'], ['Một bát đầy đủ.', 'One with everything.']], goi_bia: [['Cho hai cốc nữa.', 'Two more glasses.']], goi_caphe: [['Cho cốc nâu.', 'One milk coffee.'], ['Đen đá không đường.', 'Iced black, no sugar.']], tra: [['Tiền đây nhé.', 'Here’s the money.'], ['Gửi tiền này.', 'Leaving it here.']],
+  // khách của quán: đủ mọi tuổi gọi chủ quán đủ mọi tuổi, nên câu gọi món không xưng hô
+  goi: [['Cho cốc trà đá.', 'One iced tea.'], ['Như mọi khi nhé.', 'The usual.'], ['Cho cốc nhân trần, ít đá thôi.', 'A nhân trần, easy on the ice.']], goi_ret: [['Cho chén trà nóng.', 'A cup of hot tea.'], ['Cho chén chè, rét quá.', 'Tea, please. It’s freezing.']], goi_an: [['Cho một suất nhé.', 'One portion, please.'], ['Một bát đầy đủ.', 'One with everything.']], goi_bia: [['Cho hai cốc trước đã.', 'Two glasses to start.']], goi_bia_nua: [['Cho hai cốc nữa.', 'Two more.']], goi_caphe: [['Cho cốc nâu.', 'One milk coffee.'], ['Đen đá không đường.', 'Iced black, no sugar.']], tra: [['Tiền đây nhé.', 'Here’s the money.'], ['Gửi tiền này.', 'Leaving it here.']],
 };
-const VAI = { ba: ['Bà', 'Granny'], ong: ['Ông', 'Grandpa'], co: ['Cô', 'Auntie'], chu: ['Chú', 'Uncle'], chi: ['Chị', 'Ms'], anh: ['Anh', 'Mr'] };
-// chủ quán xưng gì, gọi Minh là gì (Minh chừng hai mươi mấy tuổi)
-export function xung(b) { const k = b.age >= 62 ? (b.fem ? 'ba' : 'ong') : b.age >= 45 ? (b.fem ? 'co' : 'chu') : b.fem ? 'chi' : 'anh'; return { k, b: VAI[k][0].toLowerCase(), c: b.age >= 45 ? 'cháu' : 'em', vi: VAI[k][0], en: VAI[k][1] }; }
+const VAI = { ba: ['Bà', 'Granny'], ong: ['Ông', 'Grandpa'], co: ['Cô', 'Auntie'], chu: ['Chú', 'Uncle'], chi: ['Chị', 'Ms'], anh: ['Anh', 'Mr'] }, BAC = { nu: ['Bác', 'Auntie'], nam: ['Bác', 'Uncle'] };
+const KHOA = { bà: 'ba', ông: 'ong', cô: 'co', chú: 'chu', bác: 'bac', chị: 'chi', anh: 'anh' };
+// chủ quán và Minh gọi nhau thế nào: hỏi sim/address.js, cùng một câu hỏi với lúc bấm E bắt chuyện (chat.js pair), nên một người chỉ có một cách xưng.
+// k: khoá của khuôn mặt · b: chủ quán tự xưng · c: gọi Minh · m, g: Minh tự xưng, Minh gọi lại · vi, en: chữ đứng trước tên
+export function xung(b) {
+  const P = { age: b.age, sex: b.fem ? 'nu' : 'nam', org: b.que }, r = xungHo(P, MINH, { fam: 1 }), q = xungHo(MINH, P, { fam: 1 }), k = KHOA[r.me] || (b.fem ? 'chi' : 'anh'), V = k === 'bac' ? BAC[P.sex] : VAI[k];
+  return { k, b: r.me, c: r.you, m: q.me, g: q.you, vi: V[0], en: V[1] };
+}
 const hoa = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => { const l = k[0].toLowerCase() + k.slice(1), x = v[l]; return x === undefined ? m : k === l ? x : hoa(x); });
 // câu k của người b. v: { mon: [vi, en], tien, ai: [vi, en] }; n: chọn câu nào trong mấy câu cùng nghĩa

@@ -7,12 +7,13 @@ import { MINH as MINH0, xung, nhac, khop, diem, dien, giong, u, hoa } from './ad
 import { REPLIES, DI } from './replies.js';
 import { VENUE } from './kinds.js';
 import { MON } from './names.js';
+import { GOODS } from './shop-goods.js';
 import { bio, kin } from './bio.js';
 import { plan, shift } from './plan.js';
 
 const QUE = { nd: ['Quê Nam Định.', 'From Nam Định.'], na: ['Quê Nghệ An.', 'From Nghệ An.'], sg: ['Người Sài Gòn ra.', 'Up from Saigon.'], hn: ['Người Hà Nội.', 'Born in Hanoi.'] };
 export const MINH = { ...MINH0, who: 'minh' };
-const QUAN = { an: 'hang_an', caphe: 'hang_an', bia: 'hang_an', trada: 'hang_nuoc', vai: 'vai', suaxe: 'sua_xe', taphoa: 'tap_hoa', cattoc: 'cat_toc' };
+const QUAN = { an: 'hang_an', caphe: 'hang_cafe', bia: 'hang_bia', trada: 'hang_nuoc', vai: 'vai', suaxe: 'sua_xe', taphoa: 'tap_hoa', cattoc: 'cat_toc' };
 const NGHE = { sinhvien: 'sv', vanphong: 'cong_so', noitro: 'noi_tro', huutri: 'huu', hangrong: 'hang_rong', baove: 'bao_ve', quetrac: 'quet_rac', bocvac: 'cuu_van', hocsinh: 'hoc_sinh', buonban: 'buon_ban', khach: 'khach' };
 const VIEC = { coi: 'coi', bat_nuoc: 'nuoc', suyt: 'suyt', giup: 'giup', tra_do: 'tra', chup: 'chup', va: 'va', do: 'do' }; // loại sự kiện → nhãn của câu
 const NHO = { coi: 'coi', bat_nuoc: 'nuoc', giup: 'giup', chup: 'chup' }; // điều nhớ mà ngân hàng câu có nhãn mem
@@ -23,7 +24,8 @@ const HOI = { chao_02: 'm_quanh', chao_16: 'm_quanh', chao_27: 'm_quanh', chao_2
 // khoe con thì phải đúng đứa con: nhãn cần thêm
 const CAN = { khoe_01: 'trai_lon', khoe_03: 'gai_lon', khoe_07: 'con_xa', khoe_10: 'con_lon', khoe_11: 'trai_be', khoe_13: 'trai_be', khoe_14: 'gai_be', khoe_15: 'trai_be', khoe_16: 'con_lon', khoe_18: 'gai_lon', khoe_20: 'con_lon', khoe_12: 'gai_xa', than_10: 'vo', than_12: 'co_tien_le', than_22: 'con_nho' };
 const KHOE = { khoe_01: 'trai', khoe_03: 'gai', khoe_04: 'con', khoe_05: 'con', khoe_07: 'con', khoe_10: 'con', khoe_11: 'trai', khoe_12: 'gai', khoe_13: 'trai', khoe_14: 'gai', khoe_15: 'trai', khoe_16: 'con', khoe_18: 'gai', khoe_20: 'con' };
-const CON = { trai: ['con trai', 'your son'], gai: ['con gái', 'your daughter'], con: ['mấy đứa', 'the kids'] };
+const CON = { trai: ['con trai', 'your son', 'How’s your son'], gai: ['con gái', 'your daughter', 'How’s your daughter'], con: ['mấy đứa', 'the kids', 'How are the kids'] };
+const NAU = { pho: 'bat', bun_rieu: 'bat', bun_cha: 'bat', xoi: 'an', banh_mi: 'an' }; // món chính của hàng ăn: ăn bằng bát hay cầm tay
 const DANG = { hoc: ['đi học', 'on the way to school'], tanhoc: ['trên đường về', 'on the way home'], lam: ['đi làm', 'on the way to work'], ve: ['trên đường về', 'on the way home'], cho: ['đi chợ', 'at the market'], an: ['đi ăn', 'out eating'], tra: ['ngồi quán', 'at a stall somewhere'], theduc: ['đi bộ', 'out walking'], don: ['đi đón con', 'on the school run'], dao: ['đi dạo', 'out for a stroll'], choi: ['đi chơi', 'out playing'], ban: ['đi bán', 'out selling'], quet: ['quét phố', 'sweeping the streets'], viec: ['đi công việc', 'out on an errand'], truong: ['ở trường', 'at school'], cholam: ['ở chỗ làm', 'at work'], nha: ['ở nhà', 'at home'], ngu: ['ngủ', 'asleep'] };
 
 // ----- chữ số, giờ giấc nói miệng -----
@@ -33,6 +35,7 @@ export function gio(h) { // 19.4 → bảy rưỡi tối · làm tròn nửa ti�
   const q = (((Math.round(h * 2) / 2) % 24) + 24) % 24, H = Math.floor(q), nua = q > H, k = H % 12 || 12, buoi = H === 0 ? ' đêm' : H < 4 ? ' đêm' : H < 11 ? ' sáng' : H < 13 ? ' trưa' : H < 18 ? ' chiều' : H < 22 ? ' tối' : ' đêm';
   return [nua ? `${soChu(k)} rưỡi${buoi}` : `${soChu(k)} giờ${buoi}`, H === 0 && !nua ? 'midnight' : H === 12 && !nua ? 'noon' : nua ? `half past ${SOE[k]}` : `${SOE[k]}${H < 11 && H > 0 ? ' in the morning' : ''}`];
 }
+const viec2 = (act) => [DI[act][0], DI[act][2]]; // việc sắp làm: tiếng Anh cần động từ nguyên thể sau "I’ll", "I’ve got to"
 export const tenPho = (s) => (s ? [s.replace(/^(Phố|Đường|Ngõ|Ngách|Quốc lộ) /, (m) => m.toLowerCase()), s.replace(/^(Phố|Đường) /, '')] : null);
 
 // ----- con người, nhìn từ phía lời nói -----
@@ -54,7 +57,14 @@ export function nguoi(b, quan = null) {
   const job = QUAN[quan] || NGHE[b.job] || b.job; if (quan || b.job === 'hangrong') has.push('co_tien_le');
   return { id: b.id, who: b.foreign ? 'tay' : b.age < 12 ? 'be' : 'npc', age: b.age, sex: b.fem ? 'nu' : 'nam', org: b.que, name: b.name, job, trait, has, con: K };
 }
-export const troi = (c) => { const w = [], ngay = c.h > 6 && c.h < 17.8; if (c.rain > 0.12) w.push('mua'); else { if (c.tanh) w.push('tanh'); if (c.nom > 0.5) w.push('nom'); if (c.cold > 0.55) w.push('ret'); if (c.heat > 0.6 && c.h > 8.5 && c.h < 21) w.push('nong'); if (c.nang && ngay) w.push('nang'); else if (ngay && !w.length) w.push('may'); if (!w.some((k) => k === 'nong' || k === 'ret' || k === 'nom')) w.push('mat'); } return w; };
+// Trời lúc này gọi là gì. Nhãn chỉ có khi trời thật như thế: 'may' là xám thật chứ không phải chưa thấy nắng, 'mat' là dễ chịu thật (không nóng, rét, nồm, xám), 'suong' là sương che mắt (engine/weather.js: mù 0,012),
+// 'sap' là cơn đang kéo tới, 'ngap' là nước đọng nhiều. Nhãn wx của câu khớp kiểu "một trong", nên câu cần hai điều cùng lúc thì có nhãn ghép: ret_nang, nong_nang.
+export const troi = (c) => {
+  const w = [], ngay = c.h > 6 && c.h < 17.8; if (c.rain > 0.12) { w.push('mua'); if (c.rain < 0.35) w.push('mua_nho'); if (c.puddle > 0.6) w.push('ngap'); return w; }
+  const nang = !!c.nang && ngay, nong = c.heat > 0.6 && c.h > 8.5 && c.h < 21, ret = c.cold > 0.55, nom = c.nom > 0.5, may = ngay && !nang && c.over > 0.55;
+  if (c.tanh) w.push('tanh'); if (c.sap) w.push('sap'); if (nom) w.push('nom'); if (ret) w.push('ret'); if (nong) w.push('nong'); if (nang) w.push('nang'); if (may) w.push('may'); if (c.mist > 0.006) w.push('suong');
+  if (ret && nang) w.push('ret_nang'); if (nong && nang) w.push('nong_nang'); if (!nong && !ret && !nom && !may && !c.sap) w.push('mat'); if (c.wind >= 0.28 && !ret && !nom) w.push('gio_mat'); return w;
+};
 export const tamTrang = (m) => { const v = (m && m.v) || 0, a = (m && m.a) || 0; return v < -0.25 && a > 0.35 ? 'buc' : v < -0.3 ? 'buon' : v > 0.35 ? 'vui' : 'thuong'; };
 
 // ----- chọn câu -----
@@ -83,7 +93,11 @@ export class Chat {
   street(x, z) { const s = this.life.walk.snap(x, z, 26); return s && s.path.r.name >= 0 ? this.life.world.names[s.path.r.name] : null; }
   noiCua(v) { if (!v || !VENUE[v.kind] || v.kind === 'cua' || v.kind === 'nha') return null; const p = tenPho(this.street(v.x, v.z)), V = VENUE[v.kind]; return p ? [`${V.vi} ${p[0]}`, `the ${V.en} on ${p[1]}`] : [V.vi, `the ${V.en}`]; }
   person(a) { const v = a.seat ? this.env.venue(a) : null, P = nguoi(a.b, a.role === 1 ? 'trada' : a.role === 3 && v ? v.kind : null); if (a.mate && a.mate.kid) { const k = a.mate.b; P.con = [{ fem: k.fem, age: k.age, b: k }]; P.has = ['con', k.fem ? 'con_gai' : 'con_trai', k.fem ? 'gai_be' : 'trai_be', ...(k.age <= 11 ? ['con_nho'] : [])]; } if (P.job === 'hang_rong' && !a.vendor) P.job = 'buon_ban'; return P; }
-  mon(P) { const K = P.job === 'hang_an' ? 'bat' : P.job === 'hang_rong' ? 'qua' : null; if (!K) return null; const L = MON[K], m = L[(hash(bio(P.id).s, 77) * L.length) | 0]; return { loai: K, vi: m[0], en: m[1] }; }
+  // món để nhắc trong lời: hàng ăn thì lấy đúng thực đơn đang bán của quán (env.thucDon), hàng rong thì quả đang mùa. Không biết chắc thì null, câu cần {food} tự bị loại
+  mon(P, a) {
+    if (P.job === 'hang_an') { const T = this.env.thucDon && this.env.thucDon(a), k = T && T.find((q) => NAU[q]); return k ? { loai: NAU[k], vi: GOODS[k].n[0], en: GOODS[k].n[1] } : null; }
+    if (P.job !== 'hang_rong') return null; const th = Math.floor(this.clock.month) % 12 + 1, L = MON.qua.filter(([, , [m0, m1]]) => (m0 <= m1 ? th >= m0 && th <= m1 : th >= m0 || th <= m1)), m = L[(hash(bio(P.id).s, 77) * L.length) | 0]; return { loai: 'qua', vi: m[0], en: m[1] };
+  }
   // người nhà đang làm gì lúc này, theo đúng lịch của người ấy
   dang(q) { const { h, day, dow } = this.clock, L = plan(q, day, dow), cur = L.find((t) => h >= t.h0 && h < t.h1); if (cur) return DANG[cur.act] || null; const di = L.find((t) => (t.act === 'lam' || t.act === 'hoc') && h >= t.h1), ve = L.some((t) => (t.act === 've' || t.act === 'tanhoc') && h >= t.h0); if (di && !ve) return h < 18 ? DANG[di.act === 'hoc' ? 'truong' : 'cholam'] : null; return h > 22.5 || h < 5.3 ? DANG.ngu : DANG.nha; }
   // ngày mai có gặp ở đây không: { act, h } | 'nghi' | 'qua' | null
@@ -118,17 +132,18 @@ export class Chat {
   entry(id) { return this.so.get(id) || null; }
   fam(id) { const E = this.so.get(id); return Math.max(this.mem.level(id), E && E.pair ? E.pair[0] : 0); }
   // cặp xưng hô khoá theo độ quen: đã gọi nhau thế nào thì cứ thế, chỉ đổi khi quen thêm một bậc
-  pair(P, fam, E, c) { if (E && E.pair && E.pair[0] === fam && fam > 0) { const [, me, you, rel, t] = E.pair; return { me, you, rel, bac: t, lech: false }; } const p = xung(P, MINH, { fam, role: c.role, mood: fam ? undefined : c.mood }); if (E && c.mood !== 'buc') { if (E.pair && E.pair[0] < fam && (E.pair[1] !== p.me || E.pair[2] !== p.you)) c.doi = true; E.pair = [fam, p.me, p.you, p.rel, p.bac]; } return p; }
+  // Chủ quán xưng với Minh một kiểu từ đầu tới cuối, đúng như trong thực đơn (shop-lines.js xung): chỉ hàng rong mới có lối nâng khách của người bán
+  pair(P, fam, E, c) { if (c.chu) { const p = xung(P, MINH, { fam: 1 }); if (E) E.pair = [fam, p.me, p.you, p.rel, p.bac]; return p; } if (E && E.pair && E.pair[0] === fam && fam > 0) { const [, me, you, rel, t] = E.pair; return { me, you, rel, bac: t, lech: false }; } const p = xung(P, MINH, { fam, role: c.role, mood: fam ? undefined : c.mood }); if (E && c.mood !== 'buc') { if (E.pair && E.pair[0] < fam && (E.pair[1] !== p.me || E.pair[2] !== p.you)) c.doi = true; E.pair = [fam, p.me, p.you, p.rel, p.bac]; } return p; }
 
   // tình huống chung của một người lúc này
-  base(a, P, fam) { const C = this.clock, role = fam === 0 && (a.role === 1 || a.role === 3 || a.vendor) ? 'ban' : undefined; return { fam, role, h: C.h, th: Math.min(12, Math.floor(C.month) + 1), wx: troi(C), mood: tamTrang(a.mood), mem: [], canh: a.seat ? ['ngoi'] : ['di'], mon: this.mon(P), dung: this.dung, nho: this.nho }; }
+  base(a, P, fam) { const C = this.clock, chu = a.role === 1 || a.role === 3, role = fam === 0 && !chu && a.vendor ? 'ban' : undefined, canh = a.seat ? ['ngoi'] : ['di']; if (this.env.cay && this.env.cay(a)) canh.push('cay'); return { fam, role, chu, h: C.h, th: Math.min(12, Math.floor(C.month) + 1), wx: troi(C), mood: tamTrang(a.mood), mem: [], canh, mon: this.mon(P, a), dung: this.dung, nho: this.nho }; }
   // điều người này nhớ về Minh: [{ f, tone, tag }], đậm trước. Điều nghe kể về người khác thì không tính là chuyện của Minh
   nhoVe(id) { const r = this.mem.get(id), out = []; if (!r) return out; for (const f of r.facts) { const tone = this.mem.tone(f), who = f.x && typeof f.x === 'object' ? f.x.who : null; if (!tone || (who && who !== 'minh') || (typeof f.x === 'string' && /^[dqvs]:/.test(f.x))) continue; if (VIEC[f.k] || f.k === 'hoi_duong') out.push({ f, tone, tag: f.k === 'hoi_duong' ? 'hoi_duong' : VIEC[f.k] }); } return out.sort((p, q) => this.mem.weight(q.f) - this.mem.weight(p.f)); }
 
   // ----- một cuộc nói chuyện -----
   open(a) {
     const b = a.b, id = b.id, P = this.person(a), lv0 = this.fam(id), C = this.clock; let E = this.so.get(id) || null; const la = !E; if (!E) E = { id, d0: C.day, d: C.day, n: 0, nay: 0, ke: [], x: a.x, z: a.z, h: C.h }; const vang = !la && C.day - E.d >= 3, moi = E.d !== C.day; if (moi) E.nay = 0;
-    const c = { a, b, P, E, fam: lv0, n: 0, used: new Set(), da: new Set(), src: [], end: false, me: null, line: null, picks: [], cho: null, hon: null, base: this.base(a, P, lv0) }; c.pair = this.pair(P, lv0, E, c.base); c.base.pair = c.pair; c.mp = xung(MINH, P, { fam: lv0 });
+    const c = { a, b, P, E, fam: lv0, n: 0, used: new Set(), da: new Set(), src: [], end: false, me: null, line: null, picks: [], cho: null, hon: null, base: this.base(a, P, lv0) }; c.pair = this.pair(P, lv0, E, c.base); c.base.pair = c.pair; c.mp = xung(MINH, P, { fam: c.base.chu ? 1 : lv0 });
     c.max = clamp(Math.round(1.6 + b.tinh.coi * 2.6 + (lv0 >= 1 ? 0.8 : 0) - b.tinh.voi * 0.8), 2, 5); const T = a.trip, day = C.day; c.voi = !a.seat && T && T.dir > 0 && ((T.act === 'lam' && b.tinh.voi > 0.5) || (T.act === 'hoc' && C.h > 6.9) || (T.act === 'don' && b.tinh.voi > 0.35)) && lv0 < 3; c.uot = C.rain > 0.35 && !a.seat && !a.vendor && !(a.umbAt < 0.9);
     if (P.who === 'tay' || P.who === 'be') c.max = Math.min(c.max, 3); if (c.voi || c.uot) c.max = 1; const tl = E.nay; E.nay++; if (la || moi) E.n++;
     c.me = this.minh(c, 'm_chao'); this.open1(c, { la, moi, vang, tl }); E.d = day; E.h = C.h; E.act = a.act || (a.seat ? 'seat' : null); this.next(c); return c;
@@ -191,8 +206,8 @@ export class Chat {
         if (!a.mate || !a.mate.kid) add('m_lam', 3, { canh: [a.seat ? (a.role === 1 || a.role === 3 ? 'ban' : this.dangNgoi(a) ? 'ngoi' : 'dung') : 'di'] });
         if (P.who === 'npc' && P.age > 13 && !c.hoiduong && c.base.mood !== 'buc') { const g = c.g === undefined ? (c.g = this.env.guide ? this.env.guide(a.x, a.z) : null) : c.g; if (g) add('m_duong', 2.4, { v: { place: this.ten(g) } }); }
         if (P.who === 'npc' && fam >= 1 && !E.ten) add('m_ten', 4);
-        if (fam >= 1 && E.con && E.con[1] < C.day) { const k = this.conCua(c, E.con[0]); if (k) add('m_con', 3.6, { v: { con: k.minh } }); }
-        if (E.noi && E.noi[1] < C.day && C.day - E.noi[1] < 5 && DI[E.noi[0]]) add('m_noi', 3, { v: { viec: DI[E.noi[0]] } });
+        if (fam >= 1 && E.con && E.con[1] < C.day) { const k = this.conCua(c, E.con[0]); if (k) add('m_con', 3.6, { v: { con: k.minh, hoicon: k.hoi } }); }
+        if (E.noi && E.noi[1] < C.day && C.day - E.noi[1] < 5 && DI[E.noi[0]]) add('m_noi', 3, { canh: [E.noi[0]] });
         if (P.who === 'npc' && fam >= 1) add('m_chuyen', 2.4); const q = this.canKhen(a, P); add(q, 1.3); if (c.base.mood === 'buc' || c.base.mood === 'buon') { if (!/^buc_[^#]/.test(c.lid)) add('m_sao', 4); } else if (P.who === 'npc') add('m_troi', 1.1);
         if ((fam >= 1 || c.n >= 2) && P.who === 'npc') { if (this.mai(a)) add('m_mai', 2); if (this.lat(a)) add('m_lat', 1.2); }
       }
@@ -202,7 +217,7 @@ export class Chat {
   dangNgoi(a) { return /^(sit|tea)/.test(a.clip || 'sit'); }
   canKhen(a, P) { return a.role === 1 || a.role === 3 || a.vendor ? 'm_khen_hang' : a.hat && !a.kid ? 'm_khen_non' : P.age >= 65 ? 'm_khen_gia' : 'm_khen'; }
   // đứa con (hoặc người nhà) đã kể: nhãn từ phía bố mẹ và từ phía Minh
-  conCua(c, ref) { if (CON[ref]) return { me: CON[ref], minh: [CON[ref][0], CON[ref][1].replace('your ', 'your ')] }; const q = bio(ref); if (!q) return null; const ten = q.age < 13 && q.goi ? q.goi : q.name; return { b: q, me: [`${q.fem ? (q.age < 18 ? 'con bé' : 'cái') : 'thằng'} ${ten}`, ten], minh: [nhac(MINH, c.P, { age: q.age, sex: q.fem ? 'nu' : 'nam', org: q.que, name: ten }), ten] }; }
+  conCua(c, ref) { if (CON[ref]) return { me: CON[ref], minh: CON[ref], hoi: ['', CON[ref][2]] }; const q = bio(ref); if (!q) return null; const ten = q.age < 13 && q.goi ? q.goi : q.name; return { b: q, me: [`${q.fem ? (q.age < 18 ? 'con bé' : 'cái') : 'thằng'} ${ten}`, ten], minh: [nhac(MINH, c.P, { age: q.age, sex: q.fem ? 'nu' : 'nam', org: q.que, name: ten }), ten], hoi: ['', `How’s ${ten}`] }; }
 
   // Minh chọn một nút
   choose(c, id) {
@@ -226,8 +241,8 @@ export class Chat {
       case 'm_con': { const q = this.conCua(c, E.con[0]), d = q && q.b && this.dang(q.b); E.con[1] = C.day; if (d) S('con', { v: { con: q.me, dang: d } }, ['kin', q.b.id]); else S(!q.b && P.has.includes('con_xa') ? 'con_xa' : 'nha', {}, ['kin']); break; }
       case 'm_chuyen': { const kid = P.con.find((q) => q.b), d = kid && !E.con && this.dang(kid.b); if (d) { const q = this.conCua(c, kid.b.id); if (S('con_ke', { v: { con: q.me, con2: [q.me[0], `${kid.fem ? 'daughter' : 'son'} ${q.me[1]}`], dang: d, tuoi: [soChu(kid.age), `${kid.age}`] } }, ['kin', kid.b.id])) { E.con = [kid.b.id, C.day]; break; } } const o = (P.has.includes('con') && !E.con && this.r() < 0.6 && S('khoe', {}, ['nha'])) || (this.r() < 0.35 && P.org !== 'tay' && S('que', {}, ['que'])) || S('than', {}, ['than']) || S('troi', {}, ['troi']); if (o && o.act === 'que') E.que = 1; if (o && KHOE[o.id] && !E.con) E.con = [KHOE[o.id], C.day]; break; }
       case 'm_noi': { const k = E.noi[0]; E.noi = null; S(this.L[`noi_${k}`] ? `noi_${k}` : 'noi_', {}, ['noi', k]); break; }
-      case 'm_mai': { const m = this.mai(a); if (m === 'nghi') S('mai_nghi', {}, ['mai', 'nghi']); else if (m === 'qua') S('mai_qua', {}, ['mai', 'qua']); else if (m.seat) { S('mai_co', { v: { gio: gio(m.h) } }, ['mai', m.h]); E.hen = [C.day + 1, (m.h + m.h1) / 2]; } else { S('mai_di', { v: { gio: gio(m.h), viec: DI[m.act] } }, ['mai', m.h]); E.hen = [C.day + 1, m.h]; } break; }
-      case 'm_lat': { const m = this.lat(a); if (m === 'ranh' || !m) S('ranh', {}, ['lat']); else S('chieu', { v: { gio: gio(m.h), viec: DI[m.act] } }, ['lat', m.h]); break; }
+      case 'm_mai': { const m = this.mai(a); if (m === 'nghi') S('mai_nghi', {}, ['mai', 'nghi']); else if (m === 'qua') S('mai_qua', {}, ['mai', 'qua']); else if (m.seat) { S('mai_co', { v: { gio: gio(m.h) } }, ['mai', m.h]); E.hen = [C.day + 1, (m.h + m.h1) / 2]; } else { S('mai_di', { v: { gio: gio(m.h), viec: DI[m.act], viec2: viec2(m.act) }, canh: Math.abs(m.h - C.h) < 0.75 ? ['gio_nay'] : [] }, ['mai', m.h]); E.hen = [C.day + 1, m.h]; } break; }
+      case 'm_lat': { const m = this.lat(a); if (m === 'ranh' || !m) S('ranh', {}, ['lat']); else S('chieu', { v: { gio: gio(m.h), viec: DI[m.act], viec2: viec2(m.act) } }, ['lat', m.h]); break; }
       case 'm_an': S(/Chưa/.test(k.line[0]) ? 'nghe_doi' : 'nghe'); break; case 'm_cuoc': S(/Chưa/.test(k.line[0]) ? 'nghe_ngheo' : 'nghe'); break;
       case 'm_thang': case 'm_trai': case 'm_phai': case 'm_sau': { const dung = `m_${this.dirOf(this.env.me(), this.env.face(), c.tim)}` === id; S(dung ? 'tay_dung' : 'tay_sai', {}, ['chiduong', dung]); if (dung) this.mem.like(P.id, 0.2); c.dung = dung; c.tim = null; c.max = c.n; if (this.env.onHelp) this.env.onHelp(a, dung); break; }
       default: S('nghe');
@@ -245,7 +260,7 @@ export class Chat {
   bark(a, act, extra = {}) { if (!a.b) return null; const P = this.person(a), fam = this.fam(a.b.id), E = this.so.get(a.b.id), base = this.base(a, P, fam); if (P.who === 'tay' && !['coi', 'nuoc', 'chup'].includes(extra.ev)) return null; const pair = this.pair(P, fam, E ? { pair: E.pair } : null, base); if (NGHE_Q.has(act) && !(a.role === 1 || a.role === 3 || a.vendor)) return null; const o = chon(this.L, P.who === 'tay' ? 'tay' : act, P, MINH, { ...base, pair, ...extra }, this.r); if (extra.ev && o && P.who === 'tay' && !this.L.tay.find((q) => q.id === o.id).if.ev) return null; return o && o.line; }
   // hai người nói chuyện với nhau: vài câu có thật (trời, điều cùng thấy, tin nghe được). Trả về [[ai, câu]]
   cap(A, B) {
-    const P = this.person(A), Q = this.person(B); if (P.who !== 'npc' || Q.who !== 'npc') return null; const vc = A.mate === B || B.mate === A, fam = vc ? 3 : 2, out = [], w = (a, b, body, act, extra) => { const o = chon(this.L, act, a, b, { ...this.base(body, a, fam), role: undefined, canh: [this.dangNgoi(body) ? 'uong' : ''], ...extra }, this.r); if (o) out.push([body, o.line, o.id]); return o; };
+    const P = this.person(A), Q = this.person(B); if (P.who !== 'npc' || Q.who !== 'npc') return null; const vc = A.mate === B || B.mate === A, fam = vc ? 3 : 2, out = [], w = (a, b, body, act, extra) => { const o = chon(this.L, act, a, b, { ...this.base(body, a, fam), role: undefined, canh: [this.dangNgoi(body) ? 'uong' : '', ...(this.env.cay && this.env.cay(body) ? ['cay'] : [])], ...extra }, this.r); if (o) out.push([body, o.line, o.id]); return o; };
     const t = this.thay(P.id); if (t && this.r() < 0.7) { w(P, Q, A, t[0], {}); const cung = (this.env.saw ? this.env.saw(Q.id, 200) : []).some((e) => e.type === t[1]); w(Q, P, B, cung ? 'phu_thay' : 'phu_khong', {}); return out; }
     const H = this.env.heard ? this.env.heard(P.id) : null, tin = H && H.find((q) => (q.src || q.tu) && q.to && q.to !== Q.id && q.to !== P.id && /^[dqvs]:/.test(q.src || q.tu) && /^[dqvs]:/.test(q.to) && ['giup', 'nuoc', 'tra'].includes(VIEC[q.k || q.type])); if (tin) { const nm = (id) => { const x = bio(id); return nhac(P, Q, { age: x.age, sex: x.fem ? 'nu' : 'nam', org: x.que, name: x.name }); }; if (w(P, Q, A, 'ke_nguoi', { canh: [VIEC[tin.k || tin.type]], v: { ai: nm(tin.src || tin.tu), ai2: nm(tin.to) } })) { w(Q, P, B, 'phu', {}); return out; } }
     const dap = (x, y, body) => w(x, y, body, out[out.length - 1][1][0].endsWith('?') ? 'phu_hoi' : 'phu', {}); if (this.r() < 0.6 || !w(P, Q, A, 'than', {})) w(P, Q, A, 'troi', {}); if (!out.length) return null; dap(Q, P, B); if (this.r() < 0.55) { const n = out.length; w(Q, P, B, this.r() < 0.5 ? 'than' : 'troi', {}); if (out.length > n) dap(P, Q, A); } return out;

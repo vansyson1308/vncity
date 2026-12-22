@@ -3,6 +3,7 @@
 // Trang còn trống chỉ gợi ý mơ hồ; các bà bán nước cũng hay kể. Ảnh thu nhỏ do chính người chơi chụp, chỉ nằm trong máy của họ.
 import * as THREE from 'three';
 import { photos, crop, toBlob } from '../story/photos.js';
+import { dien } from '../sim/address.js';
 
 const KEY = 'hn-moment-';
 // id, biểu tượng, tên, câu ghi, gợi ý (vi, en) và điều kiện nhận ra khoảnh khắc trong khung hình
@@ -24,17 +25,19 @@ export const MOMENTS = [
   { id: 'nha_tho_dem', icon: '⛪', name: ['Nhà thờ Lớn lên đèn', 'The cathedral after dark'], note: ['Đá xám, đèn vàng, tiếng nói cười trước cửa.', 'Grey stone, yellow light, laughter by the door.'], hint: ['Buổi tối cứ ra trước Nhà thờ Lớn, đứng đâu cũng được.', 'In the evening go to the front of the cathedral and stand anywhere.'], ok: (c) => c.lit > 0.8 && c.sees('nha_tho_lon', 150) },
   { id: 'hang_cay_sang', icon: '🌳', name: ['Hàng cây Phan Đình Phùng', 'The trees of Phan Đình Phùng'], note: ['Nắng sớm phải xin phép mấy hàng cây mới xuống được tới đất.', 'Morning light must ask the trees before it reaches the ground.'], hint: ['Con phố nhiều sấu già nhất, sáng sớm đi bộ là thích nhất.', 'There is a street lined with old sấu trees; walk it early.'], ok: (c) => /Phan Đình Phùng/.test(c.street) && c.h > 5.5 && c.h < 10.5 },
 ];
-// chuyện vặt của bà bán nước, chen giữa những lời gợi ý; bốn câu đầu lúc nào cũng nói được
+// chuyện vặt của người bán nước, chen giữa những lời gợi ý; bốn câu đầu lúc nào cũng nói được. {me} {you}: người ấy tự xưng, gọi Minh (shop.js nguoiKe)
 const CHAT = [
   [() => true, ['Ngồi đây lâu mới thấy, phố lúc nào cũng vội mà chẳng ai đi đâu cả.', 'Sit here long enough and you see it: the street is always in a hurry, going nowhere.']],
   [() => true, ['Vỉa hè này trước rộng lắm, trẻ con đá bóng được cơ.', 'This pavement used to be wide. Children played football on it.']],
-  [() => true, ['Uống đi cháu. Trà bà ủ từ năm giờ sáng.', 'Drink up. I have kept this tea warm since five this morning.']],
+  [() => true, ['Uống đi {you}. Trà {me} ủ từ năm giờ sáng.', 'Drink up. I have kept this tea warm since five this morning.']],
   [() => true, ['Sang đường thì đừng nhìn xe, nhìn người lái ấy.', 'Crossing the road, never look at the bikes. Look at the riders.']],
-  [(c) => c.rain > 0.15, ['Mưa bóng mây thôi, ngồi thêm chén nữa là tạnh.', 'Just a passing shower. One more glass and it will be gone.']],
-  [(c) => c.rain < 0.1 && c.wind > 0.7, ['Gió nổi rồi. Lát nữa mưa đấy, bà ngửi thấy mùi đất.', 'The wind is up. Rain soon, I can smell the earth.']],
-  [(c) => c.h > 11 && c.h < 14, ['Trưa thế này chỉ có ve với bà là còn thức.', 'At noon like this only the cicadas and I are awake.']],
-  [(c) => c.h > 18.5 || c.h < 4, ['Tối đến phố mát, người ta mới chịu ngồi xuống.', 'In the evening the street cools and people finally sit down.']],
+  [(c) => c.rain > 0.15 && c.rain < 0.5, ['Mưa bóng mây thôi, ngồi thêm chén nữa là tạnh.', 'Just a passing shower. One more glass and it will be gone.']],
+  [(c) => c.rain < 0.1 && c.wind > 0.7, ['Gió nổi rồi. Lát nữa mưa đấy, {me} ngửi thấy mùi đất.', 'The wind is up. Rain soon, I can smell the earth.']],
+  [(c) => c.h > 11 && c.h < 14 && c.month > 3.8 && c.month < 7.5 && c.rain < 0.1, ['Trưa thế này chỉ có ve với {me} là còn thức.', 'At noon like this only the cicadas and I are awake.']],
+  [(c) => (c.h > 18.5 || c.h < 4) && !(c.cold > 0.4) && !(c.nom > 0.5), ['Tối đến phố mát, người ta mới chịu ngồi xuống.', 'In the evening the street cools and people finally sit down.']],
   [(c) => c.h > 4 && c.h < 8, ['Giờ này các cụ đi tập thể dục về, đông vui lắm.', 'This is when the old folks come back from their exercises. Good company.']],
+  [(c) => c.rain >= 0.5, ['Mưa này còn lâu. Kéo ghế vào trong bạt đi {you}.', 'This one’s settling in. Pull your stool under the tarp.']],
+  [(c) => c.cold > 0.5, ['Rét thế này cầm chén trà cho ấm tay, uống sau cũng được.', 'Cold like this, hold the cup first. Drink it later.']],
 ];
 
 export class Moments {
@@ -65,10 +68,10 @@ export class Moments {
   }
   // một khoảnh khắc chưa gặp, cho bà hàng nước ở Hàng Bè hỏi (story/script.js ASK)
   get spare() { const rest = MOMENTS.filter((m) => !this.found[m.id]); return rest.length ? rest[(this.talkI++ * 7) % rest.length].id : null; }
-  // lời bà bán nước: xen kẽ chuyện vặt hợp cảnh và gợi ý về một khoảnh khắc chưa gặp
-  talk(c, L) {
+  // lời người bán nước (ke: { me, you }): xen kẽ chuyện vặt hợp cảnh và gợi ý về một khoảnh khắc chưa gặp
+  talk(c, L, ke = { me: 'bà', you: 'cháu' }) {
     const i = this.talkI++, k = L === 'en' ? 1 : 0, rest = MOMENTS.filter((m) => !this.found[m.id]);
     if (i % 2 && rest.length) return rest[(i * 7) % rest.length].hint[k];
-    const own = CHAT.slice(4).filter((q) => q[0](c)); return (own.length && i % 4 === 0 ? own[i % own.length] : CHAT[(i >> 1) % 4])[1][k];
+    const own = CHAT.slice(4).filter((q) => q[0](c)); return dien((own.length && i % 4 === 0 ? own[(i >> 2) % own.length] : CHAT[(i >> 1) % 4])[1][k], ke);
   }
 }
