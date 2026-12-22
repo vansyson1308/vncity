@@ -205,3 +205,5 @@ export const TREN_XE = [
 ];
 // Tuấn đang thế nào với Minh: 'lanh' quay lưng, 'thuong' ngồi chờ khách, 'am' quay mặt ra đường, vẫy từ xa
 export function thaiDo(xong) { const k = (id) => (xong[id] || [])[0], chay = ['tuan_bao', 'tuan_lanh', 'chay_chung'].some((id) => xong[id]); if (k('danh_sach') === 'nhan' && !chay) return k('tuan_nhan') === 'di_tra' ? 'thuong' : 'lanh'; return k('danh_sach') === 'bao' || chay ? 'am' : 'thuong'; }
+// xuống xe: lời gọi vào chuyện
+export const XUONG_XE = ['thao', 'Đỗ xe vào đây. Xem với chị một nhà.', 'Park here. Come and look at a house with me.'];

@@ -170,7 +170,7 @@ async function boot() {
   };
   passport.onPage = (pg) => { setTimeout(() => { hud.toast(T('g_page', { p: T('page_' + pg), m: money(50000) }), 6); audio.coin(); counts(); }, 1800); };
   fares.onEvent = (ev, f, res) => {
-    const sc = f.cust ? f.cust.sc : res && res.sc; if (sc && ev !== 'offer') { if (ev === 'pickup') audio.click(); else { audio.coin(); counts(); } story.onFare(ev, sc); return; }
+    const sc = f.cust ? f.cust.sc : res && res.sc; if (sc && ev !== 'offer') { if (ev === 'pickup') audio.click(); else { audio.coin(); counts(); } if (sc.pho) sim.by.tales.onFare(ev, sc); else story.onFare(ev, sc); return; }
     if (ev === 'offer') { if (flag('g_fare')) hud.toast(T('g_fare'), 7); }
     else if (ev === 'pickup') { audio.click(); hud.toast(`${T('fare_to')} ${f.dest.place.name[lang()] || f.dest.place.name.vi}!`, 4, f.name(lang()), f.cust.face); }
     else if (ev === 'drop') { audio.coin(); counts(); hud.toast(`${'★'.repeat(res.stars)}${'☆'.repeat(5 - res.stars)} ${res.comment} ${money(res.base)}${res.tip ? ' + ' + money(res.tip) : ''}`, 6, '', '💵'); }
@@ -319,7 +319,7 @@ async function boot() {
     if (traffic.touch) { fares.bump(0.1 * traffic.touch); traffic.touch = 0; }
     for (const h of traffic.honks) { const dx = h[0] - player.pos.x, dz = h[1] - player.pos.z, d = Math.hypot(dx, dz); if (d < 60) audio.horn(Math.max(-1, Math.min(1, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / 20)), 0.26 / (1 + d * 0.12), h[2] >= 3); }
     traffic.honks.length = 0;
-    if (G.started && !G.photo && !story.busy) { passport.update(player.pos.x, player.pos.z); if (!story.ride) fares.update(dt, player); if (fares.state === 'ride' && fares.cust.sc) story.fareTick(fares.left, fares.total, fares.cust.sc); }
+    if (G.started && !G.photo && !story.busy) { passport.update(player.pos.x, player.pos.z); if (!story.ride) fares.update(dt, player); if (fares.state === 'ride' && fares.cust.sc) (fares.cust.sc.pho ? sim.by.tales : story).fareTick(fares.left, fares.total, fares.cust.sc); }
     cam.update(dt, player, frozen ? null : input);
     // camera áp sát đầu (bị dồn vào góc tường) thì ẩn nhân vật để không nhìn xuyên vào trong người
     { const held = cam.hold && cam.hold.k > 0.3 && !story.soi, near = cam.close < 0.8 && !cam.first && !held; player.headless = cam.first && !held; player.root.visible = !near; player.helmet.visible = player.mode === 'bike' && !near && !cam.first;
@@ -347,7 +347,7 @@ async function boot() {
         if (fares.state === 'ride') sugs = sugs.filter((q) => !(Math.hypot(q.x - fares.dest.place.x, q.z - fares.dest.place.z) < 1)); // điểm trả khách trùng địa danh gợi ý: chỉ giữ một ô
         if (fares.state === 'ride') sugs = [{ x: fares.dest.x, z: fares.dest.z, d: fares.left || 0, icon: '🏁', name: fares.dest.place.name, kind: 'fare', color: '#3ae07a', big: true }, ...sugs.slice(0, 2)];
         else if (fares.state === 'offer') sugs = [...sugs.slice(0, 2), { x: fares.cust.x, z: fares.cust.z, d: Math.hypot(fares.cust.x - player.pos.x, fares.cust.z - player.pos.z), icon: '🙋', name: both('fare_wait'), kind: 'fare', color: '#ffd23a', big: true }];
-        sugs = story.ride ? story.ridePin() : [...story.pins(), ...sugs].slice(0, 3); // chở bà thì cất hết gợi ý khác, nghe bà thôi
+        sugs = story.ride ? story.ridePin() : [...story.pins(), ...sim.by.tales.pins(), ...sugs].slice(0, 3); // chở bà thì cất hết gợi ý khác, nghe bà thôi
         $('b-env').classList.toggle('hidden', !story.active); { const n = story.open().length; $('env-n').textContent = n || ''; }
         if (season.hoasua > 0.3 && sky.night > 0.4 && player.mode === 'walk' && /Quán Thánh|Nguyễn Du|Quang Trung|Thụy Khuê/.test($('street').textContent) && flag('g_scent')) hud.toast(T('scent'), 5, '', '🌼');
         const rd = nav.nearestRoad(player.pos.x, player.pos.z, 14); hud.setStreet(rd && rd.r.name >= 0 ? world.names[rd.r.name] : '');

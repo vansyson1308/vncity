@@ -83,7 +83,7 @@ export class Crowd {
       const p = r.p, cum = [0]; for (let i = 0; i < p.length - 2; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]));
       this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot });
     }
-    this.max0 = this.max; this.cast = []; this.vip = []; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức)
+    this.max0 = this.max; this.cast = []; this.vip = []; this.extra = []; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức); extra: người của chuyện phố (sim/tales)
     this.life = null; this.away = new Set(); this.due = []; // life: sim/life.js; away: mã những người của ghế đang bận việc khác nơi khác
     this.guest = null; // khách xe ôm đang đứng vẫy
     this.folk = []; this.all = []; this.folkT = 0; this.hours = 12; this.cold = 0; this.rain = 0; this.coat = 0; this.fields = null; this.chunks = null;
@@ -168,7 +168,7 @@ export class Crowd {
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
     const A = this.anim.array, Lk = this.look.array, M = this.meshes[0].instanceMatrix.array, m = this._m, heads = this.bake.heads, R = this.bake.ranges, gn = { hat: 0, hair: 0, umb: 0, pole: 0 }; let n = 0;
-    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) all.push(a); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
+    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) all.push(a); for (const a of this.extra) all.push(a); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
       if (n >= this.cap) break;
       let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat;
