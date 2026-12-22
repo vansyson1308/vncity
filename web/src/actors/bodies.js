@@ -76,12 +76,13 @@ const WEAR_HEAD = /* glsl */`{ vec3 c0 = diffuseColor.rgb; float l0 = dot(c0, ve
 const WEAR_HAIR = '{ if (vTint.a > 2047.0 && vRest.z < -0.098 && vRest.y < 1.604) discard; float l1 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vLook.z >= 0.0 ? vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * l1) : vec3(0.42, 0.26, 0.1) * (0.7 + 6.0 * l1), abs(vLook.z) * (1.0 - smoothstep(0.05, 0.12, l1))); }';
 
 export class Bodies {
-  constructor(scene, lodGltf, jogGltf, cap, shadow) {
-    this.cap = cap; const rig = this.rig = rigOf(lodGltf, jogGltf), bk = this.bake = bakeClips(rig); this.n = 0;
-    const tex = new THREE.DataTexture(bk.data, NB * 2, bk.rows, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-    this.uni = { uAnimTex: { value: tex }, uRest: { value: rig.rest }, uBend: { value: BEND.map((v) => new THREE.Vector4(...v)) } };
+  // near: lớp thân gần; có nó thì đây là lớp người ở xa, lưới thưa, dùng chung hoạt hình và ảnh của lớp gần
+  constructor(scene, lodGltf, jogGltf, cap, shadow, near = null) {
+    this.cap = cap; const rig = this.rig = near ? near.rig : rigOf(lodGltf, jogGltf), bk = this.bake = near ? near.bake : bakeClips(rig); this.n = 0; this.uni = near && near.uni;
+    if (!near) { const tex = new THREE.DataTexture(bk.data, NB * 2, bk.rows, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    this.uni = { uAnimTex: { value: tex }, uRest: { value: rig.rest }, uBend: { value: BEND.map((v) => new THREE.Vector4(...v)) } }; }
     const attr = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
-    this.anim = attr(); this.look = attr(); this.wear = attr(); this.build = attr(); this.meshes = []; this.geos = bodyGeometry(lodGltf, rig); let first = null;
+    this.anim = attr(); this.look = attr(); this.wear = attr(); this.build = attr(); this.meshes = []; this.geos = bodyGeometry(lodGltf, rig); if (near) for (const g of this.geos) g.map = near.geos.find((o) => o.name === g.name).map; let first = null;
     for (const g of this.geos) {
       const mat = new THREE.MeshLambertMaterial({ map: g.map, alphaTest: g.name === 'hair' ? 0.4 : 0 }), code = g.name === 'body' ? WEAR_BODY : g.name === 'head' ? WEAR_HEAD : WEAR_HAIR;
       mat.customProgramCacheKey = () => `nguoi-${g.name}`; // three nhận mặt shader bằng chữ của hàm sửa, mà ba vật liệu ở đây chung một hàm: không đặt khoá riêng thì mặt và tóc bị tô bằng shader của áo
@@ -95,7 +96,7 @@ export class Bodies {
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.customProgramCacheKey = () => 'nguoi-bong';
       depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, this.uni); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}`).replace('#include <begin_vertex>', 'vec3 transformed, hnN; hnSkin(hnBody(position, aReg), normal, transformed, hnN);'); };
       for (const [k, a] of [['aAnim', this.anim], ['aLook', this.look], ['aWear', this.wear], ['aBuild', this.build]]) g.geo.setAttribute(k, a);
-      const m = new THREE.InstancedMesh(g.geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.customDepthMaterial = depth;
+      const m = new THREE.InstancedMesh(g.geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow && !(near && g.name === 'hair'); m.customDepthMaterial = depth;
       if (first) m.instanceMatrix = first.instanceMatrix; else { first = m; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } scene.add(m); this.meshes.push(m);
     }
     this.M = first.instanceMatrix.array;

@@ -23,7 +23,7 @@ const HAIR0 = [0.02, 0.015, 0.013];
 const h1 = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
 const pick = (L) => L[(Math.random() * L.length) | 0], BESIDE = 0.58, HANDS = 0.46; // đi kè vai cách 58 cm; nắm tay nhau thì sát hơn
 // đứng ngồi lâu thì đổi dáng: mỗi việc một mớ dáng để thay nhau
-const FIDGET = { stand: ['dung', 'dung', 'stand', 'chong', 'phone'], phone: ['phone', 'phone', 'dung'], talk: ['talk', 'dung', 'khoatay'], lean: ['lean', 'lean', 'dung'], work: ['work'], sit: ['sit', 'tea', 'sit'], tea: ['tea', 'tea', 'sit'], sitphone: ['sitphone', 'sitphone', 'sit'], sitwork: ['sitwork', 'sitwork', 'sit'], theduc: ['duongsinh', 'duongsinh', 'duongsinh', 'vuonvai'], thamquan: ['chupanh', 'dung', 'chi', 'dung', 'phone'] };
+const FIDGET = { vay: ['vay', 'vay', 'dung'], stand: ['dung', 'dung', 'stand', 'chong', 'phone'], phone: ['phone', 'phone', 'dung'], talk: ['talk', 'dung', 'khoatay'], lean: ['lean', 'lean', 'dung'], work: ['work'], sit: ['sit', 'tea', 'sit'], tea: ['tea', 'tea', 'sit'], sitphone: ['sitphone', 'sitphone', 'sit'], sitwork: ['sitwork', 'sitwork', 'sit'], theduc: ['duongsinh', 'duongsinh', 'duongsinh', 'vuonvai'], thamquan: ['chupanh', 'dung', 'chi', 'dung', 'phone'] };
 
 const STATE = ['c', 'ph', 'p', 'pp', 'w', 'wd', 'foot', 'g', 'gait', 'sd', 'hy', 'hp', 'gzT', 'lt', 'lx', 'lz', 'lh', 'liec', 'vu', 'vp']; // những gì phải giữ để khỏi giật khi nhân vật được dựng lại
 
@@ -31,10 +31,10 @@ const STATE = ['c', 'ph', 'p', 'pp', 'w', 'wd', 'foot', 'g', 'gait', 'sd', 'hy',
 const TRONG = Object.fromEntries('head hunch tone code hairC hatC items hold left leftC pid b mood re re0 trip act v hand off mid path s dir lat x z y gy yaw yaw0 idle seat plain id role tag clip kind dist pause vendor nhom friend mate ban dat sideOf back gone sat spot sp mov hop bx bz ox oz gx gz push jam ghost wait turnT h1 sx altT alt kerb ngo'.split(' ').concat(STATE).map((k) => [k, undefined]));
 
 export class Crowd {
-  constructor(scene, world, nav, humanLod, quality, mats, human) {
+  constructor(scene, world, nav, humanLod, quality, mats, human, humanFar = null) {
     this.nav = nav; this.world = world; this.max = quality.crowd; this.maxFolk = quality.name === 'high' ? 54 : quality.name === 'medium' ? 30 : 10;
     const cap = this.cap = Math.ceil(this.max * 1.6) + this.maxFolk + 9, shadow = quality.shadow > 0;
-    this.bodies = new Bodies(scene, humanLod, human || humanLod, cap, shadow); this.gear = new Gear(scene, this.bodies, cap, shadow); this.meshes = [...this.bodies.meshes, this.gear.mesh]; this.bake = { drops: { sit: this.bodies.rig.sitDrop } };
+    this.bodies = new Bodies(scene, humanLod, human || humanLod, cap, shadow); this.gear = new Gear(scene, this.bodies, cap, shadow); this.distant = humanFar && new Bodies(scene, humanFar, null, cap, shadow, this.bodies); this.meshes = [...this.bodies.meshes, ...(this.distant ? this.distant.meshes : []), this.gear.mesh]; this.bake = { drops: { sit: this.bodies.rig.sitDrop } };
     this.weather = null; // engine/weather.js: nắng gắt thì đội mũ, đeo kính, mặc áo chống nắng
     // các tuyến đi bộ: vỉa hè hai bên phố và lối dạo
     this.paths = [];
@@ -149,7 +149,7 @@ export class Crowd {
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
     const X = this.xy; for (let i = 0; i < P.length && i * 2 < X.length; i++) { X[i * 2] = P[i].x; X[i * 2 + 1] = P[i].z; } // chỗ đứng của mọi người lúc đầu khung, để xem ai đang chắn lối
-    const B = this.bodies, E = this.gear, R = B.bake.ranges, stride = B.bake.stride, F = this._f; B.begin(); E.begin();
+    const B = this.bodies, E = this.gear, R = B.bake.ranges, stride = B.bake.stride, F = this._f, L = this.distant || B; let ng = 0; B.begin(); E.begin(); if (L !== B) L.begin();
     const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) { const q = this.vips.get(a.id); if (q !== a) { if (q) for (const k of STATE) a[k] = q[k]; this.vips.set(a.id, a); } all.push(a); } for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
       if (B.n >= this.cap) break;
@@ -197,12 +197,12 @@ export class Crowd {
       const turnV = Math.abs(wrapAngle(a.yaw - yaw0)) / Math.max(dt, 1e-3), clip = this.pose(a, a.mov ? hop / Math.max(dt, 1e-4) : 0, turnV, umb, wetNo, dt); play(a, clip, dt, a.mov ? hop : turnV * dt * 0.2, a.mov ? a.sp : 0.4, stride);
       { const fl = Math.hypot(cam.fx, cam.fz); if (d2 > 200 && fl > 0.3 && ex * cam.fx + ez * cam.fz < Math.sqrt(d2) * fl * 0.25 && !this.warming) continue; } // ngoài khung hình và đủ xa để bóng cũng không lọt vào: khỏi vẽ
       const y = this.nav.groundY(a.x, a.z, a.gy); a.y = y;
-      frames(a, R, d2 > 900, F); const k = B.put(a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); if (d2 > 9025) continue;
-      let any = false; const wear = (name, hue, ep = 0) => { if (!any) { any = true; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2, ep); };
+      frames(a, R, d2 > 900, F); a.thua = d2 > (a.thua ? 900 : 1156); (a.thua ? L : B).put(a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); if (d2 > 9025) continue;
+      let k = -1; const wear = (name, hue, ep = 0) => { if (k < 0) { k = ng++; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2, ep); };
       const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0, hat ? 1 : 0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) wear(it[0], it[1]);
       if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
     }
-    B.end(); E.end();
+    B.end(); E.end(); if (L !== B) L.end();
   }
 
   // Đoạn hình cần diễn lúc này. Thứ tự: phản ứng (a.re.clip), việc đang làm, đồ đang cầm, rồi mới tới dáng riêng mỗi người
@@ -239,7 +239,8 @@ export class Crowd {
       a.gzT = 0.35 + Math.random() * 0.2; const f = a.yaw, sx = Math.sin(f), sz = Math.cos(f), to = a.b ? a.b.tinh.to : 0.3, busy = a.c === 'phone' || a.c === 'sitphone' || a.c === 'di_phone' || a.c === 'work' || a.c === 'sitwork';
       if (a.mov && !far) { const low = (a.y || 0) - this.nav.groundY(a.x + sx * 1.1, a.z + sz * 1.1, a.gy) > CURB * 0.5; if (low && !a.kerb) a.ngo = 1.3; a.kerb = low; }
       a.liec = (a.liec || 0) - 0.45; if (a.liec <= 0 && !far && !(a.lt > 0)) { const pd = Math.hypot(px - a.x, pz - a.z), can = (x, z) => { const dx = x - a.x, dz = z - a.z; return dx * sx + dz * sz > -0.25 * Math.hypot(dx, dz); }; // sau lưng thì không thấy
-        if (pd < 5.5 && player.mode !== 'fly' && can(px, pz) && Math.random() < (busy ? 0.1 : 0.2 + to * 0.6) * (pd < 3 ? 1 : 0.5)) { a.lx = px; a.lz = pz; a.lh = 1.5; a.lt = 0.9 + Math.random() * (0.6 + to * 1.8); a.liec = 5 + Math.random() * 9; }
+        if (pd < 2.7 && (a.plain || (a.seat && a.role === 1)) && player.speed < 2 && can(px, pz)) { a.lx = px; a.lz = pz; a.lh = 1.55; a.lt = 1.6 + Math.random() * 2; a.liec = 0.4; } // bà hàng nước, người trong truyện: có khách đứng trước mặt thì tiếp khách
+        else if (pd < 5.5 && player.mode !== 'fly' && can(px, pz) && Math.random() < (busy ? 0.1 : 0.2 + to * 0.6) * (pd < 3 ? 1 : 0.5)) { a.lx = px; a.lz = pz; a.lh = 1.5; a.lt = 0.9 + Math.random() * (0.6 + to * 1.8); a.liec = 5 + Math.random() * 9; }
         else if (!busy && this.all.length > 2) for (let i = 0; i < 5; i++) { const o = this.all[(Math.random() * this.all.length) | 0]; if (o === a || o === q || Math.abs(o.x - a.x) > 4.5 || Math.abs(o.z - a.z) > 4.5 || o.mate === a || !can(o.x, o.z) || Math.random() > 0.35 + to * 0.5) continue; a.lx = o.x; a.lz = o.z; a.lh = 1.45 * o.scale; a.lt = 0.6 + Math.random() * 0.9; a.liec = 4 + Math.random() * 7; break; } }
       if (!busy && Math.random() < (a.mov ? 0.07 : 0.16)) { a.vu = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * (a.mov ? 1 : 1.7); a.vp = (Math.random() - 0.45) * 0.3; } else if (busy) a.vu = 0;
     }

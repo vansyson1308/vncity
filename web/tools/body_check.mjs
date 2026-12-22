@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { loadGlb } from './glb_node.mjs';
-import { rigOf } from '../src/actors/humans.js';
+import { bodyGeometry, rigOf } from '../src/actors/humans.js';
 import { B, NB, CLIPS, SITTING, bakeClips } from '../src/actors/pose.js';
 import { play, frames, gaze, MAXTURN, seated, walking } from '../src/actors/play.js';
 import { GEAR } from '../src/actors/gear.js';
@@ -22,7 +22,7 @@ import { bio } from '../src/sim/bio.js';
 import { JOB } from '../src/sim/kinds.js';
 
 let bad = 0, rnd = 7; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; }; Math.random = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647; // gieo cố định để lần nào cũng ra cùng kết quả
-const lod = await loadGlb(new URL('../public/models/human_lod.glb', import.meta.url).pathname), full = await loadGlb(new URL('../public/models/human.glb', import.meta.url).pathname);
+const lod = await loadGlb(new URL('../public/models/human_lod.glb', import.meta.url).pathname), full = await loadGlb(new URL('../public/models/human.glb', import.meta.url).pathname), thua = await loadGlb(new URL('../public/models/human_far.glb', import.meta.url).pathname);
 const rig = rigOf(lod, full), bk = bakeClips(rig), D = bk.data, C = Object.fromEntries(CLIPS.map((c) => [c.name, c]));
 const J = (row, b) => { const f = Math.floor(row), k = row - f, o = (f * NB + b) * 8 + 4, q = o + (k ? NB * 8 : 0); return [0, 1, 2].map((i) => D[o + i] + (D[q + i] - D[o + i]) * k); }, Q = (row, b) => { const o = (Math.round(row) * NB + b) * 8; return [0, 1, 2, 3].map((i) => D[o + i]); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -54,7 +54,7 @@ const run = (list, dt = 1 / 30) => { const a = { scale: 1, phase: 0.3, yaw: 0 },
 const world = decodeWorld(JSON.parse(fs.readFileSync(new URL('../public/world/hanoi.json', import.meta.url), 'utf8'))), nav = new Nav(world), ctx = buildContext(world, resolveSites(world)), P0 = [162, -412], b = world.bounds, CX = Math.floor((P0[0] - b.x0) / CS), CZ = Math.floor((P0[1] - b.z0) / CS), loaded = new Map();
 for (let cx = CX - 2; cx <= CX + 2; cx++) for (let cz = CZ - 2; cz <= CZ + 2; cz++) { const g = genBuildings(ctx, cx, cz), p = genProps(ctx, cx, cz, g); if (g && g.col) nav.addChunk(cx * 1000 + cz, g.col, new Float32Array(0)); loaded.set(cx * 1000 + cz, { cx, cz, x: b.x0 + (cx + 0.5) * CS, z: b.z0 + (cz + 0.5) * CS, venues: p.extra.venues, doors: p.extra.doors, folk: p.extra.folk }); }
 const scene = { add() {} }, weather = { month: 9.6, v: { over: 0.1 } };
-const city = (h, { month = 9.6, cold = 0, rain = 0, coat = 0, dow = 4, day = 0, over = 0.1 } = {}) => { const clock = new Clock(), life = new Life({ world, clock, bus: new Bus(clock), memory: new Memory(clock) }), c = new Crowd(scene, world, nav, lod, { crowd: 55, name: 'medium', shadow: 0 }, null, full); life.chunks = loaded; c.life = life; c.chunks = { loaded }; c.cold = cold; c.rain = rain; c.coat = coat; c.weather = { month, v: { over } }; void weather;
+const city = (h, { month = 9.6, cold = 0, rain = 0, coat = 0, dow = 4, day = 0, over = 0.1 } = {}) => { const clock = new Clock(), life = new Life({ world, clock, bus: new Bus(clock), memory: new Memory(clock) }), c = new Crowd(scene, world, nav, lod, { crowd: 55, name: 'medium', shadow: 0 }, null, full, thua); life.chunks = loaded; c.life = life; c.chunks = { loaded }; c.cold = cold; c.rain = rain; c.coat = coat; c.weather = { month, v: { over } }; void weather;
   const g = { clock, life, c, h, player: { pos: { x: P0[0], z: P0[1] }, y: 0, speed: 0, mode: 'walk' }, camera: { position: new THREE.Vector3(P0[0], 1.6, P0[1] + 3), getWorldDirection: (v) => v.set(0, 0, -1) }, step(dt) { g.h += dt / 360; clock.tick(dt, { h: g.h, day, dow, month, speed: 1 / 360 }); c.hours = g.h % 24; c.update(dt, g.player, g.camera); } }; clock.tick(0, { h, day, dow, month, speed: 1 / 360 }); c.hours = h; c.warming = true; for (let i = 0; i < 60; i++) g.step(0.1); c.warming = false; return g; };
 { // 4. áo quần
   const g = city(9), c = g.c, make = (job, act, n = 60, hint = {}) => Array.from({ length: n }, (_, i) => c.embody(bio(`v:t${job}${hint.t || ''}:${i}`, { job, ...(job === 'khach' ? { khach: 1 } : {}), ...hint }), 0, act)), has = (L, n) => L.filter((a) => a.hat === n || a.items.some((i) => i[0] === n)).length / L.length, pat = (L, k) => L.filter((a) => a.code % 16 === k).length / L.length, hold = (L, k) => L.filter((a) => a.hold === k).length / L.length;
@@ -74,5 +74,9 @@ const city = (h, { month = 9.6, cold = 0, rain = 0, coat = 0, dow = 4, day = 0, 
     console.log(`  ${name}: ${c.people.length} đi, ${c.folk.length} ngồi/đứng chỗ, ${(ms / k).toFixed(2)} ms mỗi bước (cả lộ trình, tránh nhau), ${Object.entries(clips).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([x, v]) => `${x} ${((v / n) * 100).toFixed(0)}%`).join(' ')}`);
     ok(!pops && !sitpop, `${name}: 60 giây không ai đổi dáng khi chưa trộn xong, không ai đứng bật khỏi ghế`); ok(maxH <= MAXTURN + 1e-6 && looks / n > 0.08, `${name}: ${((looks / n) * 100).toFixed(0)}% số lúc đầu đang ngoảnh nhìn gì đó, không quá ${((maxH * 180) / Math.PI).toFixed(0)} độ`); ok(slip / (st.d || 1) < 0.06, `${name}: bước chân lệch quãng đường ${((slip / (st.d || 1)) * 100).toFixed(1)}%`); if (h !== 5.5) ok(group > 0, `${name}: có người đi thành nhóm (${(group / k).toFixed(1)} nhóm, ${(hand / k / 2).toFixed(1)} cặp dắt tay)`);
   }
+}
+{ // 7. lưới thưa cho người ở xa: cùng cỡ, cùng chỗ khớp với lưới gần, và thật sự bớt tam giác
+  const G = [bodyGeometry(lod, rig), bodyGeometry(thua, rig)], tri = G.map((L) => L.reduce((s, g) => s + g.geo.index.count / 3, 0)); let off = 0; for (const g of G[0]) { const o = G[1].find((x) => x.name === g.name); g.geo.computeBoundingBox(); o.geo.computeBoundingBox(); off = Math.max(off, g.geo.boundingBox.min.distanceTo(o.geo.boundingBox.min), g.geo.boundingBox.max.distanceTo(o.geo.boundingBox.max)); }
+  const c = city(17.5).c, xa = c.distant.n, gan = c.bodies.n; ok(off < 0.03 && tri[1] < tri[0] * 0.3 && xa > 0, `người quá 34 m vẽ lưới thưa: ${tri[1]} thay cho ${tri[0]} tam giác, khung bao lệch ${(off * 1000).toFixed(0)} mm; 17h30 có ${gan} gần, ${xa} xa trong khung hình, thân còn ${(((gan * tri[0] + xa * tri[1]) / ((gan + xa) * tri[0])) * 100).toFixed(0)}% tam giác`);
 }
 console.log(bad ? `\n${bad} chỗ hỏng` : '\nthân thể: đạt'); process.exit(bad ? 1 : 0);

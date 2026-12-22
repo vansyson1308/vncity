@@ -91,7 +91,7 @@ async function boot() {
   const player = new Player(scene, nav, humanGltf, mats, humanLod);
   const cam = new FollowCamera(camera, nav);
   const traffic = new Traffic(scene, world, nav, mats, humanFar, quality);
-  const crowd = new Crowd(scene, world, nav, humanLod, quality, mats, humanGltf); crowd.chunks = chunks; player.sitDrop = crowd.bake.drops.sit;
+  const crowd = new Crowd(scene, world, nav, humanLod, quality, mats, humanGltf, humanFar); crowd.chunks = chunks; player.sitDrop = crowd.bake.drops.sit;
   const train = new Train(scene, world, mats, quality.shadow > 0); traffic.train = crowd.train = train;
   const passport = new Passport(scene, nav, places);
   const fares = new Fares(scene, nav, passport, crowd);
