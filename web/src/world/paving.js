@@ -38,7 +38,7 @@ vec3 pavement(vec3 grain, vec2 p, float kind, float pick, vec4 oc, vec3 n, vec3 
   c = mix(c, c * vec3(0.6, 0.66, 0.45), clamp(oc.b * 1.2 + oc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, n2.r) * 0.6); // rêu, nước ố chân tường` : 'c *= 1.12 - 0.3 * n2.g;'}
   return c; }
 vec3 roadway(vec3 c, vec2 p, float edge, vec3 n, vec3 n2, vec3 n3) {
-  c *= mix(vec3(1.16, 1.12, 1.07), vec3(1.72, 1.62, 1.46), n3.r)${rich ? ' * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5))' : ''};
+  c *= mix(vec3(1.14, 1.12, 1.09), vec3(1.64, 1.58, 1.48), n3.r)${rich ? ' * (1.0 - 0.34 * smoothstep(0.7, 0.92, n2.b * 0.5 + n3.g * 0.5))' : ''};
   if (edge < 0.02) return c;
   float d = (1.0 - edge) * ${EDGE.toFixed(1)};
   ${rich ? `c = mix(c, c * vec3(1.16, 1.06, 0.88), smoothstep(1.4, 0.3, d) * (0.35 + 0.65 * n2.r)); // bụi đất dồn vào mép
