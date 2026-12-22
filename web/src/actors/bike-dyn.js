@@ -47,7 +47,7 @@ export function rideStep(s, u, dt, env, pax = false) {
   const used = min(0.98, abs(ax) / top), avail = top * sqrt(1 - used * used), over = abs(want) - avail, lat = over > 0 ? sign(want) * avail * 0.96 : want;
   const k = av > 0.5 ? lat / (v * v) : k0;
   const fix = 1 / (u.brake > 0.5 || (spin && u.thr > 0.5) ? 0.9 : 0.3), kick = av > 1.5 ? (over > 0.15 ? (over / av) * sign(want) * 1.2 : 0) + (lock || spin ? 0.9 * sign(s.phi || s.beta || 1) * min(1, abs(s.phi) * 4 + 0.05) : 0) : 0;
-  s.beta += (kick - s.beta * fix) * dt; if (abs(s.beta) > 0.38) { s.beta = 0.38 * sign(s.beta); ax -= 2.5 * sign(v); s.foot = 0.45; } s.foot = max(0, s.foot - dt); // quá 22 độ: thò chân chống, xe chậm hẳn lại, không ngã
+  s.beta += (kick - s.beta * fix) * dt; if (abs(s.beta) > 0.38) { s.beta = 0.38 * sign(s.beta); ax -= 2.5 * sign(v); s.foot = 0.45; } else if (abs(s.beta) > 0.2) s.foot = max(s.foot, 0.3); s.foot = max(0, s.foot - dt); // quá 11 độ: thò chân chống; tới 22 độ thì xe chậm hẳn lại, không ngã
   if (over > 0) s.phi *= exp(-dt * 2.2);
   let nv = v + ax * dt; if (u.thr <= 0 && v !== 0 && nv * v <= 0) nv = 0; if (u.thr <= 0 && v === 0 && abs(g * (env.slope || 0)) < g * BIKE.mu * 0.25) nv = 0; // dừng hẳn: chống chân, giữ phanh, dốc cầu cũng không trôi
   s.v = nv; s.yaw -= k * nv * dt; s.x += Math.sin(s.yaw) * nv * dt; s.z += Math.cos(s.yaw) * nv * dt;

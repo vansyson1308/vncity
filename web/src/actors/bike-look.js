@@ -36,7 +36,7 @@ export class BikeRig {
 const _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
 export function footDown(bones, k, side, far) {
   if (k < 0.01) return; const s = side > 0 ? 'R' : 'L', th = bones[`Bip01_${s}_Thigh`], c = bones[`Bip01_${s}_Calf`], f = bones[`Bip01_${s}_Foot`]; if (!th || !c) return; const e = k * k * (3 - 2 * k);
-  th.quaternion.multiply(_q.setFromAxisAngle(_z, -(far ? 0.5 : 0.78) * e)).multiply(_q.setFromAxisAngle(_y, side * (far ? 0.5 : 0.34) * e)); c.quaternion.multiply(_q.setFromAxisAngle(_z, (far ? 0.85 : 0.72) * e)); if (f) f.quaternion.multiply(_q.setFromAxisAngle(_z, 0.1 * e));
+  th.quaternion.multiply(_q.setFromAxisAngle(_z, -(far ? 0.45 : 0.56) * e)).multiply(_q.setFromAxisAngle(_y, -side * (far ? 0.45 : 0.28) * e)); c.quaternion.multiply(_q.setFromAxisAngle(_z, (far ? 0.85 : 0.72) * e)); if (f) f.quaternion.multiply(_q.setFromAxisAngle(_z, 0.1 * e));
 }
 // tay nắm ghi-đông đi theo góc bẻ: rẽ phải thì tay trái vươn ra, tay phải thu vào
 export function handsOn(bones, bar) {
@@ -45,14 +45,14 @@ export function handsOn(bones, bar) {
 export const twist = (bone, axis, a) => { if (bone && Math.abs(a) > 1e-3) bone.quaternion.multiply(_q.setFromAxisAngle(axis === 0 ? _x : axis === 1 ? _y : _z, a)); };
 
 // ----- nước toé: hạt bay theo ném xiên, tính trọn trên GPU; chỉ ghi bộ đệm đúng lúc qua vũng -----
-const DROPS = 144;
+const DROPS = 260;
 export class Spray {
   constructor(scene) {
     const g = new THREE.BufferGeometry(); this.p = new THREE.BufferAttribute(new Float32Array(DROPS * 3), 3); this.v = new THREE.BufferAttribute(new Float32Array(DROPS * 4), 4); g.setAttribute('position', this.p); g.setAttribute('aV', this.v); this.i = 0; this.until = 0;
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { ...skyU, uPx: { value: 600 } }, transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 aV; varying vec4 vC; uniform float uPx; ${SKY_GLSL}${FIELD_GLSL}
         void main(){ float t = uTime - aV.w; vec3 p = position + aV.xyz * t - vec3(0.0, 4.9 * t * t, 0.0); float on = step(0.0, t) * step(t, 1.2) * step(0.02, p.y); vec4 mv = viewMatrix * vec4(p, 1.0);
-          vC = vec4(mix(skyColor(vec3(0.0, 0.6, 0.8)), uGroundCol, 0.45) * 0.9 + fieldAt(p.xz) * uLit * 0.7, (1.0 - t * 0.7) * 0.62); gl_Position = on > 0.5 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = clamp(uPx * (0.022 + 0.05 * t) / -mv.z, 1.0, 22.0); }`,
+          vC = vec4(mix(skyColor(vec3(0.0, 0.6, 0.8)), uGroundCol, 0.45) * 0.9 + fieldAt(p.xz) * uLit * 0.7, (1.0 - t * 0.7) * 0.75); gl_Position = on > 0.5 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); float big = step(0.72, fract(aV.w * 913.7)); vC.a *= mix(1.0, 0.24, big); gl_PointSize = clamp(uPx * mix(0.022 + 0.05 * t, 0.12 + 0.5 * t, big) / -mv.z, 1.0, 70.0); }`,
       fragmentShader: `varying vec4 vC; void main(){ float r = length(gl_PointCoord * 2.0 - 1.0); if (r > 1.0) discard; gl_FragColor = vec4(vC.rgb, vC.a * (1.0 - r * r));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -60,7 +60,7 @@ export class Spray {
   }
   // từ (x, z), xe chạy hướng (fx, fz) vận tốc v; mag 0..1
   burst(x, z, fx, fz, v, mag) {
-    const now = skyU.uTime.value, n = Math.round(14 + 34 * mag), P = this.p.array, V = this.v.array; for (let k = 0; k < n; k++) { const i = this.i = (this.i + 1) % DROPS, s = k & 1 ? 1 : -1, a = Math.random(), out = (0.8 + 2.4 * a) * (0.45 + mag), up = (0.7 + 2.1 * Math.random()) * (0.4 + 0.8 * mag), fw = v * (0.12 + 0.25 * Math.random());
+    const now = skyU.uTime.value, n = Math.round(8 + 100 * mag), P = this.p.array, V = this.v.array; for (let k = 0; k < n; k++) { const i = this.i = (this.i + 1) % DROPS, s = k & 1 ? 1 : -1, a = Math.random(), out = (0.8 + 2.4 * a) * (0.45 + mag), up = (0.7 + 2.1 * Math.random()) * (0.4 + 0.8 * mag), fw = v * (0.12 + 0.25 * Math.random());
       P[i * 3] = x - fz * s * 0.06; P[i * 3 + 1] = 0.04; P[i * 3 + 2] = z + fx * s * 0.06; V[i * 4] = -fz * s * out + fx * fw; V[i * 4 + 1] = up; V[i * 4 + 2] = fx * s * out + fz * fw; V[i * 4 + 3] = now + Math.random() * 0.09; }
     this.p.needsUpdate = this.v.needsUpdate = true; this.until = now + 1.3; this.mesh.visible = true;
   }

@@ -129,6 +129,7 @@ export function buildMaterials(renderer, quality, atlas) {
             outgoingLight = mix(outgoingLight * (1.0 - 0.3 * tw), skyColor(reflect(V, N)), fr * tw * 0.8); }`}
           #include <opaque_fragment>`));
     };
+    { const key = ['prop', !!opts.instanced, !!opts.detail, !!opts.cut, !!opts.leaf, !!opts.lake, opts.flood || 0, !!opts.alwaysGlow].join(); mat.customProgramCacheKey = () => key; } // không có khoá thì three coi mọi vật liệu cùng hàm này là một shader: khách ngồi sau lây lỗ đục và đèn pha của đền đài
     return mat;
   };
   // cut: vật che giữa camera và nhân vật (cột cổng, thân cây, mái hiên) bị đục lỗ lấm tấm để vẫn thấy nhân vật
