@@ -71,5 +71,5 @@ export function menu(kind, seed, h, cold = false, out = {}) {
   if (kind === 'trada') return cold ? ['tra_nong', 'nhan_tran', 'keo_lac', 'huong_duong'] : out.da ? ['tra_nong', 'tra_da', 'keo_lac', 'huong_duong'] : ['tra_da', 'nhan_tran', 'keo_lac', 'huong_duong'];
   if (kind === 'an') { const l = BUA[buoi(h)], i = (hash(seed, 301) * l.length) | 0, j = (i + 1 + ((hash(seed, 302) * (l.length - 1)) | 0)) % l.length; return [l[i], l[j], cold ? 'tra_nong' : 'tra_da']; }
   if (kind === 'caphe') return cold ? ['nau_nong', 'den_da', 'bac_xiu', 'huong_duong'] : ['den_da', 'nau_da', 'bac_xiu', 'huong_duong'];
-  return { bia: ['bia_hoi', 'lac_luoc', 'nem_chua'], taphoa: ['nuoc_suoi', 'bim_bim', 'ao_mua', 'o'], vai: ['khan', 'tui_vai'], long: ['den_giay', 'den_sao'], hang: ['moc_khoa', 'buu_thiep'], suaxe: ['bom', 'va', 'rua'], cattoc: ['cat_toc'] }[kind] || [];
+  return { bia: ['bia_hoi', 'tra_da', 'lac_luoc', 'nem_chua'], taphoa: ['nuoc_suoi', 'bim_bim', 'ao_mua', 'o'], vai: ['khan', 'tui_vai'], long: ['den_giay', 'den_sao'], hang: ['moc_khoa', 'buu_thiep'], suaxe: ['bom', 'va', 'rua'], cattoc: ['cat_toc'] }[kind] || [];
 }
