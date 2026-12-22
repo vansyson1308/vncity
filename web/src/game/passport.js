@@ -2,6 +2,7 @@
 // kiểm tra người chơi đã tới nơi, tiền mừng, lưu tiến độ vào trình duyệt.
 import * as THREE from 'three';
 import { skyU } from '../engine/sky.js';
+import { lanh } from './noilai.js';
 
 const SAVE = 'hn-save-v2';
 const COLORS = { landmark: 0x35a7ff, food: 0xff8a2a, culture: 0xff5fa2 };
@@ -27,9 +28,12 @@ export class Passport {
     scene.add(this.beacons); this._m = new THREE.Matrix4(); this.refresh();
   }
   load() {
-    try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s) { this.visited = new Set((s.visited || []).filter((id) => this.byId.has(id))); this.money = s.money ?? this.money; this.rides = s.rides || 0; this.flags = s.flags || {}; } } catch { /* bộ nhớ bị chặn: chơi không lưu */ }
+    try {
+      const raw = localStorage.getItem(SAVE); if (!raw) return; const s = lanh(raw, this.money); this.visited = new Set(s.visited.filter((id) => this.byId.has(id))); this.money = s.money; this.rides = s.rides; this.flags = s.flags;
+      if (s.hong) localStorage.setItem('hn-save-hong', raw); // có chỗ không đọc được: cất nguyên bản gốc sang một bên trước khi ghi đè
+    } catch { /* bộ nhớ bị chặn: chơi không lưu */ }
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ visited: [...this.visited], money: this.money, rides: this.rides, flags: this.flags })); } catch { /* */ } }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ visited: [...this.visited], money: this.money, rides: this.rides, flags: this.flags })); return true; } catch { return false; } }
   reset() { this.visited.clear(); this.money = 50000; this.rides = 0; this.flags = {}; this.save(); this.refresh(); }
 
   // Đặt mốc vào chỗ đi tới được (không nằm trong nhà hay giữa hồ), gọi sau khi biết va chạm quanh đó.

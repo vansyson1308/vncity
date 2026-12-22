@@ -39,6 +39,6 @@ export class Sim {
   react(a, re, cause = null) { return this.by.mind.react(a, re, cause); }
   // tiền: số dương là nhận, số âm là trả; không đủ thì trả về false và không trừ
   pay(n) { const P = this.g.passport; if (P.money + n < 0) return false; P.money += n; P.save(); this.g.counts(); return true; }
-  store() { this.saveT = 0; if (!this.readonly) this.save.save(); }
+  store() { this.saveT = 0; if (!this.readonly && !this.save.save()) this.khongLuu = true; }
   reset() { this.save.clear(); this.memory.m.clear(); for (const s of this.systems) if (s.reset) s.reset(this); }
 }

@@ -3,6 +3,7 @@
 // Nhịp: nhận ảnh ở quán → tìm lại đúng chỗ, đúng giờ, giơ ảnh cũ lên cho khít rồi bấm → mang về quán. Không có hẹn giờ, không có thua.
 import * as THREE from 'three';
 import { clamp, wrapAngle } from '../core/util.js';
+import { truyen } from '../game/noilai.js';
 import { skyU } from '../engine/sky.js';
 import { T, lang, both } from '../ui/i18n.js';
 import { FRAMES, byK, backOf, peeled, STALL, GATE, MONTH, EYE } from './frames.js';
@@ -20,7 +21,7 @@ const quayXe = { x: 165.0, z: -407.6, yaw: Math.PI / 2 }; // chỗ xích lô đ�
 
 export class Story {
   constructor(g) {
-    this.g = g; this.S = g.passport.flags.story || this.fresh(); this.talk = new Talk(g.input, g.audio); this.stall = new Stall(g.scene, g.mats, g.nav); this.shade = new Shade(g.scene, g.nav);
+    this.g = g; this.S = truyen(g.passport.flags.story, this.fresh()); this.talk = new Talk(g.input, g.audio); this.stall = new Stall(g.scene, g.mats, g.nav); this.shade = new Shade(g.scene, g.nav);
     this.busy = null; this.soi = 0; this.k = 0; this.t = 0; this.lookT = 0; this.vipT = 0; this.near = false; this.idleT = 0; this.hangPrints();
     const [bx, bz] = this.stall.toWorld(0, 0.58), [tx, tz] = this.stall.toWorld(-0.95, 1.3), [qx, qz] = this.stall.toWorld(-0.42, 1.92); this.P = { ba: [bx, bz], thang: [tx, tz], quy: [qx, qz] };
     g.crowd.clear = [STALL.x + 1, STALL.z, 4.6]; g.fares.lure = () => this.lure();

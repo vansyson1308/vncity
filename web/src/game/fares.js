@@ -56,6 +56,14 @@ export class Fares {
     this.crowd.setGuest(null); player.dress(sc ? sc.tint : null); player.passenger = true;
     this.onEvent && this.onEvent('pickup', this);
   }
+  // đóng game giữa cuốc thì khách vẫn ngồi đó: [khách, nơi đến, điểm trả, quãng đường, độ êm, ...]. Khách trong truyện thì truyện tự lo
+  luu(mode) { const c = this.cust, d = this.dest; return this.state === 'ride' && c && !c.sc && mode === 'bike' ? [c.k, d.place.id, +d.x.toFixed(1), +d.z.toFixed(1), Math.round(this.total), +this.comfort.toFixed(2), +this.penalty.toFixed(2), this.hits] : null; }
+  noi(a, player) {
+    const [k, id, x, z, total, em, phat, hits] = a, it = this.passport.items.find((i) => i.id === id); if (!it || !NAMES.vi[k] || ![x, z, total, em, phat, hits].every((v) => Number.isFinite(v))) return false;
+    player.bikePos.x = player.pos.x; player.bikePos.z = player.pos.z; player.bikePos.yaw = player.yaw; if (player.toggleBike() === 'forbidden' || player.mode !== 'bike') return false;
+    this.cust = { k, face: FACES[k], sc: null, x: player.pos.x, z: player.pos.z }; this.dest = { x, z, place: it }; this.state = 'ride'; this.total = total; this.comfort = Math.min(1, Math.max(0, em)); this.penalty = Math.min(0.9, Math.max(0, phat)); this.hits = hits; this.start = { x: player.pos.x, z: player.pos.z };
+    this.dropRing.position.set(x, 0.06, z); this.dropBeam.position.set(x, 0, z); this.dropRing.visible = this.dropBeam.visible = true; this.crowd.setGuest(null); player.dress(null); player.passenger = true; return true;
+  }
   fareNow() { return 15000 + Math.round((this.total * 1.25 * 55) / 1000) * 1000; } // 15k mở cửa + khoảng 5,5k mỗi 100 m đường
   // Va quệt làm khách khó chịu. Cú nhẹ (bó vỉa) thì độ êm hồi lại dần; va chạm thật (từ 0,08 trở lên) để lại hậu quả tới hết cuốc:
   // penalty cộng dồn và là trần của độ êm, nên đâm hai lần thì không thể còn năm sao.

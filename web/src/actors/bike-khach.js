@@ -88,9 +88,9 @@ export class Khach {
     while (this.horn.length && this.t - this.horn[0] > 9) this.horn.shift(); while (this.others.length && this.t - this.others[0] > 9) this.others.shift(); if (this.horn.length >= 4) { this.horn.length = 0; lose += this.hit('coi_minh', 1); } if (this.others.length >= 6) { this.others.length = 0; this.hit('coi_pho', 1); }
     if (this.calm > 40 && this.t > 40 && x.v > 3 && !this.n.em) this.hit('em', 1);
     this.quiet -= dt; const w = this.wait; if (!w || this.t < w.t) return { lose, line: null }; if (this.quiet > 0 && (w.kind === 'mua' || w.kind === 'tanh') && this.t < w.t + 10) return { lose, line: null }; this.wait = null; // trời mưa thì lát nữa nói vẫn đúng, không như cú xóc
-    const g = goc(w.kind), again = this.t - (this[`_${g}`] ?? -999) < (w.pri >= 8 ? 12 : 28) * (this[`_n${g}`] || 1); // chuyện nào nói rồi thì lần sau thưa hơn, khỏi thành cái máy
-    if ((this.quiet > 0 && w.pri < 7) || again) return { lose, line: null };
-    const L = CAU[w.kind] || CAU[g]; if (!L) return { lose, line: null }; let u = this.used[w.kind]; if (u === undefined) u = Math.floor(this.rnd() * L.length); this.used[w.kind] = u + 1; this[`_${g}`] = this.t; this[`_n${g}`] = (this[`_n${g}`] || 0) + 2; this.quiet = 7; w.e.said = w.kind; return { lose, line: noi(L[u % L.length], this.k), kind: w.kind };
+    const g = goc(w.kind), het = this.used[w.kind] !== undefined && (this[`_c${w.kind}`] || 0) >= (CAU[w.kind] || CAU[g] || []).length, again = this.t - (this[`_${g}`] ?? -999) < (w.pri >= 8 ? 12 : 28) * (this[`_n${g}`] || 1); // chuyện nào nói rồi thì lần sau thưa hơn, khỏi thành cái máy
+    if ((this.quiet > 0 && w.pri < 7) || again || het) return { lose, line: null };
+    const L = CAU[w.kind] || CAU[g]; if (!L) return { lose, line: null }; let u = this.used[w.kind]; if (u === undefined) u = Math.floor(this.rnd() * L.length); this.used[w.kind] = u + 1; this[`_c${w.kind}`] = (this[`_c${w.kind}`] || 0) + 1; this[`_${g}`] = this.t; this[`_n${g}`] = (this[`_n${g}`] || 0) + 2; this.quiet = 7; w.e.said = w.kind; return { lose, line: noi(L[u % L.length], this.k), kind: w.kind };
   }
   // Tiền thưởng theo cách đi thật: mỗi cú xóc, cú phanh trừ đi một ít; đội mưa mà vẫn êm thì thêm.
   tip(stars) { const s = stars >= 5 ? Math.max(0.12, 0.33 - 0.03 * this.jolt) : stars === 4 ? Math.max(0.05, 0.14 - 0.01 * this.jolt) : 0; return s ? s + (this.wetT > 20 ? 0.05 : 0) : 0; }

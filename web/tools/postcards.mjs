@@ -20,7 +20,7 @@ export const SCENES = {
   phan_dinh_phung: 'h=8&street=Phố Phan Đình Phùng&along=0.5&pitch=0.05',
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff' };
-export async function launch(dist = 'dist', more = []) {
+export async function launch(dist = process.env.DIST || 'dist', more = []) {
   const DIST = path.resolve(dist);
   const server = http.createServer((req, res) => {
     const p = path.join(DIST, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));

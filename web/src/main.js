@@ -43,6 +43,7 @@ import { install } from './sim/index.js';
 import '@fontsource/be-vietnam-pro/vietnamese-400.css';
 import '@fontsource/be-vietnam-pro/vietnamese-600.css';
 import '@fontsource/be-vietnam-pro/vietnamese-800.css';
+import { ghiDo, noiDo } from './game/noilai.js';
 import '@fontsource/be-vietnam-pro/latin-400.css';
 import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-800.css';
@@ -121,7 +122,7 @@ async function boot() {
   const gate = site('ngoc_son_gate'); // bắt đầu trước cổng đền Ngọc Sơn
   let start = true; if (gate) { sx = gate.x + Math.sin(gate.yaw) * 7; sz = gate.z + Math.cos(gate.yaw) * 7; syaw = gate.yaw + Math.PI; }
   const saved = passport.flags.pos;
-  if (saved && (passport.visited.size > 0 || (passport.flags.story && passport.flags.story.seen.mo)) && !params.has('fresh')) { [sx, sz, syaw] = saved; resumed = true; if (!fixedTime && passport.flags.hours) sky.setHours(passport.flags.hours); } else if (!fixedTime) sky.setHours(6.66); // buổi đầu: sáng sớm thứ Sáu giữa tháng Mười
+  if (saved && (passport.visited.size > 0 || (passport.flags.story && passport.flags.story.seen.mo)) && !params.has('fresh')) { [sx, sz, syaw] = saved; resumed = true; if (!fixedTime && passport.flags.hours) sky.setHours(passport.flags.hours); if (!fixedTime && !params.has('wx') && Array.isArray(passport.flags.troi)) weather.nap(passport.flags.troi); } else if (!fixedTime) sky.setHours(6.66); // buổi đầu: sáng sớm thứ Sáu giữa tháng Mười
   if (params.has('at') || params.has('street') || params.has('site')) start = false;
   if (params.get('at')) { [sx, sz] = params.get('at').split(',').map(Number); resumed = false; }
   if (params.get('street')) {
@@ -227,7 +228,7 @@ async function boot() {
   const settings = () => hud.openSettings(quality.name, audio, wxMode, G.fpsPlay ? T('perf', { f: Math.round(G.fpsPlay), d: Math.round((R.dpr / (window.devicePixelRatio || 1)) * 100) }) : T('perf_wait'), { first: cam.first, calm: cam.calm, pure: G.pure, season: seaMode });
   // đổi ngôn ngữ: mọi chữ đang hiện trên màn hình đổi theo ngay
   const setLang = (l) => { const from = lang(); setLangRaw(l); if (from !== lang()) { hud.relang(from); sugT = 0; } };
-  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.flags.day = season.day; passport.save(); sim.store(); };
+  const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.flags.dow = season.dow; passport.flags.day = season.day; if (!fixedTime) ghiDo({ passport, weather, fares, player }); if (!passport.save()) sim.khongLuu = true; sim.store(); };
   addEventListener('pagehide', savePos);
   const TNAME = ['time_morning', 'time_noon', 'time_golden', 'time_night'];
   const nextTime = () => { if (wxMode === 'real') sky.speed = 1 / 360; const TIMES = season.times(), i = TIMES.findIndex((h) => h > sky.hours + 0.3), k = i < 0 ? 0 : i; season.advanceTo(TIMES[k]); hud.toast(T(TNAME[k]), 2.5, '', k === 3 ? '🌙' : k === 2 ? '🌇' : k === 0 ? '🌅' : '☀️', true); G.wasNight = sky.night > 0.5; };
@@ -258,7 +259,8 @@ async function boot() {
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');
-  const begin = () => { G.started = true; $('start').classList.add('hidden'); hud.show(); input.enabled = true; audio.start(); canvas.focus(); if (!params.has('shot') && pref('hn-pure', false)) setPure(true); if (params.has('shot') || story.done) return; if (story.active) { setTimeout(() => { if (story.busy) return; const n = story.open().length; if (story.next() || story.wantRide) hud.toast(T('st_goStall'), 7, '', '🍵'); else if (n) { hud.toast(T('st_more', { n }), 7, '', '✉️'); $('b-env').classList.add('new'); } }, 1800); return; } if (start && !resumed) { weather.jump('clear'); weather.left = 500; setTimeout(() => story.play('mo'), 900); } else setTimeout(() => hud.toast(T('st_empty'), 9, '', '✉️'), 2500); };
+  const begin = () => { G.started = true; $('start').classList.add('hidden'); hud.show(); input.enabled = true; audio.start(); canvas.focus(); if (!params.has('shot') && pref('hn-pure', false)) setPure(true); if (params.has('shot') || story.done) return; if (G.dangCho) { setTimeout(() => { if (story.busy) return; const f = fares; if (G.dangCho === 'cho' && f.state === 'ride') hud.toast(T('fare_on', { p: f.dest.place.name[lang()] || f.dest.place.name.vi }), 7, f.name(lang()), f.cust.face, true); else if (G.dangCho === 'mat') hud.toast(T('fare_gone'), 6, '', '🛵'); }, 1500); return; } if (story.active) { setTimeout(() => { if (story.busy) return; const n = story.open().length; if (story.next() || story.wantRide) hud.toast(T('st_goStall'), 7, '', '🍵'); else if (n) { hud.toast(T('st_more', { n }), 7, '', '✉️'); $('b-env').classList.add('new'); } }, 1800); return; } if (start && !resumed) { weather.jump('clear'); weather.left = 500; setTimeout(() => story.play('mo'), 900); } else setTimeout(() => hud.toast(T('st_empty'), 9, '', '✉️'), 2500); };
+  if (resumed && !fixedTime && (G.dangCho = noiDo({ passport, fares, player, nav }))) cam.snap(player);
   if (params.has('shot')) begin(); else { $('start').classList.remove('hidden'); if (resumed) $('play').textContent = T('resume'); }
   $('play').addEventListener('click', begin);
   $('lang').addEventListener('click', () => { setLang(lang() === 'vi' ? 'en' : 'vi'); $('lang').textContent = lang() === 'vi' ? 'English' : 'Tiếng Việt'; if (resumed) $('play').textContent = T('resume'); });
@@ -347,7 +349,7 @@ async function boot() {
         if (player.mode === 'walk' && nav.onRoad(player.pos.x, player.pos.z) && traffic.countNear(player.pos.x, player.pos.z, 14) >= 3 && flag('g_cross')) hud.toast(T('g_cross'), 7);
         if (passport.visited.size >= 2 && passport.money >= 45000 && ![...passport.visited].some((id) => passport.byId.get(id).kind === 'food') && flag('g_food')) hud.toast(T('g_food'), 6);
         const b = world.bounds; if ((player.pos.x < b.x0 + 12 || player.pos.x > b.x1 - 12 || player.pos.z < b.z0 + 12 || player.pos.z > b.z1 - 12) && G.t - (G.edgeT || -99) > 12) { G.edgeT = G.t; hud.toast(T('g_edge'), 4); }
-        G.saveT += 0.4; if (G.saveT > 10) { G.saveT = 0; savePos(); }
+        G.saveT += 0.4; if (G.saveT > 10) { G.saveT = 0; savePos(); if (sim.khongLuu && !G.baoLuu && !sim.readonly) { G.baoLuu = true; hud.toast(T('nosave'), 9, '', '💾', true); } }
       }
       for (const s of sugs) s.d = Math.hypot(s.x - player.pos.x, s.z - player.pos.z);
       hud.setCompass(sugs, player.pos.x, player.pos.z, cam.yaw);

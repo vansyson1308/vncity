@@ -28,6 +28,8 @@ const at = (p) => (lang() === 'en' ? p[1] : p[0]), $ = (id) => document.getEleme
 const VAC = [['Bip01_L_UpperArm', -0.85], ['Bip01_L_Forearm', -0.75], ['Bip01_R_UpperArm', -0.95], ['Bip01_R_Forearm', -0.6]], XACH = [['Bip01_R_UpperArm', -0.55], ['Bip01_R_Forearm', -0.9]];
 const moiTinh = () => ({ vai: {}, tin: {}, vat: [], hen: [], no: {}, choi: 0 });
 
+const sach = (L) => { const M = moiTinh(), o = (v) => v && typeof v === 'object' && !Array.isArray(v); for (const k in M) if (Array.isArray(M[k]) ? !Array.isArray(L[k]) : o(M[k]) ? !o(L[k]) : !Number.isFinite(L[k])) L[k] = M[k]; return L; }; // ngăn nào hỏng thì ngăn ấy trống
+
 export class Tales {
   constructor() { this.name = 'tales'; this.sim = null; this.tk = 0; this.xoa(); this.L = moiTinh(); }
   xoa() { this.v = null; this.moi = null; this.tc = null; this.cho = 'a'; this.du = null; this.hien = new Set(); this.sanCo = new Map(); this.meo = null; this.t2 = 0; this.t5 = 0; this.t7 = 0; this.traT = 0; this.camTC = null; this.tcVat = {}; this.den0 = 0; this.eT = 0; this.lead = null; this.nhacT = 0; this.vuaToi = 3; this.of = []; this.dangDo = null; this.qua = null; this.ngoiCho = false; this.loiT = 0; this.cuoc = 0; }
@@ -39,7 +41,7 @@ export class Tales {
     sim.bus.on('tra_tien', (e) => { const ban = sim.find(e.to); if (ban) this.vuaMua(ban); }); // quán tính tiền lúc đứng dậy (shop.js dungDay), nên "vừa mua" nghe từ đó
   }
   save() { return { c: this.run.S, ...this.L, choi: Math.round(this.L.choi) }; }
-  load(v) { const { c, ...L } = v || {}; const day = this.sim.g.season.day; if (c && c.xong) for (const id in c.xong) if (c.xong[id][1] > day + 1) c.xong[id][1] = day; this.run = new ChuyenPho(DS, c); this.L = { ...moiTinh(), ...L }; this.nguoi.vai = this.L.vai; }
+  load(v) { const { c, ...L } = v || {}; const day = this.sim.g.season.day; if (c && c.xong) for (const id in c.xong) if (c.xong[id][1] > day + 1) c.xong[id][1] = day; this.run = new ChuyenPho(DS, c); this.L = sach({ ...moiTinh(), ...L }); this.nguoi.vai = this.L.vai; }
   reset() { this.dong(); if (this.sim.g.story.busy === 'pho') { this.sim.g.story.talk.close(); this.sim.g.story.busy = null; this.thaMay(); } this.tk++; this.xoa(); this.nguoi.don(); this.vat.don(); this.L = moiTinh(); this.nguoi.vai = this.L.vai; this.run = new ChuyenPho(DS); this.nhip = new Nhip(); this.nhip.t = this.sim.clock.play; this.nhip.cam = this.nhip.t + 60; }
 
   // ----- hỏi thăm từ bên ngoài -----

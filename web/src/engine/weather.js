@@ -42,6 +42,9 @@ export class Weather {
   get puddle() { return this.soak[2]; } set puddle(v) { this.soak[2] = v; }
   // ghim một cảnh thời tiết (tham số wx, chụp ảnh, kiểm thử): after_rain = vừa tạnh, đường còn ướt
   pin(name) { const wetAfter = name === 'after_rain'; this.pinned = true; this.jump(wetAfter ? 'after' : name === 'rain' ? 'pour' : STATES[name] ? name : 'clear'); if (wetAfter) { this.wet = 0.92; this.puddle = 0.8; this.coat = 0.2; } else if (this.v.rain > 0.05) { this.wet = 1; this.puddle = clamp(0.35 + this.v.rain, 0, 1); this.coat = 1; } this.soak[3] = this.v.rain > 0.02 ? 1 : 0; this.left = Infinity; this.apply(0); }
+  // lưu trời đang có và phần còn lại của cơn đang tới, để mở lại vẫn đang mưa nếu lúc đóng đang mưa. Trời ghim, trời thật thì không lưu
+  luu() { return this.pinned || this.mode !== 'natural' || !Number.isFinite(this.left) ? null : [this.to, Math.round(this.left), ...[this.soak[0], this.soak[1], this.soak[2], this.coat].map((v) => +v.toFixed(2)), this.queue]; }
+  nap(a) { if (this.pinned || this.mode !== 'natural' || !Object.hasOwn(STATES, a[0]) || !a.slice(1, 6).every((v) => Number.isFinite(v))) return; this.jump(a[0]); this.left = clamp(a[1], 5, 600); this.soak[0] = clamp(a[2], 0, 2); this.soak[1] = clamp(a[3], 0, 2); this.soak[2] = clamp(a[4], 0, 1); this.soak[3] = this.v.rain > 0.02 ? 1 : 0; this.coat = clamp(a[5], 0, 1); this.queue = (Array.isArray(a[6]) ? a[6] : []).filter((q) => Array.isArray(q) && Object.hasOwn(STATES, q[0]) && q.slice(1, 4).every((v) => Number.isFinite(v))); this.apply(0); }
   jump(s) { this.to = s; this.v = { ...STATES[s] }; this.from = { ...this.v }; this.t = 1; this.ease = 1; this.apply(0); }
   go(s, ease, hold) { this.from = { ...this.v }; this.to = s; this.t = 0; this.ease = ease; this.left = ease + hold; if (this.onState) this.onState(s); }
   get climate() { return CLIMATE[Math.floor(this.month) % 12]; }
