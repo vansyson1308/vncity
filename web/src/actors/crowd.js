@@ -28,7 +28,7 @@ const FIDGET = { vay: ['vay', 'vay', 'dung'], stand: ['dung', 'dung', 'stand', '
 const STATE = ['c', 'ph', 'p', 'pp', 'w', 'wd', 'foot', 'g', 'gait', 'sd', 'hy', 'hp', 'gzT', 'lt', 'lx', 'lz', 'lh', 'liec', 'vu', 'vp']; // những gì phải giữ để khỏi giật khi nhân vật được dựng lại
 
 // Khai đủ mọi trường ngay từ đầu, dù chưa có giá trị: vật nào cũng cùng một khuôn thì máy chạy nhanh hơn hẳn (đo được: đỡ khoảng một phần ba)
-const TRONG = Object.fromEntries('head hunch tone code hairC hatC items hold left leftC pid b mood re re0 trip act v hand off mid path s dir lat x z y gy yaw yaw0 idle seat plain id role tag clip kind dist pause vendor nhom friend mate ban dat sideOf back gone sat spot sp mov hop bx bz ox oz gx gz push jam ghost wait turnT h1 sx altT alt kerb ngo'.split(' ').concat(STATE).map((k) => [k, undefined]));
+const TRONG = Object.fromEntries('head hunch tone code hairC hatC items hold left leftC pid b mood re re0 trip act v hand off mid path s dir lat x z y gy yaw yaw0 idle seat plain id role tag clip kind dist pause vendor nhom friend mate ban dat sideOf back thua tap gone sat spot sp mov hop bx bz ox oz gx gz push jam ghost wait turnT h1 sx altT alt kerb ngo'.split(' ').concat(STATE).map((k) => [k, undefined]));
 
 export class Crowd {
   constructor(scene, world, nav, humanLod, quality, mats, human, humanFar = null) {
@@ -160,7 +160,7 @@ export class Crowd {
     const far = this._lx !== undefined && Math.hypot(px - this._lx, pz - this._lz) > 60; this._lx = px; this._lz = pz; if (far) { this.folkT = 0; this.quick = true; }
     for (let i = P.length - 1; i >= 0; i--) { const a = P[i]; if (a.gone || (a.x - px) ** 2 + (a.z - pz) ** 2 > 11025) this.drop(i); }
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
+    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } if (this.warming) this.hut = 0; if ((this.hut = (this.hut || 0) - dt) <= 0) for (let k = 0; k < 3 && P.length < want; k++) { const n = P.length; this.spawn(px, pz, cam); if (P.length === n && !this.warming) { this.hut = 0.15; break; } } // tìm một chuyến đi tốn công: hụt thì nghỉ một nhịp, đừng thử lại mỗi khung
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
     const X = this.xy; for (let i = 0; i < P.length && i * 2 < X.length; i++) { X[i * 2] = P[i].x; X[i * 2 + 1] = P[i].z; } // chỗ đứng của mọi người lúc đầu khung, để xem ai đang chắn lối
