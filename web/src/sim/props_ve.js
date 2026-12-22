@@ -23,9 +23,9 @@ export class VeDo {
   get tris() { let t = 0; for (const L of this.luoi) t += (L.m.geometry.index.count / 3) * L.n; return t; }
   // xếp lại từ đầu: khi một ô phố hiện ra hay mất đi
   xep(ds) {
-    const dem = NHOM.map(() => 0); for (const o of ds) dem[oCua(o)[0]]++;
+    const dem = NHOM.map(() => 0); for (const o of ds.values()) dem[oCua(o)[0]]++;
     this.luoi.forEach((L, i) => { if (dem[i] > L.cap) { L.cap = Math.ceil(dem[i] * 1.4 / 64) * 64 + 64; const g = L.m.geometry, dyn = (n) => new THREE.InstancedBufferAttribute(new Float32Array(L.cap * n), n).setUsage(THREE.DynamicDrawUsage); g.dispose(); L.m.dispose(); L.m.instanceMatrix = dyn(16); g.setAttribute('aTint', dyn(3)); g.setAttribute('aChon', dyn(1)); } L.n = 0; L.cho.clear(); });
-    for (const o of ds) { const [i, j] = oCua(o), L = this.luoi[i], g = L.m.geometry, k = L.n++, t = g.attributes.aTint.array, c = o.mau || TRANG; o.khe = k; o.luoi = i; g.attributes.aChon.array[k] = j; t[k * 3] = c[0]; t[k * 3 + 1] = c[1]; t[k * 3 + 2] = c[2]; this.ghi(o, L); }
+    for (const o of ds.values()) { const [i, j] = oCua(o), L = this.luoi[i], g = L.m.geometry, k = L.n++, t = g.attributes.aTint.array, c = o.mau || TRANG; o.khe = k; o.luoi = i; g.attributes.aChon.array[k] = j; t[k * 3] = c[0]; t[k * 3 + 1] = c[1]; t[k * 3 + 2] = c[2]; this.ghi(o, L); }
     for (const L of this.luoi) { L.m.count = L.n; L.m.visible = L.n > 0; const g = L.m.geometry; if (!L.n) continue; for (const a of [L.m.instanceMatrix, g.attributes.aTint, g.attributes.aChon]) { a.clearUpdateRanges(); a.needsUpdate = true; } }
   }
   ghi(o, L) { const s = o.an ? 0 : o.co || 1; this._q.set(o.q[0], o.q[1], o.q[2], o.q[3]); this._p.set(o.x, o.y, o.z); this._s.set(s, s, s); this._m.compose(this._p, this._q, this._s).toArray(L.m.instanceMatrix.array, o.khe * 16); }

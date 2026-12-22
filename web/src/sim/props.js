@@ -27,7 +27,7 @@ export class Props {
   doiO() {
     this.D.ngay = Math.floor((this.sim.clock.t - 270) / 1440); if (this.held) { this.D.lech.set(this.held[0], [...this.held[1], this.D.ngay]); this.held = null; } // một ngày của quán bắt đầu lúc 4 giờ rưỡi sáng
     const L = this.sim.g.chunks.loaded; let doi = false; for (const [k, ds] of this.o) { const c = L.get(k); if (c && c.lod === 0) continue; this.botO(k, ds); doi = true; }
-    for (const [k, c] of L) if (c.lod === 0 && c.props && !this.o.has(k)) { this.themO(k, c); doi = true; } if (doi) { this.ve.xep(this.D.ds.values()); this.D.moi.clear(); this.t4 = 0; } }
+    for (const [k, c] of L) if (c.lod === 0 && c.props && !this.o.has(k)) { this.themO(k, c); doi = true; } if (doi) { this.ve.xep(this.D.ds); this.D.moi.clear(); this.t4 = 0; } }
   botO(k, ds) { const P = this.sim.g.player.pos, giu = []; for (const o of ds) { if (o === this.tay || (o.tay || o.trong ? false : this.D.lech.has(o.id) && (o.x - P.x) ** 2 + (o.z - P.z) ** 2 < 8100)) { giu.push(o); continue; } this.don.bo(o); this.ghiCho(o, true); this.D.bot(o); this.viec.delete(o); } this.o.delete(k); if (giu.length) this.o.set(`le${k}`, giu); if (`${k}`.startsWith('le')) return; for (const q of this.quan.values()) if (q.o === k) this.quan.delete(q.v); }
   themO(k, c) {
     const p = c.props, D = this.D, ds = [], R = (v) => Math.round(v * 10), S = this.sim, le = this.o.get(`le${k}`); this.o.delete(`le${k}`); if (le) ds.push(...le); // món của ô này đang ở trong tay hoặc nằm lạc gần đây: nhận lại

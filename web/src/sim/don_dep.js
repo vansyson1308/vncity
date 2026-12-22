@@ -29,7 +29,7 @@ export class DonDep {
   constructor(props, sim) { this.P = props; this.sim = sim; this.N = new Map(); this.no = new Map(); this.daNoi = new Map(); this.t2 = 0; this.t1 = 0; this.xet = 0; this.onT = new Map(); this.sau = []; this.mang = null; this.dem = { di: 0, xong: 0, bo: 0, giay: 0 }; }
   get C() { return this.sim.g.crowd; }
   chu(o) { return o.owner ? this.C.all.find((a) => a.pid === o.owner && !a.gone) || null : null; }
-  noi(a, k, sec = 3) { const S = this.sim, L = LOI[k], q = L[(hash(a.b.s, (S.clock.play | 0) & 63) * L.length) | 0], [x, y] = xung(a.b), vi = q[0].replace(/\{a\}/g, x).replace(/\{b\}/g, y).replace(/\{A\}/g, hoa(x)).replace(/\{B\}/g, hoa(y)), line = [vi, q[1]]; if (S.by.talk.offers) S.say(a, line, sec); else S.g.hud.toast(line[lang() === 'en' ? 1 : 0], sec + 1, S.by.talk.name(a) || undefined, a.b.fem ? '👵' : '🧓', true); }
+  noi(a, k, sec = 3) { const S = this.sim, L = LOI[k], q = L[(hash(a.b.s, (S.clock.play | 0) & 63) * L.length) | 0], [x, y] = xung(a.b), vi = q[0].replace(/\{a\}/g, x).replace(/\{b\}/g, y).replace(/\{A\}/g, hoa(x)).replace(/\{B\}/g, hoa(y)), line = [vi, q[1]]; if (S.by.talk.offers) S.say(a, line, sec); else S.g.hud.toast(line[lang() === 'en' ? 1 : 0], sec + 1, S.memory.level(a.pid) > 1 ? a.b.name : undefined, a.b.fem ? '👵' : '🧓', true); }
   hen(giay, fn) { this.sau.push([this.sim.clock.play + giay, fn]); }
   // chỗ này người chơi có đang nhìn thấy không
   thayDuoc(x, z) { const e = this.sim.g.camera.matrixWorld.elements, dx = x - e[12], dz = z - e[14], d = Math.hypot(dx, dz); if (d < 9) return true; if (d > 62) return false; const l = Math.hypot(e[8], e[10]) || 1; return (dx * -e[8] + dz * -e[10]) / (d * l) > 0.4; }
