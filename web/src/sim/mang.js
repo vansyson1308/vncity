@@ -90,13 +90,13 @@ export class Mang {
     if (!best) return null; const k = best.e * 2 + (this.one[best.e] ? (this.one[best.e] > 0 ? 0 : 1) : best.side ? 0 : 1); return { k, s: k & 1 ? this.len[best.e] - best.s : best.s, d: best.d };
   }
 
-  // đường đi từ cuối cung a tới đầu cung b (A*): trả về [a, ..., b], hoặc null. car: chỉ đi đường đủ rộng. salt: mỗi người một nết chọn đường
-  route(a, b, car = false, salt = 0) {
+  // đường đi từ cuối cung a tới đầu cung b (A*): trả về [a, ..., b], hoặc null. car: 1 ô tô, chỉ đi đường đủ rộng; 2 xe buýt, chỉ đi phố lớn. salt: mỗi người một nết chọn đường
+  route(a, b, car = 0, salt = 0) {
     const { d, seen, done, via, heap: h, st, out, X, Z } = this, z = ++this.stamp, s = this.to(a), t = this.from(b), tx = X[t], tz = Z[t]; if (a === b) return null; h.n = 0; d[s] = 0; seen[s] = z; h.push(0, s); let open = 0;
     while (h.n) {
       const u = h.pop(); if (done[u] === z) continue; done[u] = z; open++;
       if (u === t) { const o = [b]; let v = t; while (v !== s) { const k = via[v]; o.push(k); v = this.ends[k]; if (o.length > 400) return null; } o.push(a); this.open = open; return Uint16Array.from(o.reverse()); }
-      for (let q = st[u], e1 = st[u + 1]; q < e1; q++) { const k = out[q], e = k >> 1; if (u === s && k === (a ^ 1)) continue; const r = this.R[e], K1 = this.kind[e]; if (car && !(K1 <= 3 && this.w[e] >= CAR_W)) continue;
+      for (let q = st[u], e1 = st[u + 1]; q < e1; q++) { const k = out[q], e = k >> 1; if (u === s && k === (a ^ 1)) continue; const r = this.R[e], K1 = this.kind[e]; if (car && !(K1 <= (car > 1 ? 2 : 3) && this.w[e] >= (car > 1 ? 7 : CAR_W))) continue;
         const v = this.ends[k ^ 1], g = d[u] + ((this.len[e] / COST[K1]) * (1 + (((e * 7 + salt * 13) & 15) / 15) * 0.25) + 1.2) * (r.closed ? 40 : 1); if (seen[v] !== z || g < d[v]) { d[v] = g; seen[v] = z; via[v] = k; const ex = X[v] - tx, ez = Z[v] - tz; h.push(g + (Math.sqrt(ex * ex + ez * ez) / COST[0]) * 1.15, v); } }
     }
     return null;
@@ -111,6 +111,13 @@ export class Mang {
       if (!B.length || this.kind[m >> 1] > K.secondary || B.every((k) => this.w[k >> 1] < 6)) continue;
       c.sig = { gA: this.kind[m >> 1] === K.primary ? 34 : 29, off: Math.abs(c.x * 7 + c.z * 13) % CYCLE }; for (const k of c.inn) if (this.kind[k >> 1] <= K.residential) this.ph[k] = off(k) > 0.55 ? 1 : 0; this.sig.push(c);
     }
+  }
+  // Chỗ dựng cột đèn cho từng hướng vào nút: lề phải, ngang vạch dừng, không đứng trên lòng đường nào. Hướng nào không có chỗ dựng cột thì coi như KHÔNG có đèn;
+  // nút nào không đủ cột cho cả hai pha thì bỏ hẳn. Xe chỉ nghe đèn ở hướng có cột, nên không bao giờ dừng vì một cái đèn vô hình.
+  posts(onRoad) {
+    const o = [0, 0, 0, 0], P = []; this.sig = this.sig.filter((c) => {
+      const L = []; for (const k of c.inn) { if (this.ph[k] < 0) continue; const e = k >> 1, hw = this.w[e] / 2; let q = null; for (let b = 0.4; b < 8 && !q; b += 1.5) for (let d = 0.55; d < 2.2 && !q; d += 0.5) { this.along(k, Math.max(0, this.len[e] - this.t1(k) - b), o); const x = o[0] - o[3] * (hw + d), z = o[1] + o[2] * (hw + d); if (!onRoad(x, z) && !P.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 2)) q = { k, x, z, tx: o[2], tz: o[3], reach: hw + d }; } if (q) L.push(q); else this.ph[k] = -1; }
+      const ok = [0, 1].every((p) => L.some((q) => this.ph[q.k] === p)); if (!ok) { for (const k of c.inn) this.ph[k] = -1; c.sig = null; return false; } P.push(...L); return true; }); return P;
   }
   // khuya nháy vàng: qua 23 giờ tới 5 giờ, ai nấy tự nhìn nhau mà đi (giờ này là đoán)
   static asleep(h) { return h >= 23 || h < 5; }

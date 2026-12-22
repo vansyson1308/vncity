@@ -21,7 +21,7 @@ const blank = () => ({ x: 0, z: 0, y: 0, vx: 0, vz: 0, r: 0.25, who: null, vat: 
 
 export class Flow {
   constructor(world, nav, quality, seed = 1) {
-    this.nav = nav; this.world = world; this.q = quality; this.maxBikes = quality.traffic; this.maxCars = quality.cars; this.net = new Mang(world); this.r = rng(seed); this.trips = new Trips(this.net, world, this.r);
+    this.nav = nav; this.world = world; this.q = quality; this.maxBikes = quality.traffic; this.maxCars = quality.cars; this.net = new Mang(world); this.net.poles = this.net.posts((x, z) => nav.onRoad(x, z)); this.r = rng(seed); this.trips = new Trips(this.net, world, this.r);
     // đồ thị cho nơi khác đọc (world/hours.js rào phố): đường tới cấp phố nhỏ, KHÔNG bỏ cạnh ngắn (bỏ cạnh dưới 4 m là đứt 212 mấu nối ở ngã tư)
     this.edges = []; this.nodes = new Map(); this.byEdge = [];
     this.net.R.forEach((r, i) => { if (r.kind > K.residential) return; const p = r.p, e = { r, p, cum: r.cum, len: r.len, w: r.w, kind: r.kind, oneway: r.flags & F_ONEWAY ? (r.flags & F_REVERSE ? -1 : 1) : 0, n0: key(p[0], p[1]), n1: key(p[p.length - 2], p[p.length - 1]), i: this.edges.length, trap: false }; this.edges.push(e); this.byEdge[i] = e; for (const n of [e.n0, e.n1]) { let l = this.nodes.get(n); if (!l) this.nodes.set(n, (l = [])); l.push(e); } });
@@ -71,7 +71,7 @@ export class Flow {
     const r = this.r, id = this.id++, N = this.net, a = { viec: VIEC[T.viec].vi, tu: T.tu, toi: T.toi, dang: 'đang chạy', id, type, x: 0, z: 0, y: 0, yaw: 0, v: this.warming ? 3 + r() * 3 : 5, acc: 0, lean: 0, lat: 0, latT: 0, r: TY[type].r, ma: T.viec, route: T.route, i, s, end: T.end, xa: T.xa, far: false, lo: 0, hi: 0, want: 0, pref: 0.2 + r() * 0.8, pace: 0.82 + r() * 0.4, bold: r(), early: type < 3 && r() < 0.15 ? 1 + r() * 3 : 0,
       Q: new Float32Array(NS * 4), nq: 0, bb: [0, 0, 0, 0], tk: 1e9, tj: -1, tn: 0, tp: 0, blk: null, hold: 0, red: 0, stuck: 0, force: 0, gh: 0, back: 0, stop: null, dwell: 0, why: '', over: false, tt: r() * 0.12, ac: 0, n3: id % 3, alert: false, wait: 0, honk: r() * 4, hitT: 0, grow: 1, ep: this.epoch, gx: 0, gz: 0, nx: null, pud: 0, spl: 0, vl: 0, coat: null, wear: false, coatAt: 0.05 + hash(id, 7) * 1.02, pal: 0, box: false, ran: 0, slot: 0, mate: null, tint: null, tint2: null };
     if (type < 3) { const u = r(); if (T.viec === 'giao' || T.viec === 'lay') a.box = true; else if (T.viec === 'om') a.pal = 1; else if (T.viec === 'don' || T.viec === 'dua') a.pal = 0.68; else if (u < 0.2) a.pal = 1; }
-    this.turns(a); this.lane(a); a.lat = a.latT = a.want; N.at(a.route, i, s, a.lat, this.o); this.put(a); this.sample(a); if (this.paint) this.paint(a); this.agents.push(a); return a;
+    if (a.type < 3) a.wear = a.coatAt < this.coat; this.turns(a); this.lane(a); a.lat = a.latT = a.want; N.at(a.route, i, s, a.lat, this.o); this.put(a); this.sample(a); if (this.paint) this.paint(a); this.agents.push(a); return a;
   }
   put(a) { const o = this.o; a.x = o[0]; a.z = o[1]; a.yaw = Math.atan2(o[2], o[3]); a.y = this.net.R[a.route[a.i] >> 1].elev ? this.height(a.route[a.i], a.s) : 0; }
   height(k, s) { const e = k >> 1; return roadY(this.net.R[e], k & 1 ? this.net.len[e] - s : s); }
@@ -96,7 +96,7 @@ export class Flow {
   post(h, day) {
     const L = this.posts(h, day), cap = Math.max(3, Math.round(this.maxBikes * 0.12)); let have = 0; for (const a of this.agents) if (a.slot && a.dwell > 0) have++;
     for (const q of L) { if (have >= cap) return; if (this.agents.some((a) => a.slot === q.id)) continue; const w = this.kerb(q); if (!w) continue; const N = this.net, o = this.o, type = hash(q.id, 2) < 0.55 ? 0 : 1; N.at([w.k], 0, w.s, N.w[w.k >> 1] / 2 - 0.45, o); if (!this.clearAt(o[0], o[1], 0, 3.6) || (!this.warming && this.seen(o[0], o[1])) || Math.hypot(o[0] - this.eye.x, o[1] - this.eye.z) < 9) continue;
-      const T = this.trips.make(w.k, w.s, type, h, q.viec, null, { ten: w.ten }); if (!T) continue; const a = this.add(type, T, 0, w.s); a.slot = q.id; a.dwell = Math.max(5, (q.till - h) * 360); a.why = a.dang = q.why; a.lat = a.latT = N.w[w.k >> 1] / 2 - 0.45; a.v = 0; N.at(a.route, 0, a.s, a.lat, o); this.put(a); a.pal = 0; a.after = q.viec === 'om' ? 1 : q.viec === 'don' ? 0.68 : 0; a.box = q.viec === 'giao'; have++; if (!this.warming) return; }
+      const T = this.trips.make(w.k, w.s, type, h, q.viec, null, { ten: w.ten }); if (!T) continue; const a = this.add(type, T, 0, w.s); a.slot = q.id; a.dwell = Math.max(5, (q.till - h) * (this.sim && this.sim.clock ? Math.min(3600, this.sim.clock.rate) : 360)); a.why = a.dang = q.why; a.lat = a.latT = N.w[w.k >> 1] / 2 - 0.45; a.v = 0; N.at(a.route, 0, a.s, a.lat, o); this.put(a); a.pal = 0; a.after = q.viec === 'om' ? 1 : q.viec === 'don' ? 0.68 : 0; a.box = q.viec === 'giao'; have++; if (!this.warming) return; }
   }
 
   // ----- vật tránh -----
@@ -159,12 +159,13 @@ export class Flow {
     if (this.sigOn && N.ph[k] >= 0 && !(a.force > 0)) { const st = N.light(k, t), d = rem - t1 - 1.2 - T.hl; if (st && d > -0.8) { const run = st === 2 && N.togo < a.early, can = st === 1 && d < (v * v) / 4.4; if (!run && !can) { const x = idm(d, 0); if (x < acc) { acc = x; blk = DEN; } } else if (run && d < 2) a.ran = 1; } }
     // xe quanh mình, chiếu lên quãng đường sắp đi
     const near = this.neighbours(a), L = this.L; if (this.mine && Math.abs(this.me.x - a.x) < 26 && Math.abs(this.me.z - a.z) < 26 && Math.abs(this.me.y - a.y) < 2) near.push(this.me);
-    let nL = 0, meet = false; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), sq = a.force > 0 ? -0.22 : a.stuck > 3 ? 0.02 : 0.12, dl = a.latT - a.lat, reach = n * DS, bb = a.bb;
+    let nL = 0, meet = false, sL = -99, sR = 99; const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), sq = a.force > 0 ? -0.22 : a.stuck > 3 ? 0.02 : 0.12, dl = a.latT - a.lat, reach = n * DS, bb = a.bb;
     for (const b of near) {
       if (a.force > 0 && a.gh === b.id) continue; const TB = TY[b.type], dx = b.x - a.x, dz = b.z - a.z, rr = T.hl + TB.hl + reach + 1; if (dx * dx + dz * dz > rr * rr) continue; const bfx = Math.sin(b.yaw), bfz = Math.cos(b.yaw);
       // thân xe b nằm đâu trên đường của mình: al dọc, la ngang
       let bi = 0, bd = 1e9; for (let i = 0, q = 0; i < n; i++, q += 4) { const ex = b.x - Q[q], ez = b.z - Q[q + 1], d = ex * ex + ez * ez; if (d < bd) { bd = d; bi = i; } }
       const q = bi * 4, qx = Q[q + 2], qz = Q[q + 3], ex = b.x - Q[q], ez = b.z - Q[q + 1], al = bi * DS + ex * qx + ez * qz, la = -ex * qz + ez * qx, cb = bfx * qx + bfz * qz, sb = Math.abs(bfx * qz - bfz * qx), wl = TB.hl * Math.abs(cb) + TB.hw * sb, W1 = T.hw + TB.hw * Math.abs(cb) + TB.hl * sb + sq, gap = al - T.hl - wl, vb = b.v * cb;
+      if (al > -T.hl - wl && gap < 0.25 && Math.abs(la) > 0.02) { const m = a.lat + la - (la > 0 ? W1 : -W1); if (la > 0) { if (m < sR) sR = m; } else if (m > sL) sL = m; } // ngay bên hông: không ép vào nhau
       if (al > -T.hl - wl && al < reach + wl) { const E = L[nL] || (L[nL] = { gap: 0, la: 0, W: 0, v: 0 }); nL++; const f = (bi / n) * 2.2; E.gap = gap; E.la = la + dl * (f < 1 ? f : 1); E.W = W1; E.v = vb; if (cb < -0.5) meet = true; }
       if (al > 0.2 && Math.abs(la) < W1 && al < reach + wl) { // thân xe b đang chắn đường mình
         if (gap < -0.25 && al < T.hl * 0.8) continue; // đang kề nhau: để phần ngang lo
@@ -181,6 +182,8 @@ export class Flow {
       let mine = a.tk !== b.tk ? a.tk < b.tk : a.id < b.id; if (sa < 2.2 && sB > 3.5) mine = true; if (sB < 2.2 && sa > 3.5) mine = false; if (a.force > 0) mine = true; if (b.me) mine = false;
       if (!mine) { const d = sa - T.hl - TB.hw - 0.45, x = d < 0.4 ? idm(Math.max(0.1, d), 0) : Math.max(-4.5, (d / (tB + 0.15) - v) * 2.2); if (x < acc) { acc = x; blk = b; } } // lăn chậm tới cho vừa lúc xe kia qua khỏi
     }
+    // lối ra đang tắc thì dừng trước vạch, đừng đứng giữa ngã tư (xe máy liều thì vẫn chen)
+    if (J >= 0 && rem > t1 && rem - t1 < 14 && (a.type > 2 || a.bold < 0.6) && !(a.force > 0)) { const box = this.box(a, J, rem), d = rem - t1 - 0.8 - T.hl; if (d > -0.5) for (let i = 0; i < nL; i++) { const E = L[i], rear = E.gap + T.hl; if (E.v < 0.5 && E.v > -0.2 && Math.abs(E.la) < E.W && rear > rem - t1 && rear < box + 2 * T.hl + 0.6) { const x = idm(Math.max(0.1, d), 0); if (x < acc) acc = x; break; } } }
     // làn ảo: chấm điểm vài vị trí ngang, chọn chỗ đi được nhanh nhất
     a.n3++; if (a.n3 % 3 === 0 || blk || (W && W.length)) {
       const bike = a.type < 3, step = bike ? 0.55 : 0.5, K1 = bike ? 3 : 1, lo = W && W.length && !meet && bike ? Math.min(a.lo, -a.hi * 0.5) : a.lo; let best = -1e9, bl = a.latT; // có người trước mặt mà chiều kia trống: được lấn qua tim đường
@@ -191,6 +194,7 @@ export class Flow {
       }
       a.latT = bl;
     }
+    if (sL < sR) a.latT = clamp(a.latT, Math.max(sL, -a.hi), Math.max(Math.min(sR, a.hi), -a.hi)); // đã lỡ cọ thì hai bên giãn dần ra
     // vật tránh: tốc độ cho phép với chỗ đã chọn
     if (W) for (const w of W) { const x = this.pass(a, w, a.latT - a.lat); if (x < v + 0.5) { const q = Math.max(-7.5, (x - v) / (x < v ? 0.22 : 0.5)); if (q < acc) { acc = q; blk = w; risky = x < 1; } } }
     if (this.train && this.train.active && this.train.near < 400 && this.train.blocks(a.x, a.z, a.y, fx, fz)) { acc = -5; blk = DEN; } // tàu qua: cả phố đứng đợi
@@ -198,6 +202,8 @@ export class Flow {
     if (a.dwell > 0) { acc = -4; blk = null; }
     a.acc = acc; a.blk = blk; a.red = blk === DEN || (blk && blk.red && v < 1.5) ? 1 : 0; a.hold = blk && v < 0.4 ? 1 : 0; a.risky = risky;
   }
+  // quãng từ xe tới khi ra khỏi nút giao J
+  box(a, J, rem) { const N = this.net, R = a.route; let d = rem; for (let i = a.i + 1; i < R.length; i++) { const k = R[i]; if (N.cl[N.ends[k ^ 1]] !== J) return d + N.trim[k]; d += N.len[k >> 1]; } return d; }
   // vật tránh nào liên quan tới quãng đường sắp đi: toạ độ dọc al, ngang l0, vận tốc theo hai chiều ấy
   watch(a, Q, n) {
     const O = this.WL; O.length = 0; const T = TY[a.type], R = n * DS + 6; for (const w of this.walkers) {
@@ -221,7 +227,7 @@ export class Flow {
   emit(type, a, e = {}) { const S = this.sim; if (!S || this.warming) return null; return S.bus.emit(type, { x: a.x, z: a.z, who: `xe:${a.id}`, ...e }); }
   beep(a) { this.honks.push([a.x, a.z, a.type]); a.honk = 2.5 + this.r() * 3; a.wait = 0; const f = a.blk && a.blk.from; this.emit('coi_xe', a, { mag: 0.5, from: f || null, to: a.blk && a.blk.who ? a.blk.who : a.blk && a.blk.id ? `xe:${a.blk.id}` : undefined }); }
   // phố phía trước vừa rào: tìm lối khác từ ngã tư tới
-  detour(a) { a.ep = this.epoch; const R = a.route; let bad = false; for (let i = a.i + 1; i < Math.min(R.length, a.i + 40); i++) if (this.net.R[R[i] >> 1].closed) bad = true; if (!bad) return; const p = this.net.route(R[a.i], R[R.length - 1], a.type >= 3); if (p) { a.route = p; a.i = 0; a.stop = null; this.turns(a); } }
+  detour(a) { a.ep = this.epoch; const R = a.route; let bad = false; for (let i = a.i + 1; i < Math.min(R.length, a.i + 40); i++) if (this.net.R[R[i] >> 1].closed) bad = true; if (!bad) return; const p = this.net.route(R[a.i], R[R.length - 1], a.type === 5 ? 2 : a.type >= 3 ? 1 : 0); if (p) { a.route = p; a.i = 0; a.stop = null; this.turns(a); } }
 
   // Bóp còi: xe phía trước trong 14 m dạt sang bên, nhường đường.
   scare(x, z, fx, fz) { for (const a of this.agents) { const dx = a.x - x, dz = a.z - z, f = dx * fx + dz * fz; if (f < 0.5 || f > 14 || dx * dx + dz * dz > 200 || a.dwell > 0) continue; const s = dx * fz - dz * fx; if (Math.abs(s) > 2.2) continue; a.latT = clamp(a.latT + 1.4, a.lo, a.hi); a.v *= 0.85; a.tt = 0.5; } }

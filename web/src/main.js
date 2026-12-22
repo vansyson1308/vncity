@@ -113,7 +113,7 @@ async function boot() {
 
   // phần sống của thành phố: dân phố, sự kiện, trí nhớ (src/sim). shot, fresh: không đọc cũng không ghi bản lưu cũ
   let store = null; try { store = window.localStorage; } catch { store = { getItem: () => null, setItem() {}, removeItem() {} }; }
-  const sim = new Sim({ scene, camera, world, nav, mats, quality, sky, season, weather, hours, chunks, fields, player, cam, input, traffic, crowd, train, passport, fares, hud, audio, sites, params, R }, { storage: store, fresh: params.has('fresh') });
+  const sim = new Sim({ scene, camera, world, nav, mats, quality, sky, season, weather, hours, chunks, fields, player, cam, input, traffic, crowd, train, passport, fares, hud, audio, sites, params, R }, { storage: store, fresh: params.has('fresh') }); traffic.sim = sim;
 
   // ----- điểm xuất phát: bờ hồ, trước cổng đền Ngọc Sơn, nhìn về cầu Thê Húc lúc chiều vàng -----
   let sx = 124, sz = -211, syaw = -1.67, resumed = false;
