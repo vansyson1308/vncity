@@ -13,10 +13,10 @@ Mười một chỗ, giờ khác nhau, mỗi chỗ một lượt 2 đến 3 phú
 | Lần đổi việc mỗi người, mỗi 5 phút | 0 | ≥ 1 | ≥ 5,5 | ≥ 2,9 |
 | Đi xa năm phút rồi về, gặp lại người còn quanh đấy | 0 | ≥ 70% | 352/352 | 135/135 |
 | Người đi bộ dịch nhanh hơn 4 m/s | 1.255 lần/30 phút | 0 | 0 | 0 |
-| Thời gian xe đè lên xe khác, chỗ nặng nhất | tới 28% | < 2% | **1,2% đến 2,6%** qua bốn lượt | 0,3% đến 1,0% |
+| Thời gian xe đè lên xe khác, chỗ nặng nhất | tới 28% | < 2% | **1,2% đến 2,6%** qua bốn lượt | 0,2% đến 1,0% |
 | Người, xe hiện ra hay biến mất trước mắt | tới 168 xe/2 phút | 0 | 0 | 0 |
 | Người thấy trong một khung, bốn chỗ phố cổ | 0 đến 1,3 (Nhẹ) | ≥ 3 | 25,1 · 21,1 · 5,5 · 7,7 | 5,5 · 6,6 · **2,0** · 4,0 |
-| Khung không có người lẫn xe | 9/11 chỗ quá nửa (Nhẹ) | < 20% | ≤ 1% | Hồ Gươm 6:18: **6% đến 44%** tuỳ lượt; Ngõ Phất Lộc 15 đến 20%; các chỗ khác ≤ 13% |
+| Khung không có người lẫn xe | 9/11 chỗ quá nửa (Nhẹ) | < 20% | ≤ 1% | Hồ Gươm 6:18: **6% đến 44%** tuỳ lượt; Ngõ Phất Lộc 14 đến 20%; các chỗ khác ≤ 13% |
 
 Số là của bản cuối; chỗ ghi khoảng là qua mấy lượt đo trong ngày trên bốn bản dựng sát nhau. Đo lại bằng `node tools/nguong.mjs --dist=… --q=high|low`. Chữ đậm là chưa đạt. Phần người đổi hướng khi bị xe chạm và đồ thấp có thân chặn nằm trong bài kiểm `body` và `props`.
 

@@ -133,7 +133,7 @@ export class Crowd {
     if (len < 12) return false; W.at(e, legs[legs.length - 1].s1, u); T.legs = legs; T.len = len; T.s = 0; T.dir = 1; T.from = { x: a.x, z: a.z, xa: true }; T.to = { x: u[0], z: u[1], xa: true }; return true;
   }
   // c thôi đi cùng q: nhận lấy chặng đường đang đi mà tự đi tiếp, q vào cửa nào thì c vào cửa ấy, không ai đứng trơ giữa phố hay tan biến
-  part(c, q) { c.mate = null; c.dat = null; if (q.trip && !c.trip) c.trip = { ...q.trip, id: `${q.trip.id}:${c.pid}`, b: c.b, one: 1, wait: 0 }; if (q.nhom) q.nhom = q.nhom.filter((x) => x !== c); if (q.friend === c) { q.friend = (q.nhom && q.nhom[0]) || null; q.dat = null; } }
+  part(c, q) { c.mate = null; c.dat = null; if (q.trip && !c.trip) c.trip = (q.trip.to && q.trip.to.sit && this.life && this.life.leaveSeat({ b: c.b, x: c.x, z: c.z, yaw: c.yaw, pid: `${q.trip.id}:${c.pid}` })) || { ...q.trip, id: `${q.trip.id}:${c.pid}`, b: c.b, one: 1, wait: 0 }; /* bạn đưa tới tận ghế rồi về: cái ghế ấy chỉ có một chỗ */ if (q.nhom) q.nhom = q.nhom.filter((x) => x !== c); if (q.friend === c) { q.friend = (q.nhom && q.nhom[0]) || null; q.dat = null; } }
 
   // trời đổi rét, đổi nóng hẳn: cả phố thay áo (gọi lúc màn hình tối hoặc đang mở bảng)
   dress(cold) { const d = Math.abs(cold - (this.worn ?? cold)); this.cold = cold; if (this.worn === undefined) this.worn = cold; if (d < 0.2) return; this.worn = cold; while (this.people.length) this.drop(this.people.length - 1); this.folk = []; this.folkT = 0; this.quick = this.fresh = true; }
@@ -199,6 +199,7 @@ export class Crowd {
       if (a.re && (a.re.t -= dt) <= 0) a.re = null;
       if (a.lt > 0) a.lt -= dt;
       if (!a.idle) {
+        if (a.sat && !a.den) { if ((a.satT = (a.satT || 0) + dt) > 40) { a.satT = 0; const R = this.life && this.life.leaveSeat(a); if (R) { a.trip = R; a.sat = false; a.spot = null; } } } else if (a.satT) a.satT = 0; // ngồi xuống mà quá giờ, hay chỗ đã có người, nên không được nhận vào hàng ghế: đứng dậy về
         const pd = Math.hypot(px - a.x, pz - a.z), T = a.trip, re = a.re, toi = re && re.to ? re.to : a.di || null; // toi: đang phải bước tới một chỗ ngoài lộ trình
         let v = a.v, face = null; if (a.pause > 0) { a.pause -= dt; v = 0; } if (a.hold === 'quet' && a.act === 'quet') v *= 0.55; if (a.c === 'ngoixuong') v = 0; if (re) { if (re.v !== undefined) v *= re.v; if (re.side && a.path) a.push = clamp((a.push || 0) + re.side * dt, -0.6, 1.6); if (re.look) face = re.look; }
         // mưa mà không có ô: chạy, gặp mái hiên thì nép vào đợi
@@ -237,14 +238,16 @@ export class Crowd {
           hop = Math.min(d, a.sp * dt); if (d > 1e-4 && hop > 0) { a.x += (dx / d) * hop; a.z += (dz / d) * hop; } if (hop < a.sp * dt * 0.5) a.sp *= Math.exp(-dt * 6); v = hop / Math.max(dt, 1e-4); if (d > 0.4) { tx = tx * 0.5 + (dx / d); tz = tz * 0.5 + (dz / d); } a.dist += hop; a.bx = a.x; a.bz = a.z; a.hop = hop; if (a.den && a.spot) { const k = Math.min(1, dt * 5); a.x += (a.spot.x - a.x) * k; a.z += (a.spot.z - a.z) * k; v = hop = a.sp = a.hop = 0; } } // đã ngồi thì yên trên ghế
         { const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz), r = player.mode === 'bike' ? 0.85 : 0.6; if (d < r && Math.abs((a.y || 0) - player.y) < 2) { const nx = d > 0.02 ? dx / d : tz, nz = d > 0.02 ? dz / d : -tx; a.x = px + nx * r; a.z = pz + nz * r; } } // không ai đi xuyên qua mình
         const ghe = a.spot && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 1.4; if (pd < 40 && !a.sat && !ghe && !(a.ghost > 0 && (a.ghost -= dt))) { const pt = this._pt || (this._pt = { x: 0, z: 0 }); pt.x = a.x; pt.z = a.z; if (this.nav.collide(pt, 0.28)) { const ex = pt.x - a.x, ez = pt.z - a.z, el = Math.hypot(ex, ez), ek = Math.min(1, Math.max(0.02, 1.3 * dt) / el); a.x += ex * ek; a.z += ez * ek; /* tường đẩy ra không nhanh hơn 1,3 m/s: vừa đủ chặn người đang đi, không làm ai bật ra */ if (a.ox !== undefined) hop = Math.min(hop, Math.hypot(a.x - a.ox, a.z - a.oz)); if (a.hop > 0 && Math.hypot(a.x - (a.ox ?? 1e9), a.z - (a.oz ?? 1e9)) < a.hop * 0.4) { a.jam = (a.jam || 0) + dt; a.push = Math.max(-0.75, (a.push || 0) - dt * 0.7); if (a.jam > 3) { a.jam = 0; a.ghost = 1.5; } } } else a.jam = 0; a.ox = a.x; a.oz = a.z; } // vướng góc nhà, cột: dạt ra mép đường, quá ba giây thì lách qua
+        // muốn đi mà sáu giây không nhích nổi nửa mét (lọt giữa đám bàn ghế xô lệch, đêm không ai dọn) thì len ra, đừng giậm chân tới sáng
+        if (a.thoat > 0) a.thoat -= dt; else if (!re && !toi && !a.sat && !(a.pause > 0) && !a.vendor && (a.mate ? Math.hypot(a.mate.x - a.x, a.mate.z - a.z) > 2.2 : T && T.wait <= 0 && a.v > 0 && !(this.train && this.train.active))) { if (!a.moc6 || (a.x - a.moc6[0]) ** 2 + (a.z - a.moc6[1]) ** 2 > 0.25) { a.moc6 = [a.x, a.z]; a.dung6 = 0; } else if ((a.dung6 += dt) > 6) { a.moc6 = null; a.thoat = 2.5; } } else a.moc6 = null;
         // đồ đổ nằm giữa lối: thấy từ hai ba mét thì bước chéo sang bên, chạm tới thì lách sát mép chứ không giẫm lên
-        if (this.vat && pd < 60 && a.mov && !a.sat && !ghe && !toi && !(a.ghost > 0)) for (const q of this.vat) {
+        if (this.vat && pd < 60 && a.mov && !a.sat && !ghe && !toi && !(a.ghost > 0) && !(a.thoat > 0)) for (const q of this.vat) {
           const dx = a.x - q.x, dz = a.z - q.z, d2 = dx * dx + dz * dz; if (d2 > 7 || q.tay || Math.abs((q.y || 0) - (a.y || 0)) > 1) continue; const tl = Math.hypot(tx, tz) || 1, ux = tx / tl, uz = tz / tl, ben = dz * ux - dx * uz, m = ben >= 0 ? 1 : -1, f = -(dx * ux + dz * uz);
           if (f > -0.1 && Math.abs(ben) < 0.62) a.push = clamp((a.push || 0) + m * a.hand * dt * 1.7, -0.75, 1.6);
           if (d2 < 0.24) { const d = Math.sqrt(d2) || 0.01, k = Math.min(0.49 - d, 1.4 * dt), sx = d > 0.05 ? dx / d : -uz * m, sz = d > 0.05 ? dz / d : ux * m; a.x += sx * k - uz * 0.6 * dt * m; a.z += sz * k + ux * 0.6 * dt * m; hop = Math.min(hop, Math.hypot(a.x - X0, a.z - Z0)); }
         }
         // người đang ngồi, đang đứng bán: vòng qua họ. Chỉ trừ lúc đã sát cái ghế của mình (55 cm); ghế phía trong thì vòng quanh người ngồi ngoài mà vào, mà ra
-        if (pd < 100 && a.mov && !a.sat && !(ghe && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 0.3) && !(toi && (toi.x - a.x) ** 2 + (toi.z - a.z) ** 2 < 1.4) && !(a.len > 0 && (a.len -= dt))) {
+        if (pd < 100 && a.mov && !a.sat && !(ghe && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 0.3) && !(toi && (toi.x - a.x) ** 2 + (toi.z - a.z) ** 2 < 1.4) && !(a.thoat > 0) && !(a.len > 0 && (a.len -= dt))) {
           let cham = false; if (a.ne > 0) { a.ne -= dt; a.push = Math.max(-1.7, (a.push || 0) - dt * 1.5); }
           for (const f of this.folk) {
             const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3 || (f.pid && f.pid === a.pid)) continue;
