@@ -129,7 +129,7 @@ export class Player {
     // bước lên bó vỉa: nhấc người một nhịp và chậm lại chút; bước xuống thì chùng gối
     const gy = this.nav.groundY(p.x, p.z, this.y), dh = gy - (this.gy ?? gy); this.gy = gy; if (Math.abs(dh) > 0.07 && Math.abs(dh) < 0.4 && dt > 0) { this.hop = dh > 0 ? 0.6 : -1; const k = dh > 0 ? 0.72 : 0.92; this.vx *= k; this.vz *= k; this.speed *= k; }
     this.hop *= Math.exp(-dt * 7); this.y = damp(this.y, gy, 14, dt);
-const turn = wrapAngle(this.yaw - (this.yaw0 ?? this.yaw)) / Math.max(dt, 1e-3); this.yaw0 = this.yaw; this.lean = damp(this.lean, clamp(-turn * this.speed * 0.016, -0.17, 0.17), 8, dt); // vòng bên nào ngả người bên ấy
+    const turn = wrapAngle(this.yaw - (this.yaw0 ?? this.yaw)) / Math.max(dt, 1e-3); this.yaw0 = this.yaw; this.lean = damp(this.lean, clamp(-turn * this.speed * 0.016, -0.17, 0.17), 8, dt); // vòng bên nào ngả người bên ấy
     this.pitch = 0; this.accel = damp(this.accel || 0, (va - Math.max(0, along)) / Math.max(dt, 1e-4), 8, dt);
     // nhịp bước chân cho âm thanh
     if (this.speed > 0.4) { this.stepPhase += dt * (this.speed < 2 ? this.speed / 1.01 / 0.6 : this.speed / 2.4 / 0.385); if (this.stepPhase >= 1) { this.stepPhase -= 1; this.stepSide = !this.stepSide; this.onStep && this.onStep(this.speed); } }
@@ -201,7 +201,7 @@ const turn = wrapAngle(this.yaw - (this.yaw0 ?? this.yaw)) / Math.max(dt, 1e-3);
     const A = this.act;
     A.idle.setEffectiveWeight(w.idle); A.walk.setEffectiveWeight(w.walk); A.jog.setEffectiveWeight(w.jog); A.run.setEffectiveWeight(w.run);
     A.walk.timeScale = clamp(s / CLIP_SPEED.walk, 0.7, 1.7); A.jog.timeScale = clamp(s / CLIP_SPEED.jog, 0.8, 1.6); A.run.timeScale = clamp(s / CLIP_SPEED.run, 0.9, 1.9);
-    this.mixer.update(dt);
+    this.mixer.update(dt || 1e-4); // dt = 0 (vừa dịch chỗ) thì khung xương không được ghi lại, các góc bẻ thêm bên dưới sẽ cộng dồn: tay vung lên trời một khung
     { const h = this.bones.Bip01_Head; if (h) h.scale.setScalar(this.headless ? 0.001 : 1); } // nhìn bằng mắt mình: giấu đầu, vẫn thấy tay lái, chân bước, bóng mình
     if (riding) {
       this.model.position.set(0, -0.09, -0.3);

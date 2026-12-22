@@ -1,5 +1,5 @@
 // Mặt đường không phẳng: nắp cống, song chắn rác, miếng vá, ổ gà, vạch sơn. NGUỒN CHUNG cho bên vẽ và bên lái: cùng một con đường thì cùng một chỗ, lần nào cũng thế.
-// Bên vẽ (world/gen/ground.js) gọi roadMarks(r) rồi dán hình; bên lái (actors/bike-road.js) hỏi Holes.height, Holes.mark. Không three.js, không phụ thuộc hệ nào khác.
+// Bên vẽ (world/gen/ground.js) gọi roadMarks(r) rồi dán hình; bên lái (actors/bike-ride.js) hỏi Holes.height, Holes.mark. Không three.js, không phụ thuộc hệ nào khác.
 //
 // CÔNG THỨC (r.i: số thứ tự đường trong world.roads; hash: core/util.js; s: quãng dọc đường, lat: lệch phải tim đường, mét)
 //   bỏ qua đường xe không chạy, cầu nâng, ngắn dưới 16 m, hẹp dưới 3 m
@@ -8,7 +8,7 @@
 //   h < 0,30        nắp cống tròn, nửa cạnh 0,42 (gang bán kính 0,36), lat = (w − 0,5)·min(3; 0,4·w_đường)
 //   0,30 ≤ h < 0,72 miếng vá, nửa dài 0,7 + 2,2w, nửa rộng hw = 0,45 + 0,8·hash(i + k, 86), lat = (hash(i + k, 87) − 0,5)·2·max(0; room − hw − 0,4), chỉ khi room > hw + 0,2
 //   0,72 ≤ h < 0,84 vệt đào cáp, nửa dài 5 + 7w, nửa rộng 0,38, lat = ±max(0; room − 1,1), dấu theo hash(i + k, 88) < 0,5, đường dài hơn 40 m và thẳng
-//   h ≥ 0,84        trống bên hình miếng vá; bên này đặt Ổ GÀ khi hash(i + k, 101) < 0,75: nửa dài 0,22 + 0,2w, nửa rộng 0,17 + 0,16·hash(i + k, 102), lat = ±(0,25 + 0,55·hash(i + k, 104))·room, sâu 0,025 + 0,03·hash(i + k, 103)
+//   h ≥ 0,84        trống bên hình miếng vá; bên này đặt Ổ GÀ khi hash(i + k, 101) < 0,75 và phố từ hạng tertiary trở xuống (phố lớn được vá kịp): nửa dài 0,22 + 0,2w, nửa rộng 0,17 + 0,16·hash(i + k, 102), lat = ±(0,25 + 0,55·hash(i + k, 107))·room, dấu theo hash(i + k, 104) < 0,5, sâu 0,025 + 0,03·hash(i + k, 103)
 //   song chắn rác: mỗi bên s = 13 + 14·hash(i, 90 ± 1) + 27k, nửa dài 0,46, nửa rộng 0,17, lat = ±(w_đường/2 − 0,19)
 //   mọi thứ trừ nắp cống phải cách đường khác: không có lòng đường nào khác trong w_đường/2 + 4 m
 // Năm dòng đầu và song chắn rác trùng từng số với streetMarks của bên vẽ (đọc mã bên ấy ngày viết tệp này); độ cao và ổ gà là phần thêm ở đây.

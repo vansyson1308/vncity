@@ -28,7 +28,8 @@ export class BikeSys {
     const g = this.sim.g, k = d.m.k, w = d.g / 0.75; if (d.g > 0.25) { g.audio.thud && g.audio.thud(clamp(d.g * 0.09, 0.03, 0.16)); if (k === 'oga') this.buzz(clamp(d.g * 16, 8, 35)); if (d.g > 1 && !g.cam.calm) g.cam.shake = Math.max(g.cam.shake, Math.min(0.06, d.g * 0.03)); }
     this.last = d; if (d.v < 3.2 && k === 'oga') { if (!this.kh || this.kh.n.em_oga) return; this.feel('em_oga', 1); } else if (w > 1 && (k === 'oga' || k === 'cong') && d.v > 2.5) this.feel(k, w, { r: d.m.r, x: +d.m.x.toFixed(1), z: +d.m.z.toFixed(1), g: +d.g.toFixed(2) });
   }
-  slip(d) { const g = this.sim.g, wet = d.wet > 0.3 || d.pud > 0.3; if (g.audio.noise) g.audio.noise(0.22, wet ? 1500 : 900, wet ? 0.8 : 2.4, 0.05); this.buzz(25); this.lastSlip = d; this.feel(d.mat === 'la' ? 'truot_la' : !wet ? 'truot_kho' : `truot_${d.mat}`, 1, d); }
+  slip(d) { const g = this.sim.g, wet = d.wet > 0.3 || d.pud > 0.3; if (g.audio.noise) g.audio.noise(0.22, wet ? 1500 : 900, wet ? 0.8 : 2.4, 0.05); this.buzz(25); this.lastSlip = d; if (!wet && d.mat !== 'la' && Math.abs(this.P.ride.s.beta) < 0.1) return; // khô mà chỉ lết bánh thẳng: khách cảm là phanh gấp, không phải trượt
+    this.feel(d.mat === 'la' ? 'truot_la' : !wet ? 'truot_kho' : `truot_${d.mat}`, 1, d); }
   buzz(ms) { const g = this.sim.g; if (g.input.touch && !g.cam.calm && navigator.vibrate) navigator.vibrate(ms); }
   honk() { const k = this.kh; if (k && k.t - (k.others[k.others.length - 1] ?? -9) > 0.3) k.others.push(k.t); }
   water(dt) {
@@ -38,7 +39,7 @@ export class BikeSys {
       // ai đang đứng trong tầm nước: bên nào có người thì sự kiện chỉ về bên ấy, không ai thì chỉ về phía vỉa hè gần hơn
       let who = null, bd = 1e9, side = 1; const reach = 0.9 + 2.4 * mag; for (const a of this.sim.g.crowd.all) { if (a.gone) continue; const dx = a.x - P.pos.x, dz = a.z - P.pos.z, s = dx * fz - dz * fx, f = dx * fx + dz * fz; if (Math.abs(s) < reach && f > -1 && f < 2.2 && Math.abs(s) < bd && Math.abs((a.y || 0) - P.y) < 1) { bd = Math.abs(s); who = a; side = Math.sign(s) || 1; } } // s > 0: bên trái xe
       if (!who) { const h = this.sim.g.nav.nearestRoad(P.pos.x, P.pos.z, 12, (r) => r.veh); if (h) side = Math.sign((P.pos.x - h.px) * fz - (P.pos.z - h.pz) * fx) || 1; }
-      if (first || who) this.sim.bus.emit('bat_nuoc', { x: P.pos.x + fz * side * 0.8, z: P.pos.z - fx * side * 0.8, who: 'minh', to: who && who.pid ? who.pid : undefined, mag, v, sau: pud, dx: fz * side, dz: -fx * side }); if (mag > 0.45) this.feel('vung', mag * 1.6);
+      if (first || who) this.sim.bus.emit('bat_nuoc', { x: P.pos.x + fz * side * 0.8, z: P.pos.z - fx * side * 0.8, who: 'minh', to: who && who.pid ? who.pid : undefined, mag, v, sau: pud, dx: fz * side, dz: -fx * side }); if (first && mag > 0.35) this.feel('vung', mag * 1.6);
     } else if (this.spinT <= 0 && v > 5 && Math.min(R.f.wet, R.r.wet) > 0.6 && !this.sim.g.cam.first) { this.spinT = 0.14; this.spray.burst(P.pos.x - fx * 0.75, P.pos.z - fz * 0.75, -fx * 0.2, -fz * 0.2, v, 0.04); }
     this.lastPud = pud;
   }

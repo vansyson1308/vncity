@@ -62,7 +62,7 @@ const NOI = { ga_long_bien: 'ga', ga_ha_noi: 'ga', cho_long_bien: 'cholb', cho_d
 export function lyDo(place, k, h, n = 0) { const L = VIEC[NOI[place.id] || (place.kind === 'food' ? 'food' : 'khac')], gia = XUNG[k][2], ok = (o) => (o.gia === undefined || o.gia === gia) && (!o.h || (h >= o.h[0] && h < o.h[1]) || (h + 24 >= o.h[0] && h + 24 < o.h[1])); let q = L.filter(ok); if (!q.length) q = VIEC.khac; const gio = q.filter((o) => o.h); if (gio.length) q = gio; return q[n % q.length].l; }
 
 // ----- cảm nhận -----
-const NGUONG = { phanh: 0.42, vot: 0.2, cua: 0.44, xoc: 0.75 }; // g; vot thấp vì xe số chở hai người mở hết ga cũng chỉ được chừng ấy
+const NGUONG = { phanh: 0.42, vot: 0.183, cua: 0.44, xoc: 0.75 }; // g; vot thấp vì xe số chở hai người mở hết ga cũng chỉ được chừng ấy
 const NANG = { phanh: 0.05, phanh_nguoi: 0.01, phanh_xe: 0.025, vot: 0.035, cua: 0.045, truot: 0.09, oga: 0.05, cong: 0.025, bo: 0.02, via: 0.03, va: 0, va_xe: 0, vung: 0.04, coi_minh: 0.03, nhanh: 0.03 };
 const HON = { va: 9, va_xe: 8, truot: 7, phanh: 6, oga: 5, vung: 5, cua: 4, cong: 3, vot: 3, bo: 3, mua: 3, via: 2, nhanh: 2, coi_minh: 2, ket: 1, tanh: 1, coi_pho: 1, em_oga: 1, em: 0 };
 export class Khach {
@@ -87,8 +87,9 @@ export class Khach {
     const r = x.rain > 0.12; if (this.rainy === null) this.rainy = r; if (r && !x.roof) this.wetT += dt; if (r !== this.rainy) { this.turn = (this.turn || 0) + dt; if (this.turn > (r ? 1.5 : 5) && !(r && x.roof)) { this.rainy = r; this.turn = 0; this.hit(r ? 'mua' : 'tanh', 1); } } else this.turn = 0;
     while (this.horn.length && this.t - this.horn[0] > 9) this.horn.shift(); while (this.others.length && this.t - this.others[0] > 9) this.others.shift(); if (this.horn.length >= 4) { this.horn.length = 0; lose += this.hit('coi_minh', 1); } if (this.others.length >= 6) { this.others.length = 0; this.hit('coi_pho', 1); }
     if (this.calm > 40 && this.t > 40 && x.v > 3 && !this.n.em) this.hit('em', 1);
-    this.quiet -= dt; const w = this.wait; if (!w || this.t < w.t) return { lose, line: null }; this.wait = null; const g = goc(w.kind), again = this.t - (this[`_${g}`] ?? -99) < (w.pri >= 8 ? 12 : 28); if ((this.quiet > 0 && w.pri < 8) || again) return { lose, line: null };
-    const L = CAU[w.kind] || CAU[g]; if (!L) return { lose, line: null }; let u = this.used[w.kind]; if (u === undefined) u = Math.floor(this.rnd() * L.length); this.used[w.kind] = u + 1; this[`_${g}`] = this.t; this.quiet = 7; w.e.said = w.kind; return { lose, line: noi(L[u % L.length], this.k), kind: w.kind };
+    this.quiet -= dt; const w = this.wait; if (!w || this.t < w.t) return { lose, line: null }; this.wait = null; const g = goc(w.kind), again = this.t - (this[`_${g}`] ?? -999) < (w.pri >= 8 ? 12 : 28) * (this[`_n${g}`] || 1); // chuyện nào nói rồi thì lần sau thưa hơn, khỏi thành cái máy
+    if ((this.quiet > 0 && w.pri < 8) || again) return { lose, line: null };
+    const L = CAU[w.kind] || CAU[g]; if (!L) return { lose, line: null }; let u = this.used[w.kind]; if (u === undefined) u = Math.floor(this.rnd() * L.length); this.used[w.kind] = u + 1; this[`_${g}`] = this.t; this[`_n${g}`] = (this[`_n${g}`] || 0) + 2; this.quiet = 7; w.e.said = w.kind; return { lose, line: noi(L[u % L.length], this.k), kind: w.kind };
   }
   // Tiền thưởng theo cách đi thật: mỗi cú xóc, cú phanh trừ đi một ít; đội mưa mà vẫn êm thì thêm.
   tip(stars) { const s = stars >= 5 ? Math.max(0.12, 0.33 - 0.03 * this.jolt) : stars === 4 ? Math.max(0.05, 0.14 - 0.01 * this.jolt) : 0; return s ? s + (this.wetT > 20 ? 0.05 : 0) : 0; }
