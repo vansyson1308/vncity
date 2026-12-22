@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { T, pick, lang } from '../ui/i18n.js';
 import { skyU } from '../engine/sky.js';
 
-const NAMES = { vi: ['Chị Lan', 'Anh Tuấn', 'Bác Hoà', 'Em Vy', 'Cô Mai', 'Chú Dũng', 'Bà Tuyết', 'Anh Khoa', 'Chị Hương', 'Bạn Nam'], en: ['Ms Lan', 'Mr Tuấn', 'Uncle Hoà', 'Vy', 'Auntie Mai', 'Uncle Dũng', 'Granny Tuyết', 'Mr Khoa', 'Ms Hương', 'Nam'] };
+const NAMES = { vi: ['Chị Lan', 'Anh Quân', 'Bác Hoà', 'Em Vy', 'Cô Mai', 'Chú Dũng', 'Bà Tuyết', 'Anh Khoa', 'Chị Hương', 'Bạn Nam'], en: ['Ms Lan', 'Mr Quân', 'Uncle Hoà', 'Vy', 'Auntie Mai', 'Uncle Dũng', 'Granny Tuyết', 'Mr Khoa', 'Ms Hương', 'Nam'] };
 const FACES = ['🙋‍♀️', '🙋‍♂️', '🧓', '👩', '👩‍🦱', '👨', '👵', '🧑', '👩‍💼', '🧑‍🎓'];
 
 export class Fares {

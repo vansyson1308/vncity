@@ -12,6 +12,7 @@
     "lint": "eslint src dev tools",
     "reach": "node tools/reach_check.mjs",
     "physics": "node tools/physics_check.mjs",
+    "life": "node tools/life.mjs",
     "accept": "node tools/accept.mjs",
     "story": "node tools/story.mjs",
     "oldphotos": "node tools/oldphotos.mjs public/story",

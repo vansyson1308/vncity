@@ -249,7 +249,7 @@ async function boot() {
     if (!best) best = [f.x + 1.5 * c + 0.9 * s, f.z - 1.5 * s + 0.9 * c, f.yaw0];
     const paid = passport.money >= 5000; if (paid) { passport.money -= 5000; passport.save(); counts(); } else hud.toast(GREET.free[lang() === 'en' ? 1 : 0], 5, T('tea_who'), '👵', true); player.sit(...best, stoolMesh); cam.yaw = best[2] + Math.PI + 0.5; G.tea = { t: 9, x: best[0], z: best[1] }; if (paid) story.greet(`${Math.round(f.x)},${Math.round(f.z)}`); audio.click(); hud.hideCard(); };
   player.onStand = () => { G.tea = null; };
-  train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
+  train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); sim.bus.emit('tau', { x: train.nx, z: train.nz }); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
 
   Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
