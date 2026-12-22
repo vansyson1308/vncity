@@ -24,6 +24,14 @@ export class Sim {
   }
   // việc gần tay nhất
   prompt() { let best = null; for (const s of this.systems) if (s.offers) for (const o of s.offers(this) || []) if (!best || (o.pri || 0) - (best.pri || 0) > 0 || ((o.pri || 0) === (best.pri || 0) && o.d < best.d)) best = o; return (this.offer = best); }
+  // ----- dùng chung giữa các hệ -----
+  people(x, z, r, fn = null) { const out = []; for (const a of this.g.crowd.all) { if (!a.b || a.gone) continue; const d = Math.hypot(a.x - x, a.z - z); if (d <= r && (!fn || fn(a, d))) out.push([a, d]); } return out.sort((p, q) => p[1] - q[1]); }
+  find(pid) { return this.g.crowd.all.find((a) => a.pid === pid) || null; }
+  surface(x, z) { return this.by.surface.at(x, z); }
+  say(a, line, sec) { return this.by.talk.say(a, line, sec); }
+  react(a, re, cause = null) { return this.by.mind.react(a, re, cause); }
+  // tiền: số dương là nhận, số âm là trả; không đủ thì trả về false và không trừ
+  pay(n) { const P = this.g.passport; if (P.money + n < 0) return false; P.money += n; P.save(); this.g.counts(); return true; }
   store() { this.saveT = 0; if (!this.readonly) this.save.save(); }
   reset() { this.save.clear(); this.memory.m.clear(); for (const s of this.systems) if (s.reset) s.reset(this); }
 }

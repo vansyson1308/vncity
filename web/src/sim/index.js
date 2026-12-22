@@ -1,2 +1,10 @@
 // Nơi các hệ của phần sống ghi tên. Thứ tự ở đây là thứ tự chạy trong mỗi khung.
-export function install(sim) { return sim; }
+import { Surface } from './surface.js';
+import { Props } from './props.js';
+import { Mind } from './mind.js';
+import { Shop } from './shop.js';
+import { Talk } from './talk.js';
+import { Tales } from './tales.js';
+import { Fauna } from './fauna.js';
+import { Inspect } from './inspect.js';
+export function install(sim) { for (const S of [Surface, Props, Fauna, Mind, Shop, Talk, Tales, Inspect]) sim.add(new S()); return sim; }

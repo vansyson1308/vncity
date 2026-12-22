@@ -1,0 +1,45 @@
+# Hợp đồng giữa các hệ của thành phố sống
+
+Tài liệu cho người viết mã. Hệ nào cũng nằm trong `web/src/sim/`, cắm vào game qua một nhạc trưởng duy nhất (`sim.js`), và chỉ nói chuyện với nhau bằng những thứ dưới đây.
+
+## Một khung hình
+
+`sim.tick(dt)` (đồng hồ) → người chơi, xe, tàu, đám đông nhúc nhích → `sim.update(dt)`: bus phát sự kiện, rồi từng hệ theo thứ tự trong `index.js`: surface, props, fauna, mind, shop, talk, tales, inspect. Khi mở bảng hoặc chưa vào game thì `sim.update` không chạy. Khi `sim.g.story.busy` khác null là truyện đang diễn: không chen lời, không mở tình huống mới, không di chuyển người trong khung hình.
+
+Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), offers(sim) }`. `sim.by.<name>` để hệ khác gọi. `offers` trả về việc làm được bằng phím E: `[{ d, pri, text, act(sim) }]`; hỏi mỗi khung nên phải rẻ. Thứ tự ưu tiên ngoài cùng vẫn là truyện, cuốc xe, món ăn đóng dấu, rồi tới `offers`, rồi quán trà cũ.
+
+`sim.g`: scene, camera, world, nav, mats, quality, sky, season, weather, hours, chunks, fields, player, cam, input, traffic, crowd, train, passport, fares, hud, audio, sites, params, R, story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt.
+
+## Thời gian: `sim.clock`
+
+`t` phút tuyệt đối của thế giới, `h` giờ trong ngày, `day`, `dow` (0 thứ Hai … 6 Chủ nhật), `month`, `play` giây thật đã chơi, `rate` giây thật cho một giờ game (360), `jump` số phút vừa nhảy (0 là trôi bình thường), `rain`, `wind`, `night`, `cold`, `heat`, `nom`. Hệ nào tự đếm giờ thì phải xử lý `jump`. Cấm `Date.now()`; ngẫu nhiên có ảnh hưởng tới danh tính hay kết quả phải lấy từ `hash(seed, k)`.
+
+## Con người
+
+- Lý lịch: `bio(pid)` tất định: `{ id, name, fem, age, job, que, foreign, tinh: { coi, to, nong, nhat, tot, voi }, kid, old, con, vo, thich }`. Mã: `d:` dân phố, `q:` người quen đường, `v:` vãng lai, `s:` người của chỗ ngồi.
+- Thân thể (`sim.people(x, z, r)`, `sim.find(pid)`): `{ pid, b, x, z, y, yaw, act, trip, seat, role, sp, mood, re, vendor }`. Vị trí do `actors/crowd.js` quyết định; hệ khác không ghi vào x, z.
+- Muốn ai làm gì thì đặt phản ứng: `sim.react(a, { t, clip?, look?: {x, z}, turn?, v?, side? }, sựKiệnGốc)`. Không gán thẳng `a.clip`.
+- Người ở ghế mà đang bận nơi khác: thêm pid vào `crowd.away`.
+- Nhớ: `sim.memory.meet(pid)`, `.like(pid, ±)`, `.learn(pid, loại, { w, src, x })`, `.recall(pid, loại)`, `.level(pid)` 0 lạ, 1 biết mặt, 2 quen, 3 thân. `src` là `thay` nếu tự thấy, hoặc pid của người kể. Người chỉ được biết điều họ đã thấy, nghe, hoặc được kể.
+- Nói: `sim.say(a, [vi, en], giây)`.
+
+## Sự kiện: `sim.bus`
+
+`bus.emit(type, { x, z, who, to, mag, from, ... })`, `bus.on(type | [types] | '*', fn)`. `who` là `minh` cho người chơi, pid cho người, `xe:<số>` cho xe, `troi` cho thời tiết. Việc sinh ra từ một sự kiện khác **phải** truyền `from`. Bus tự chặn chuỗi sâu quá 5, gộp trùng trong 0,25 giây, và phát tối đa 24 việc mỗi khung. Loại sự kiện khai ở `EV` (`kinds.js`); hệ nào cần loại mới thì `Object.assign(EV, {...})` trong tệp của mình.
+
+Ai phát gì: xe của mình → `coi`, `va`, `bat_nuoc`; dòng xe → `coi_xe`, `va`, `suyt` (xe lướt sát người); đồ vật → `do`; thời tiết → `mua`, `sam`; tàu → `tau`; máy ảnh → `chup`; thoại → `chao`; quán → `het_hang`, `giao_hang`; chuyện phố → `chuyen`, `giup`, `tra_do`, `tu_tap`; thú → `cho_sua`, `chim_bay`.
+
+## Mặt đường, đồ vật, quán, xe
+
+- `sim.surface(x, z)` → `{ wet 0..1, puddle 0..1, mu }`.
+- `sim.by.props`: `near(x, z, r)`, `push(x, z, r, vx, vz, { who, from })`, `carrying()`. Vật: `{ id, kind, x, y, z, yaw, vx, vz, mass, owner, home: {x, z, yaw}, upset }`.
+- `sim.by.shop.at(x, z)` → `{ id, kind, open, stock, owner }`. Tiền: `sim.pay(±đồng)`.
+- Xe trong dòng (`traffic.agents`): `traffic.hazard(x, z, r, giây)` để cả dòng né một chỗ.
+
+## Lưu
+
+Ngăn riêng `hn-life-v1` trong localStorage, tách khỏi `hn-save-v2` (hộ chiếu, truyện). Mỗi hệ một ngăn con qua `save()/load()`; ngăn hỏng thì bỏ riêng ngăn ấy. Chỉ lưu phần khác đi vì người chơi. Không lưu lý lịch: tính lại được.
+
+## Ngân sách
+
+Cả phần sống ≤ 1,2 ms JS mỗi khung ở mức Vừa trên máy dựng (đo bằng `sim.cost`), không cấp phát mảng lớn mỗi khung, lệnh vẽ thêm ≤ 25, tải thêm ≤ 250 KB nén (thư viện nặng phải tải sau).
