@@ -6,6 +6,13 @@ Bản 5 của "Hà Nội Dạo Phố". Bốn bản trước dựng được mộ
 
 Một chiếc xe quệt vào ghế nhựa. Ghế đổ, lăn ra lòng đường. Có người với tay. Có người ngoái lại. Chiếc xe sau né. Bà chủ quán nhớ ai làm. Không ai viết sẵn đoạn ấy; nó xảy ra vì ghế có khối lượng, người có mắt, xe có phanh và bà chủ có trí nhớ. Người chơi có thể dựng ghế lên, xin lỗi, hoặc đi tiếp. Phố vẫn chạy.
 
+| | |
+|---|---|
+| ![Cậu giao hàng gọi Minh lấy nhầm hai suất bún chả](../img/web5_hai_minh.jpg) | ![Tàu sắp tới, bác hàng cà phê nhờ bê ghế](../img/web5_tau_den_be_ghe.jpg) |
+| ![Tạ Hiện dưới mưa tối, quán thu vào trong](../img/web5_ta_hien_mua.jpg) | ![Hàng Đào buổi chiều trên điện thoại, mức Nhẹ](../img/web5_dien_thoai.jpg) |
+
+Ảnh chụp thẳng từ trình duyệt, vẽ bằng phần mềm trên máy không có card đồ hoạ.
+
 ## Tám nguyên tắc, và cách tự kiểm
 
 | Nguyên tắc | Câu hỏi khi soát |

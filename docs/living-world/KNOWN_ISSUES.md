@@ -21,6 +21,7 @@ Cập nhật 22/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - Giờ khách du lịch đông (9 giờ rưỡi sáng, buổi tối ở Mã Mây) chỉ 13 tới 18 phần trăm người đi bộ là dân phố; phần còn lại là khách qua đường.
 - Chưa có cảnh dọn hàng đóng cửa cuối ngày: đồ rời thì có người dọn, cửa cuốn thì tự kéo.
 - Nửa đêm đám hát rong dọn đi trong một nhịp: loa và đàn biến mất chứ không thấy ai cất.
+- Ở chỗ ngồi san sát vẫn có người len xuyên qua một người đang ngồi, khi đã vòng bảy giây không thoát. Số lần đo ở BENCHMARKS.
 - Trường học chưa có cổng; giờ tan học chỉ là trẻ con và phụ huynh đi trên phố.
 
 ## Vật thể và xe

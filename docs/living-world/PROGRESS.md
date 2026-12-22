@@ -52,3 +52,6 @@ Hai bài kiểm mới chơi bằng chính phím bấm trong trình duyệt: `exp
 - **Hát rong tới bốn giờ sáng.** Đám hát rong và tò he ở lại suốt đêm thứ Sáu.
 - **Quán mở mà vắng chủ** sau cơn mưa, nếu Minh cứ đứng nhìn vào đó: luật "không ai hiện ra trước mắt" chặn luôn cả người có nhà ngay sau lưng. Giờ chủ quán bước từ cửa ra; mưa hắt thì lùi vào cửa đứng bán.
 - **Khách đứng đợi giữa lòng đường**, xe nhường mãi thành kẹt.
+- **Xem hết truyện, đóng game, mở lại thì rơi về chương ba.** Phần vá bản lưu hỏng ghim số chương tối đa là 3, trong khi truyện có bảy chương. Lỗi chỉ nằm trên nhánh, chưa ra bản mạng. Giờ `sim_check` thử mở lại đủ bảy chương.
+- **Kẹt giữa hai mâm ngồi thì đi xuyên qua.** Giờ vòng ra phía lòng đường trước, bảy giây không thoát mới len qua.
+- **Bà hàng nước kể tin đồn được nửa chừng thì câu chào chèn vào**, và ghế đổ ngay cạnh mà không nhắc vì quanh đó đông người.
