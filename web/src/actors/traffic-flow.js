@@ -25,7 +25,7 @@ export class Flow {
     // đồ thị cho nơi khác đọc (world/hours.js rào phố): đường tới cấp phố nhỏ, KHÔNG bỏ cạnh ngắn (bỏ cạnh dưới 4 m là đứt 212 mấu nối ở ngã tư)
     this.edges = []; this.nodes = new Map(); this.byEdge = [];
     this.net.R.forEach((r, i) => { if (r.kind > K.residential) return; const p = r.p, e = { r, p, cum: r.cum, len: r.len, w: r.w, kind: r.kind, oneway: r.flags & F_ONEWAY ? (r.flags & F_REVERSE ? -1 : 1) : 0, n0: key(p[0], p[1]), n1: key(p[p.length - 2], p[p.length - 1]), i: this.edges.length, trap: false }; this.edges.push(e); this.byEdge[i] = e; for (const n of [e.n0, e.n1]) { let l = this.nodes.get(n); if (!l) this.nodes.set(n, (l = [])); l.push(e); } });
-    this.agents = []; this.near = []; this.nearW = []; this.nearT = 0; this.honks = []; this.touch = 0; this.density = 1; this.rain = 0; this.coat = 0; this.train = null; this.sim = null; this.epoch = 0; this.damp = false;
+    this.agents = []; this.near = []; this.nearW = []; this.nearT = 0; this.honks = []; this.honkT = 0; this.touch = 0; this.density = 1; this.rain = 0; this.coat = 0; this.train = null; this.sim = null; this.epoch = 0; this.damp = false;
     this.t = 0; this.tick = 0; this.id = 1; this.head = new Array(2048).fill(null); this.hazards = []; this.walkers = []; this.pool = []; this.walkT = 0; this.slotT = 0; this.cam = { x: 0, z: 0, fx: 0, fz: 1 }; this.eye = { x: 0, z: 0 };
     this.hub = []; this.nl = []; this.L = []; this.WL = []; this.o = [0, 0, 0, 0]; this.stats = { ghost: 0, force: 0, jam: 0, pop: 0, done: 0, red: 0, cross: 0, near: 0 };
     this.me = { me: true, id: 0, type: 1, x: 0, z: 0, y: 0, yaw: 0, v: 0, Q: new Float32Array(NS * 4), nq: 6, bb: [0, 0, 0, 0], tk: -1e9, blk: null, hold: 0, dwell: 0, stuck: 0, force: 0, gx: 0, gz: 0, nx: null, vl: 0 }; this.mine = false;
@@ -51,7 +51,7 @@ export class Flow {
   survey(px, pz, h) {
     const N = this.net, W = this.nearW; this.near.length = W.length = 0; let all = 1, open = 1, sum = 0;
     for (let e = 0; e < N.ne; e++) { const r = N.R[e], b = r.bb; if (b[0] > px + FAR || b[2] < px - FAR || b[1] > pz + FAR || b[3] < pz - FAR) continue; const kd = N.kind[e]; if (kd < K.service) all += r.len; if (this.shut(e * 2) || !N.main[N.ends[e * 2]] || !N.main[N.ends[e * 2 + 1]]) continue; if (kd < K.service) open += r.len; if (r.len < 3) continue; this.near.push(e); W.push((sum += r.len * [3, 3, 2, 1, 0.1][kd])); }
-    this.hub.length = 0; for (const e of this.near) { if (N.len[e] < 8 || N.kind[e] > K.residential) continue; for (const k of [e * 2, e * 2 + 1]) if (N.ok(k)) { N.along(k, N.len[e] / 2, this.o); if ((this.o[0] - px) ** 2 + (this.o[1] - pz) ** 2 < 4900) for (let i = [4, 4, 2, 1][N.kind[e]]; i--;) this.hub.push(k); } } // cung ngay quanh người chơi: một phần dòng xe đi ngang qua đây
+    this.hub.length = 0; for (const e of this.near) { if (N.len[e] < 8 || N.kind[e] > K.residential) continue; for (const k of [e * 2, e * 2 + 1]) if (N.ok(k)) { N.along(k, N.len[e] / 2, this.o); if ((this.o[0] - px) ** 2 + (this.o[1] - pz) ** 2 < 14400) for (let i = [4, 4, 2, 1][N.kind[e]]; i--;) this.hub.push(k); } } // cung ngay quanh người chơi: một phần dòng xe đi ngang qua đây
     const g = (m, s) => Math.exp(-((h - m) ** 2) / (2 * s * s)); // phố đi bộ đóng bớt đường thì dòng xe cũng thưa theo, không dồn hết vào mấy phố còn lại
     this.density = clamp(0.42 + 0.58 * Math.max(g(8, 1.4), g(17.9, 1.7)) + 0.2 * g(12, 2), 0.15, 1) * (h > 22.5 || h < 5 ? 0.3 : 1) * (0.1 + 0.9 * (open / all));
   }
@@ -64,7 +64,7 @@ export class Flow {
       if (d > 90 && (dx * tx + dz * tz) / d < -0.1 && r() < 0.7) continue; // ở rìa thì ưu tiên xe đang chạy vào
       const y = N.R[e].elev ? this.height(k, s) : 0; if (!this.clearAt(x, z, y, car ? (type === 5 ? 200 : 80) : 16)) continue;
       const see = this.warming ? 0 : this.seen(x, z); if (see && see < 160) continue;
-      const via = type !== 5 && this.hub.length && r() < 0.6 ? this.hub[Math.floor(r() * this.hub.length)] : -1, T = (via >= 0 && this.trips.make(k, s, type, h, null, null, null, via)) || this.trips.make(k, s, type, h); if (!T) { if (!this.warming) return false; continue; } const a = this.add(type, T, 0, s); if (see) a.grow = 0; return a;
+      const via = type !== 5 && this.hub.length && r() < 0.45 ? this.hub[Math.floor(r() * this.hub.length)] : -1, T = (via >= 0 && this.trips.make(k, s, type, h, null, null, null, via)) || this.trips.make(k, s, type, h); if (!T) { if (!this.warming) return false; continue; } const a = this.add(type, T, 0, s); if (see) a.grow = 0; return a;
     }
     return false;
   }
@@ -231,7 +231,7 @@ export class Flow {
     let who = null, bd = 7.3; for (const p of S.g.crowd ? S.g.crowd.all : []) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd && !p.gone && !p.vip) { bd = d; who = p.pid; } } const P = S.g.player; if (Math.abs((P.y || 0) - a.y) < 2 && (P.pos.x - x) ** 2 + (P.pos.z - z) ** 2 < bd) who = 'minh'; if (who) { a.spl = this.t + 1.5; this.emit('bat_nuoc', a, { x, z, to: who, mag: clamp((a.pud * a.v) / 7, 0.15, 1) }); }
   }
   emit(type, a, e = {}) { const S = this.sim; if (!S || this.warming) return null; return S.bus.emit(type, { x: a.x, z: a.z, who: `xe:${a.id}`, ...e }); }
-  beep(a) { this.honks.push([a.x, a.z, a.type]); a.honk = 2.5 + this.r() * 3; a.wait = 0; const f = a.blk && a.blk.from; this.emit('coi_xe', a, { mag: 0.5, from: f || null, to: a.blk && a.blk.who ? a.blk.who : a.blk && a.blk.id ? `xe:${a.blk.id}` : undefined }); }
+  beep(a) { if (this.t < this.honkT) { a.honk = 0.6; return; } this.honkT = this.t + 0.35; this.honks.push([a.x, a.z, a.type]); a.honk = 2.5 + this.r() * 3; a.wait = 0; const f = a.blk && a.blk.from; this.emit('coi_xe', a, { mag: 0.5, from: f || null, to: a.blk && a.blk.who ? a.blk.who : a.blk && a.blk.id ? `xe:${a.blk.id}` : undefined }); }
   // phố phía trước vừa rào: tìm lối khác từ ngã tư tới
   detour(a) { a.ep = this.epoch; const R = a.route; let bad = false; for (let i = a.i + 1; i < Math.min(R.length, a.i + 40); i++) if (this.net.R[R[i] >> 1].closed) bad = true; if (!bad) return; const p = this.net.route(R[a.i], R[R.length - 1], a.type === 5 ? 2 : a.type >= 3 ? 1 : 0); if (p) { a.route = p; a.i = 0; a.stop = null; this.turns(a); } }
 

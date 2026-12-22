@@ -5,7 +5,7 @@ Mã: `web/src/sim/mang.js` (mạng đường, tìm đường, đèn), `web/src/a
 ## Một chiếc xe
 
 - Hiện ra giữa đường nhưng có lai lịch: `viec`, `tu`, `toi`, `dang`. Bốc việc theo giờ, tìm đường thật (A*) tới nơi đến, rồi chọn nơi đi sao cho chỗ đang chạy nằm hợp lý ở giữa. Quãng đã qua không tính.
-- Khoảng sáu phần mười số xe có lộ trình ghé ngang chỗ người chơi, miễn không vòng quá xa.
+- Gần nửa số xe có lộ trình ghé ngang một phố trong 120 m quanh người chơi, miễn không vòng quá xa. Đừng dồn cả vào một phố: đã thử, nút kế bên kẹt cứng.
 - Ga và phanh theo IDM. Lách bằng bảy vị trí ngang cách nhau 0,55 m. Hai quãng đường sắp cắt nhau thì ai có vé nhỏ hơn đi trước, người kia lăn chậm lại cho vừa kịp.
 - Vé chốt khi còn 20 m tới nút giao đã gộp. Lối ra đang tắc thì ô tô và phần lớn xe máy dừng trước vạch.
 - Nghĩ 20 lần mỗi giây khi có người trước mặt, 10 lần trong 45 m, thưa dần ra xa.
