@@ -8,4 +8,5 @@ import { Tales } from './tales.js';
 import { Fauna } from './fauna.js';
 import { Sound } from './sound.js';
 import { Inspect } from './inspect.js';
-export function install(sim) { for (const S of [Surface, Props, Fauna, Mind, Shop, Talk, Tales, Sound, Inspect]) sim.add(new S()); return sim; }
+import { BikeSys } from '../actors/bike-sys.js';
+export function install(sim) { for (const S of [Surface, BikeSys, Props, Fauna, Mind, Shop, Talk, Tales, Sound, Inspect]) sim.add(new S()); return sim; }

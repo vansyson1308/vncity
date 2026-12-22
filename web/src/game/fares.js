@@ -1,7 +1,7 @@
 // Cuốc xe ôm: khách đứng vẫy ở gần người chơi, đón lên, chở tới gần một điểm chưa đóng dấu (để mỗi cuốc dẫn tới
 // một nơi mới), trả tiền theo quãng đường và thưởng theo độ êm. Không có đồng hồ đếm ngược, không có thất bại.
 import * as THREE from 'three';
-import { T, pick } from '../ui/i18n.js';
+import { T, pick, lang } from '../ui/i18n.js';
 import { skyU } from '../engine/sky.js';
 
 const NAMES = { vi: ['Chị Lan', 'Anh Tuấn', 'Bác Hoà', 'Em Vy', 'Cô Mai', 'Chú Dũng', 'Bà Tám', 'Anh Khoa', 'Chị Hương', 'Bạn Nam'], en: ['Ms Lan', 'Mr Tuấn', 'Uncle Hoà', 'Vy', 'Auntie Mai', 'Uncle Dũng', 'Granny Tám', 'Mr Khoa', 'Ms Hương', 'Nam'] };
@@ -10,7 +10,7 @@ const FACES = ['🙋‍♀️', '🙋‍♂️', '🧓', '👩', '👩‍🦱', 
 export class Fares {
   constructor(scene, nav, passport, crowd) {
     this.nav = nav; this.passport = passport; this.crowd = crowd;
-    this.state = 'idle'; this.wait = 6; this.cust = null; this.dest = null; this.comfort = 1; this.penalty = 0; this.hits = 0; this.byeT = 0; this.total = 0; this.start = null;
+    this.state = 'idle'; this.wait = 6; this.cust = null; this.dest = null; this.comfort = 1; this.penalty = 0; this.hits = 0; this.byeT = 0; this.total = 0; this.start = null; this.khach = null;
     this.onEvent = null;
     // mốc vẫy khách và mốc trả khách: vòng sáng trên mặt đường
     const ring = new THREE.RingGeometry(1.75, 2.0, 36); ring.rotateX(-Math.PI / 2);
@@ -60,6 +60,8 @@ export class Fares {
   // Va quệt làm khách khó chịu. Cú nhẹ (bó vỉa) thì độ êm hồi lại dần; va chạm thật (từ 0,08 trở lên) để lại hậu quả tới hết cuốc:
   // penalty cộng dồn và là trần của độ êm, nên đâm hai lần thì không thể còn năm sao.
   bump(amount) { if (this.state !== 'ride') return; this.comfort = Math.max(0, this.comfort - amount); if (amount >= 0.08) { this.penalty = Math.min(0.9, this.penalty + amount); this.hits++; } }
+  // Khách khó chịu vì cách lái (phanh gấp, ổ gà, cua gắt...): trừ độ êm, không thành vết như va chạm, đi êm lại thì hồi dần (actors/bike-khach.js gọi)
+  ease(amount) { if (this.state === 'ride' && amount > 0) this.comfort = Math.max(0, this.comfort - amount); }
   cancel(player) { this.state = 'idle'; this.wait = 20; this.cust = null; this.dest = null; this.pickRing.visible = this.pickBeam.visible = this.dropRing.visible = this.dropBeam.visible = false; this.crowd.setGuest(null); if (player) player.passenger = false; }
 
   update(dt, player) {
@@ -77,14 +79,14 @@ export class Fares {
     }
     if (this.state === 'ride') {
       this.comfort = Math.min(1 - this.penalty, this.comfort + dt * 0.012);
-      // phanh gấp, vọt ga quá 5 m/s² (nửa g) làm khách chúi người: trừ dần độ êm (hồi lại được)
-      const g5 = Math.abs(player.accel || 0) - 5; if (g5 > 0) this.comfort = Math.max(0, this.comfort - g5 * 0.03 * dt);
+      // người ngồi sau chịu gia tốc nào thì khó chịu theo gia tốc ấy, dọc hay ngang cũng thế: quá 0,36 g thì độ êm tụt dần
+      const s = player.ride.s, g = Math.hypot(player.accel || 0, s.aLat || 0) / 9.81; if (g > 0.36) this.comfort = Math.max(0, this.comfort - (g - 0.36) * 0.35 * dt);
       const d = Math.hypot(this.dest.x - player.pos.x, this.dest.z - player.pos.z); this.left = d;
       if (player.mode !== 'bike') { /* xuống xe giữa chừng: khách vẫn chờ trên xe */ }
       if (d < 6 && Math.abs(player.speed) < 2 && player.mode === 'bike') {
-        const base = this.fareNow(), stars = this.comfort > 0.8 ? 5 : this.comfort > 0.6 ? 4 : this.comfort > 0.35 ? 3 : 2, tip = stars === 5 ? Math.round((base * 0.3) / 1000) * 1000 : stars === 4 ? Math.round((base * 0.1) / 1000) * 1000 : 0;
+        const base = this.fareNow(), stars = this.comfort > 0.8 ? 5 : this.comfort > 0.6 ? 4 : this.comfort > 0.35 ? 3 : 2, K = this.cust.sc ? null : this.khach, tip = K ? Math.round((base * K.tip(stars)) / 1000) * 1000 : stars === 5 ? Math.round((base * 0.3) / 1000) * 1000 : stars === 4 ? Math.round((base * 0.1) / 1000) * 1000 : 0;
         const P = this.passport; P.money += base + tip; P.rides++; P.save();
-        this.result = { base, tip, stars, hits: this.hits, comment: pick('c' + stars), name: this.cust.k, place: this.dest.place, sc: this.cust.sc };
+        this.result = { base, tip, stars, hits: this.hits, comment: K ? K.bye(stars)[lang() === 'en' ? 1 : 0] : pick('c' + stars), name: this.cust.k, place: this.dest.place, sc: this.cust.sc };
         const done = this.result, kerb = this.curbside(player.pos.x, player.pos.z, 1, 6); this.cancel(player); this.wait = 14;
         // khách xuống xe, đứng lại trên vỉa hè vẫy chào vài giây
         if (kerb) { this.crowd.setGuest(kerb.sx, kerb.sz, kerb.yaw, done.sc && done.sc.tint); this.byeT = 6; }
