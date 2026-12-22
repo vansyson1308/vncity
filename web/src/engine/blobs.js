@@ -15,7 +15,7 @@ export class Blobs {
     this.n = 0; const near = (a) => (a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < 4900;
     if (player.mode === 'bike') this.put(player.pos.x, player.y, player.pos.z, player.yaw, 0.55, 1.25); else { this.put(player.pos.x, player.y, player.pos.z, 0, 0.42, 0.42); const b = player.bikePos; this.put(b.x, b.y ?? player.y, b.z, b.yaw, 0.55, 1.2); }
     for (const a of crowd.all || crowd.people) if (near(a)) this.put(a.x, a.y ?? 0.16, a.z, a.yaw, 0.4, 0.42);
-    for (const a of crowd.thu || []) if (near(a)) this.put(a.x, a.y, a.z, a.yaw, a.meo ? 0.13 : 0.2, a.meo ? 0.24 : 0.42); // chó mèo (engine/critters.js)
+    for (const a of crowd.thu || []) if (near(a)) this.put(a.x, a.y, a.z, a.yaw, a.meo ? 0.16 : 0.26, a.meo ? 0.28 : 0.5); // chó mèo (engine/critters.js)
     for (const a of traffic.agents) if (near(a)) { const t = a.type; this.put(a.x, a.y || 0, a.z, a.yaw, t < 3 ? 0.55 : t === 5 ? 1.7 : 1.25, t < 3 ? 1.25 : t === 5 ? 5.9 : 2.7); }
     this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true;
   }
