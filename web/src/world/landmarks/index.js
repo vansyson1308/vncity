@@ -49,7 +49,7 @@ export async function buildLandmarks(scene, sites, mats, nav, world) {
       if (s.id === 'cau_the_huc' && modules['./ngoc_son_gate.js']) { const gate = await modules['./ngoc_son_gate.js'](); if (gate.moonPavilion) { g.push().move(0, 0, 46.2 + 1.7); gate.moonPavilion(g); g.pop(); } }
     } catch (e) { console.warn('landmark build', s.id, e); continue; }
     if (!g.count) continue;
-    const mesh = new THREE.Mesh(propGeometry(g.pack()), mats.landmark);
+    const mesh = new THREE.Mesh(propGeometry(g.pack()), ['thap_rua', 'cau_the_huc', 'ngoc_son_gate'].includes(s.id) ? mats.landmarkLake : mats.landmark);
     mesh.position.set(s.x, CURB + (s.lift || 0), s.z); mesh.rotation.y = s.yaw; mesh.castShadow = true; mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.name = s.id;
     scene.add(mesh); out.push({ site: s, mesh });
     // va chạm cho các khối đặc khai báo trong sites.js (toạ độ cục bộ)

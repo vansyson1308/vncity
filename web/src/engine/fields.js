@@ -28,7 +28,7 @@ const FULL_VS = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; g
 
 export class Fields {
   constructor(renderer, scene, quality) {
-    this.r = renderer; this.scene = scene; this.q = quality; const hi = quality.name !== 'low';
+    this.r = renderer; this.scene = scene; this.q = quality; const hi = quality.name !== 'low'; BOUNCE = hi;
     const N = quality.name === 'high' ? 512 : 256, L = quality.name === 'high' ? 640 : hi ? 448 : 320;
     const rt = (n, type, filter = THREE.LinearFilter, depth = false) => { const t = new THREE.WebGLRenderTarget(n, n, { type, minFilter: filter, magFilter: filter, depthBuffer: depth, generateMipmaps: false }); t.texture.colorSpace = THREE.NoColorSpace; return t; };
     this.light = rt(L, hi ? THREE.HalfFloatType : THREE.UnsignedByteType); this.hgt = rt(N, THREE.UnsignedByteType, THREE.LinearFilter, true);
@@ -65,16 +65,17 @@ export class Fields {
     skyU.uFld.value.set(cx, cz, 1 / LIGHT_SPAN, 1 / OCC_SPAN);
     const old = r.getRenderTarget(), ac = r.autoClear, cc = this._cc || (this._cc = new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.needsUpdate; r.getClearColor(cc); r.autoClear = true; r.setClearColor(0x000000, 0); r.shadowMap.needsUpdate = false;
     if (lit > 0.01) {
-      this.n = 0; const A = this.lamps, hh = hours < 6 ? hours + 24 : hours, t = skyU.uTime.value;
+      this.n = 0; let sang = 0; const A = this.lamps, hh = hours < 6 ? hours + 24 : hours, t = skyU.uTime.value;
       for (let i = 0; i < A.length; i += LAMP_STRIDE) {
         const x = A[i], z = A[i + 2]; if (Math.abs(x - cx) > H + 14 || Math.abs(z - cz) > H + 14) continue;
         const k = A[i + 4] | 0, off = A[i + 5]; if (off && hh > off) continue;
         let s = STR[k]; if ((k === 0 || k === 4) && ((x * 7.3 + z * 3.1) % 1 + 1) % 1 < 0.03) s *= 0.4 + 0.6 * Math.abs(Math.sin(t * 17 + x) * Math.sin(t * 3.1)); // vài bóng đèn già chập chờn
-        this.put(x, z, A[i + 3], 0, KIND[k], s, false);
+        this.put(x, z, A[i + 3], 0, KIND[k], s, false); { const r = Math.hypot(x - px, z - pz) / (A[i + 3] * 1.6); if (r < 1) sang += s * (1 - r) * (1 - r); }
       }
       for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 0.9 : 0.6, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
       if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 0.8, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
-      this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
+      if (player && player.mode !== 'bike') this.put(player.pos.x, player.pos.z, 6.5, 0, KIND[1], 0.16, false); // đi bộ khuya: một quầng rất nhẹ quanh chân, mắt người quen tối thấy được, màn hình thì không
+      this.sang = sang; this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
       this.lc.value.set(cx, cz, 1 / LIGHT_SPAN, 0); r.setRenderTarget(this.light); r.render(this.ls, this.cam0); this.dark = false;
     } else if (!this.dark) { this.dark = true; r.setRenderTarget(this.light); r.clear(); }
 
@@ -96,6 +97,11 @@ export class Fields {
   shelter(x, z) {
     const C = this.cpu; if (!C) return 0; const N = C.n, u = Math.floor(((x - C.x) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z - C.z) / OCC_SPAN + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) return 0;
     const o = (v * N + u) * 4; return (C.d[o] / 255) * HMAX > 2 ? (C.d[o + 1] > 128 ? 0.55 : 1) : 0;
+  }
+  // Nắng có rọi tới điểm (x, z) ở độ cao 1 m không (0..1): lần ngược về phía mặt trời trên bản đồ độ cao.
+  sunAt(x, z, L) {
+    const C = this.cpu; if (!C || L.y < 0.04) return 0; const N = C.n, l = Math.hypot(L.x, L.z) || 1e-3, k = L.y / l;
+    for (let s = 1.5; s < 46; s *= 1.28) { const h = 1 + s * k; if (h > HMAX) break; const u = Math.floor(((x + (L.x / l) * s - C.x) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z + (L.z / l) * s - C.z) / OCC_SPAN + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) break; if ((C.d[(v * N + u) * 4] / 255) * HMAX > h) return 0; } return 1;
   }
   // Tỉ lệ bầu trời bị che quanh một điểm (0 quảng trường, 1 ngõ hẹp dưới tán cây): cho mắt quen sáng tối và âm thanh vọng trong ngõ.
   enclosure(x, z) { let s = 0; for (let i = 0; i < 12; i++) { const a = i * 0.5236, r = i & 1 ? 3 : 7; s += this.shelter(x + Math.cos(a) * r, z + Math.sin(a) * r); } return s / 12; }
@@ -121,13 +127,26 @@ vec3 fieldLight(vec3 p, vec3 n) {
 float fieldAO(vec3 p, vec3 n) {
   vec4 o = occAt(p.xz + n.xz * 0.8); float h = max(p.y, 0.0);
   float a = 1.0 - 0.72 * o.b * exp(-h * 0.16); a *= 1.0 - (0.42 * o.g + 0.5 * o.a) * smoothstep(4.6, 1.5, h);
-  return a;
+  return 0.26 + 0.74 * a; // chỗ kín nhất vẫn còn ánh sáng dội qua lại giữa các bức tường; thiếu phần này thì gầm mái hiên đen như mực
 }`;
 
 // Gắn hai trường và sương vào một shader Lambert đã có varying vWPos, vWN và đã chèn SKY_GLSL + FIELD_GLSL.
+// Nắng rọi mặt phố rồi hắt ngược lên bức tường râm đối diện: đọc trường độ cao về phía mặt trời để biết khoảng đất trước tường có nắng không. Mức Nhẹ bỏ hẳn.
+let BOUNCE = true;
+const BOUNCE_GLSL = `
+uniform sampler2D uHgt;
+vec3 groundBounce(vec3 p, vec3 n) {
+  if (uSunDir.y < 0.05 || n.y > 0.7) return vec3(0.0);
+  float h = max(p.y, 0.0); vec2 q = p.xz + n.xz * (2.0 + 0.3 * min(h, 10.0)), s = uSunDir.xz / max(uSunDir.y, 0.14);
+  vec2 a = occUV(q + s * 3.5), b = occUV(q + s * 8.5), e = abs(b - 0.5); if (max(e.x, e.y) > 0.48) return vec3(0.0);
+  float lit = smoothstep(5.0, 2.2, texture2D(uHgt, a).r * ${HMAX}.0) * smoothstep(11.0, 7.0, texture2D(uHgt, b).r * ${HMAX}.0);
+  return uSunCol * vec3(0.62, 0.56, 0.46) * (uSunDir.y * lit * exp(-h * 0.17) * (0.75 - 0.25 * n.y));
+}
+`;
 export function litFragment(fs) {
+  if (BOUNCE) fs = fs.replace('void main() {', `${BOUNCE_GLSL}void main() {`);
   return fs
-    .replace('#include <aomap_fragment>', `{ vec3 fN = normalize(vWN); float fao = fieldAO(vWPos, fN); reflectedLight.indirectDiffuse *= fao; reflectedLight.indirectDiffuse += fieldLight(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb) * 3.0 * mix(1.0, fao, 0.35);
+    .replace('#include <aomap_fragment>', `{ vec3 fN = normalize(vWN); float fao = fieldAO(vWPos, fN); reflectedLight.indirectDiffuse *= fao; reflectedLight.indirectDiffuse += fieldLight(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb) * 3.0 * mix(1.0, fao, 0.35);${BOUNCE ? ' reflectedLight.indirectDiffuse += groundBounce(vWPos, fN) * BRDF_Lambert(diffuseColor.rgb);' : ''}
       reflectedLight.indirectDiffuse += uFlash * vec3(0.7, 0.8, 1.0) * diffuseColor.rgb * (0.4 + 0.6 * max(fN.y, 0.0)); }`)
     .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = applyHaze(gl_FragColor.rgb, vWPos);\n#include <tonemapping_fragment>')
     .replace('#include <fog_fragment>', '');

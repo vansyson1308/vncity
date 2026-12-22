@@ -10,7 +10,7 @@ const srgb2lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055
 
 // Chất liệu chi tiết: hoa văn bề mặt do shader vẽ theo vị trí (world/detail.js), không cần UV, không tốn dung lượng tải.
 // Dùng: g.color(0xa8553a).mat(MAT.brick).box(...); g.mat() để trở về mặt trơn.
-export const MAT = { none: 0, brick: 1, stone: 2, plaster: 3, tile: 4, wood: 5, rust: 6, concrete: 7, mossy: 8, pave: 9, lacquer: 10 };
+export const MAT = { none: 0, brick: 1, stone: 2, plaster: 3, tile: 4, wood: 5, rust: 6, concrete: 7, mossy: 8, pave: 9, lacquer: 10, tin: 11, weave: 12 };
 
 export class G {
   constructor() {

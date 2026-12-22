@@ -6,6 +6,7 @@ không bắn súng, không thua. Mã nguồn ở `web/`, bản chạy được �
 <https://vansyson1308.github.io/vncity/>.
 
 Bản 3 (ánh sáng, thời tiết, con người, đoàn tàu, khoảnh khắc): xem [docs/18](18-ha-noi-song.md).
+Bản 4 (truyện "Giao cho người trong ảnh", bốn mùa, phố theo giờ, bưu thiếp): xem [docs/19](19-giao-cho-nguoi-trong-anh.md).
 
 | | |
 |---|---|
@@ -114,8 +115,13 @@ Các kỹ thuật chính:
    trên dốc cầu. Xe rẽ nhờ nghiêng: v²·κ = g·tan φ, nghiêng tối đa 35°, ngả xe không quá 1,7 rad/s, nên vào cua gắt phải
    giảm tốc như ngoài đời. Đâm tường mất thành phần vận tốc vuông góc; va vào xe khác tính theo bảo toàn động lượng
    (ô tô 1,35 tấn gần như không suy suyển, xe máy thì cả hai cùng khựng). Người đi bộ 5,2 km/h, chạy 16 km/h, gia tốc
-   có hạn. `tools/physics_check.mjs` mô phỏng 25 phép thử (0 đến 40 km/h trong 4,2 giây, tối đa 81 km/h, phanh
-   40 về 0 trong 7,8 m...) và báo lỗi nếu lệch khỏi khoảng đo thực tế.
+   có hạn. `tools/physics_check.mjs` mô phỏng 58 phép thử (0 đến 40 km/h trong 4,2 giây, tối đa 81 km/h, phanh
+   40 về 0 trong 9,5 m kể cả phản xạ bóp phanh...) và báo lỗi nếu lệch khỏi khoảng đo thực tế.
+   Độ bám hỏi từng bánh (`actors/bike-dyn.js`): nhựa 0,75 khô 0,5 ướt, đá lát 0,65 và 0,4, vạch sơn 0,65 và 0,33, nắp cống
+   0,55 và 0,25; trượt thì đuôi văng tối đa chừng 22° rồi Minh chống chân, không bao giờ ngã. Hai lò xo trước sau, tải dồn
+   theo gia tốc. Ổ gà, nắp cống nằm cố định theo công thức ở đầu `world/holes.js`, bên vẽ và bên lái dùng chung. Người ngồi
+   sau (`actors/bike-khach.js`) kêu đúng cái vừa xảy ra; `tools/ride_check.mjs` kiểm việc đó, thêm `--web=kho` hoặc
+   `--web=mua` thì chạy trọn một cuốc trong trình duyệt.
 10. **Lối đi được kiểm chứng.** Tường rào để hở ở cổng thật (nút cổng của OSM) và ở mọi chỗ có lối đi cắt qua. Công
    trình dựng tay khai báo lối phải thông (`paths`) và khối đặc (`solid`); công trình kín lấy mặt bằng của chính mô
    hình làm va chạm. `tools/reach_check.mjs` loang trên lưới 0,4 m bằng đúng hàm va chạm của game để chắc rằng cả 44
@@ -177,7 +183,7 @@ npm run check      # dựng thử cả 756 ô phố bằng Node, kiểm ngân s�
 npm run build      # ra web/dist
 node tools/smoke.mjs   # kiểm thử khói trong Chromium (đặt CHROME_PATH nếu Playwright không có sẵn trình duyệt)
 npm run lint           # biến chưa khai báo, khai báo trùng
-npm run physics        # 25 phép thử vật lý so với số đo ngoài đời
+npm run physics        # 58 phép thử vật lý so với số đo ngoài đời
 npm run reach          # cả 44 điểm hộ chiếu có lối đi tới
 node tools/bench.mjs   # đo tải, nhịp khung, JavaScript, bộ nhớ khi chạy nhanh (docs/18)
 node tools/postcards.mjs shots   # chụp 11 góc bưu thiếp
@@ -196,7 +202,9 @@ npm run assets                         # sau khi đổi viewer/assets/walker.glb
 
 Tham số đường dẫn để chụp ảnh và dò lỗi: `?q=low|medium|high`, `?h=17.2` (cố định giờ), `?street=Phố Hàng Mã`,
 `?at=x,z` (mét, gốc ở Hồ Gươm, x hướng đông, z hướng nam), `?yaw=`, `?bike`, `?lang=en`, `?fresh` (bỏ vị trí đã
-lưu), `?wx=clear|haze|mist|cloudy|pour|drizzle|after_rain` (cố định thời tiết), `?first` (mắt mình), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình).
+lưu), `?wx=clear|haze|mist|cloudy|pour|drizzle|after_rain` (cố định thời tiết), `?first` (mắt mình), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình),
+`?debug=life` (bấm vào một người để xem họ đang làm gì, vì sao, nhớ gì), `?mua=9.55` (tháng, có phần lẻ), `?thu=0..6` (thứ Hai là 0),
+`?chuyen=<mã>` (mở thẳng một chuyện phố, mã nằm ở `web/src/sim/tales/`). Phần thành phố sống có tài liệu riêng: [living-world/](living-world/VISION.md).
 
 ### Xưởng vẽ: công cụ dựng và soát mô hình
 

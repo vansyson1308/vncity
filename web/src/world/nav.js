@@ -163,21 +163,13 @@ export class Nav {
 
   // Tia từ (x,z) theo hướng ngang (dx,dz) dài tối đa max. Tia ở độ cao y tại gốc và lên/xuống ky mét mỗi mét ngang;
   // chỉ tính bức tường cao hơn tia ngay tại chỗ tia cắt tường. Trả về khoảng cách chạm đầu tiên.
+  // Đi từng ô 16 m mà tia xuyên qua, gặp tường là dừng, nên nhẹ hơn hẳn cách quét vùng (bản quét còn trong tools/audio_check.mjs để đối chiếu).
   raycast(x, z, dx, dz, max, y = 0, ky = 0) {
-    let best = max;
-    const steps = Math.ceil(max / CELL) + 1;
-    const seen = this._seen || (this._seen = new Set()); seen.clear();
-    for (let s = 0; s <= steps; s++) {
-      const px = x + dx * Math.min(max, s * CELL), pz = z + dz * Math.min(max, s * CELL);
-      this.eachSeg(px, pz, CELL * 0.75, (sg, i) => {
-        if (sg[i + 4] < 0) return; // bờ nước không chắn tầm nhìn
-        const ax = sg[i] - x, az = sg[i + 1] - z, ex = sg[i + 2] - sg[i], ez = sg[i + 3] - sg[i + 1], den = dx * ez - dz * ex;
-        if (Math.abs(den) < 1e-9) return;
-        const tt = (ax * ez - az * ex) / den, u = (ax * dz - az * dx) / den;
-        if (tt > 0 && tt < best && u >= 0 && u <= 1 && sg[i + 4] >= y + ky * tt) best = tt;
-      });
-    }
-    return best;
+    const C = 16; let cx = Math.floor(x / C), cz = Math.floor(z / C), best = max, t = 0; const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ax = Math.abs(dx) > 1e-9 ? C / Math.abs(dx) : 1e9, az = Math.abs(dz) > 1e-9 ? C / Math.abs(dz) : 1e9; let nx = Math.abs(dx) > 1e-9 ? ((cx + (sx > 0 ? 1 : 0)) * C - x) / dx : 1e9, nz = Math.abs(dz) > 1e-9 ? ((cz + (sz > 0 ? 1 : 0)) * C - z) / dz : 1e9;
+    for (let n = 0; n < 90 && t < best; n++) {
+      const k = cx * 65537 + cz; for (const c of this.chunks.values()) { const l = c.cells.get(k); if (!l) continue; const g = c.segs; for (let j = 0; j < l.length; j++) { const i = l[j], h = g[i + 4]; if (h < 0) continue; const px = g[i] - x, pz = g[i + 1] - z, ex = g[i + 2] - g[i], ez = g[i + 3] - g[i + 1], den = dx * ez - dz * ex; if (den < 1e-9 && den > -1e-9) continue; const tt = (px * ez - pz * ex) / den; if (tt <= 0 || tt >= best) continue; const u = (px * dz - pz * dx) / den; if (u >= 0 && u <= 1 && h >= y + ky * tt) best = tt; } }
+      if (nx < nz) { t = nx; nx += ax; cx += sx; } else { t = nz; nz += az; cz += sz; }
+    } return best;
   }
 
   // Điểm trống gần nhất (không trong nhà, không dưới nước) quanh (x,z): dùng khi đặt người chơi, mốc nhiệm vụ.

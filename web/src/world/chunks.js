@@ -41,14 +41,14 @@ export class Chunks {
     { // mặt đất
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(m.ground.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.ground.nrm, 3, true));
-      g.setAttribute('aLayer', new THREE.BufferAttribute(m.ground.lay, 1)); g.setIndex(new THREE.BufferAttribute(m.ground.idx, 1));
+      g.setAttribute('aLayer', new THREE.BufferAttribute(m.ground.lay, 4)); g.setIndex(new THREE.BufferAttribute(m.ground.idx, 1));
       g.boundingSphere = sphere(2, 2);
       const mesh = place(new THREE.Mesh(g, M.ground)); mesh.receiveShadow = true;
     }
     if (m.deck) { // mặt cầu nâng: lưới riêng, có đổ bóng xuống đất
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(m.deck.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.deck.nrm, 3, true));
-      g.setAttribute('aLayer', new THREE.BufferAttribute(m.deck.lay, 1)); g.setIndex(new THREE.BufferAttribute(m.deck.idx, 1));
+      g.setAttribute('aLayer', new THREE.BufferAttribute(m.deck.lay, 4)); g.setIndex(new THREE.BufferAttribute(m.deck.idx, 1));
       g.boundingSphere = sphere(Math.max(4, m.deckTop || 12), 8);
       const mesh = place(new THREE.Mesh(g, M.ground)); mesh.castShadow = true; mesh.receiveShadow = true;
     }
@@ -69,7 +69,7 @@ export class Chunks {
     if (m.near) this.addDetail(c, m);
     if (m.far.idx.length) { c.far = place(new THREE.Mesh(propGeometry(m.far), M.prop)); c.far.visible = false; }
     // tường chắn hai bên dốc cầu cũng là vật cản như tường rào
-    c.folk = (m.extra && m.extra.folk) || null; let walls = m.extra && m.extra.walls;
+    c.folk = (m.extra && m.extra.folk) || null; c.shade = (m.extra && m.extra.shade) || null; c.venues = (m.extra && m.extra.venues) || []; c.doors = (m.extra && m.extra.doors) || new Float32Array(0); c.eaves = m.extra && m.extra.eaves; c.saddles = m.extra && m.extra.saddles; c.props = (m.extra && m.extra.props) || null; let walls = m.extra && m.extra.walls;
     if (m.ramp && m.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + m.ramp.length); if (walls) w.set(walls); w.set(m.ramp, walls ? walls.length : 0); walls = w; }
     this.nav.addChunk(key, m.col, m.shore, walls);
     this.loaded.set(key, c); this.lampsDirty = true;
@@ -80,8 +80,8 @@ export class Chunks {
   // lưới chi tiết bản gần (cây đủ tán, biển hiệu, ban công...) gắn vào ô đã có nền
   addDetail(c, m) {
     const mk = (pack, mat) => { const mesh = new THREE.Mesh(propGeometry(pack), mat); mesh.position.set(c.X0, 0, c.Z0); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.castShadow = true; this.group.add(mesh); c.meshes.push(mesh); return mesh; };
-    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; c.near.userData.occ = 2; }
-    if (m.leaf && m.leaf.idx.length) { c.leaf = mk(m.leaf, this.mats.leaf); c.leaf.userData.occ = 1; }
+    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; c.near.userData.occ = 2; c.near.customDepthMaterial = this.mats.coreShadow; }
+    if (m.leaf && m.leaf.idx.length) { c.leaf = mk(m.leaf, this.mats.leaf); c.leaf.userData.occ = 1; c.leaf.customDepthMaterial = this.mats.leafShadow; }
     c.detail = true; c.detailPending = false; c.lod = -1; this.occDirty = true;
   }
   attachDetail(m) { const c = this.loaded.get(m.cx * 1000 + m.cz); if (!c || c.detail) return; this.addDetail(c, m); this.applyLod(c, this.last.x, this.last.z); }
@@ -91,7 +91,7 @@ export class Chunks {
   }
 
   applyLod(c, px, pz) {
-    const d = Math.hypot(c.x - px, c.z - pz), lod = d < this.q.near ? 0 : 1;
+    const d = Math.hypot(c.x - px, c.z - pz), mep = Math.hypot(Math.max(0, Math.abs(c.x - px) - CS / 2), Math.max(0, Math.abs(c.z - pz) - CS / 2)), lod = d < this.q.near || mep < (c.lod === 0 ? 26 : 20) ? 0 : 1; // mep: tới mép ô. Đứng ở góc ô thì tâm ô xa 90 m, tính theo tâm thì ngay chỗ mình đứng thành bản xa: người ngồi mà không có ghế
     if (d < this.q.near + 70 && !c.detail && !c.detailPending) { c.detailPending = true; this.worker.postMessage({ type: 'chunk', cx: c.cx, cz: c.cz, only: 'detail' }); }
     else if (c.detail && d > this.q.near * 1.5 + 130) this.dropDetail(c);
     // chưa có chi tiết thì cứ để bản xa hiện, có rồi mới đổi (không bao giờ trống cây)
@@ -126,6 +126,7 @@ export class Chunks {
       this.pending.set(key, 1); this.worker.postMessage({ type: 'chunk', cx, cz, detail: Math.hypot(this.world.bounds.x0 + (cx + 0.5) * CS - px, this.world.bounds.z0 + (cz + 0.5) * CS - pz) < this.q.near + 70 });
     }
     if (this.lampsDirty && this.onLamps && !this.pending.size) { this.lampsDirty = false; this.onLamps([...this.loaded.values()].map((c) => c.lamps)); }
+    if (this.onDo) this.onDo(); // đồ rời của các ô vừa hiện, vừa khuất (sim/props.js): chạy cả lúc chưa vào game
   }
 
   // Số ô còn thiếu trong bán kính r quanh điểm (để màn hình tải biết khi nào vào game được).

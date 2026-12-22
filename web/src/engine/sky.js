@@ -6,6 +6,7 @@ import { clamp, lerp, smooth } from '../core/util.js';
 
 // Uniform dùng chung cho mọi vật liệu.
 export const skyU = {
+  uLake: { value: 1 }, // đèn trang trí quanh Hồ Gươm (world/hours.js)
   uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGroundCol: { value: new THREE.Color() },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(-0.4, 0.7, 0.5).normalize() },
   uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0.45 }, uWet: { value: 0 }, uLit: { value: 0 },
@@ -32,6 +33,7 @@ vec3 skyColor(vec3 d) {
   c += uSunCol * (s8 * s8 * s8 * 0.22 + s4 * s * 0.06); // s^24 và s^5, viết bằng phép nhân vì chạy cho mọi điểm ảnh
   return c;
 }
+float bay4(vec2 f) { ivec2 p = ivec2(f) & 3; int a = (p.x ^ p.y) & 1, b = p.y & 1, c = ((p.x ^ p.y) >> 1) & 1, d = (p.y >> 1) & 1; return (float(a * 8 + b * 4 + c * 2 + d) + 0.5) / 16.0; } // ma trận Bayer 4×4: chỗ khoét quanh máy quay thành lưới đều, không lấm tấm như nhiễu
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 // Không khí ẩm: vật càng xa càng tan vào đúng màu trời ở hướng đó (ngược nắng thì ngả vàng), cộng lớp sương là là mặt đất.
 vec3 applyHaze(vec3 c, vec3 wp) {
@@ -46,11 +48,11 @@ vec3 applyHaze(vec3 c, vec3 wp) {
 `;
 
 const KEYS = [ // theo góc cao mặt trời (độ)
-  { el: -18, zen: 0x05070f, hor: 0x1a1d2a, sun: 0x000000, si: 0, hemi: 0x3e4c7c, hg: 0x2e2722, hi: 0.8, fog: 0x15171f, exp: 1.5 },
-  { el: -8, zen: 0x0a1430, hor: 0x2b3048, sun: 0x000000, si: 0, hemi: 0x4a60a0, hg: 0x3a322e, hi: 0.95, fog: 0x20253a, exp: 1.45 },
+  { el: -18, zen: 0x05070f, hor: 0x1a1d2a, sun: 0x000000, si: 0, hemi: 0x3e4c7c, hg: 0x3a322c, hi: 1.15, fog: 0x15171f, exp: 1.6 },
+  { el: -8, zen: 0x0a1430, hor: 0x2b3048, sun: 0x000000, si: 0, hemi: 0x4a60a0, hg: 0x443a34, hi: 1.25, fog: 0x20253a, exp: 1.52 },
   { el: -3.5, zen: 0x16357a, hor: 0x75708e, sun: 0x000000, si: 0, hemi: 0x6480cc, hg: 0x524a58, hi: 1.25, fog: 0x4f587c, exp: 1.32 }, // giờ xanh
-  { el: -0.5, zen: 0x33568c, hor: 0xe89a6a, sun: 0xff6a2c, si: 0.8, hemi: 0x8494c0, hg: 0x7c665a, hi: 1.45, fog: 0xa08a8c, exp: 1.16 },
-  { el: 4, zen: 0x4a70a8, hor: 0xe99a58, sun: 0xff8a38, si: 4.4, hemi: 0xb4b4bc, hg: 0xbc936a, hi: 1.75, fog: 0xd8ae84, exp: 1.16 },
+  { el: -0.5, zen: 0x33568c, hor: 0xe89a6a, sun: 0xff6a2c, si: 0.8, hemi: 0x8494c0, hg: 0x7c665a, hi: 1.55, fog: 0xa08a8c, exp: 1.26 },
+  { el: 4, zen: 0x4a70a8, hor: 0xe99a58, sun: 0xff8a38, si: 4.4, hemi: 0xb4b4bc, hg: 0xbc936a, hi: 1.85, fog: 0xd8ae84, exp: 1.22 },
   { el: 14, zen: 0x4f7fbc, hor: 0xe0b078, sun: 0xffb668, si: 5.0, hemi: 0xc4c6c8, hg: 0xbea07a, hi: 1.7, fog: 0xdcc6a2, exp: 1.04 },
   { el: 30, zen: 0x6596cc, hor: 0xdcdfd8, sun: 0xffe8c6, si: 4.5, hemi: 0xc8d6e2, hg: 0xb6a88c, hi: 1.45, fog: 0xccd0cc, exp: 0.88 },
   { el: 65, zen: 0x5c94d0, hor: 0xd8e0de, sun: 0xfff4e0, si: 4.6, hemi: 0xd0deea, hg: 0xbaae94, hi: 1.5, fog: 0xccd4d4, exp: 0.84 },
@@ -63,6 +65,7 @@ export class Sky {
     this.scene = scene; this.camera = camera;
     this.hours = 17.2; this.speed = 1 / 60; // một phút game mỗi giây thật
     this.exposure = 1; this.night = 0; this.elevation = 0;
+    this.rise = 5.75; this.setAt = 18.25; this.top = 62; // giờ mọc, giờ lặn, độ cao giữa trưa: đổi theo mùa (engine/season.js)
     this.wx = { over: 0, dark: 0, haze: 0.25, mist: 0 }; // do engine/weather.js điều khiển
     scene.fog = new THREE.FogExp2(0xc6d2da, 0.0016);
     this.fogDensity = quality.fog;
@@ -121,12 +124,12 @@ export class Sky {
     this.apply();
   }
 
-  // Góc cao và phương vị mặt trời: mọc 5:45 ở hướng đông, lặn 18:15 ở hướng tây, đỉnh 62°.
+  // Góc cao và phương vị mặt trời: mọc ở hướng đông, lặn ở hướng tây, giờ giấc theo mùa.
   sunAngles(h) {
-    const f = (h - 5.75) / 12.5;
-    if (f >= 0 && f <= 1) return { el: Math.sin(Math.PI * f) * 62, az: 82 + 196 * f };
-    const g = f < 0 ? f + 24 / 12.5 - 1 : f - 1; // phần đêm 0..0.92
-    return { el: -Math.sin(Math.PI * clamp(g / 0.92, 0, 1)) * 40, az: 278 + 164 * (g / 0.92) };
+    const day = this.setAt - this.rise, f = (h - this.rise) / day;
+    if (f >= 0 && f <= 1) return { el: Math.sin(Math.PI * f) * this.top, az: 82 + 196 * f };
+    const g = (((h - this.setAt) % 24) + 24) % 24 / (24 - day); // phần đêm 0..1
+    return { el: -Math.sin(Math.PI * clamp(g, 0, 1)) * 40, az: 278 + 164 * g };
   }
 
   apply() {

@@ -3,6 +3,7 @@
 // Camera góc ba: xoay quanh nhân vật bằng chuột/cảm ứng, tự về sau lưng khi đang chạy xe, không chui vào tường.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, wrapAngle } from '../core/util.js';
+import { BikeCam } from '../actors/bike-cam.js';
 
 export class FollowCamera {
   constructor(camera, nav) {
@@ -13,7 +14,14 @@ export class FollowCamera {
   }
   snap(player) { this.yaw = player.yaw + Math.PI; this.pyaw = player.yaw; this._first = true; }
 
+  // Soi ảnh cũ: hold = { x, y, z, yaw, pitch, fov, k } kéo máy về đúng tư thế của người chụp năm xưa (k = 0..1). yaw: hướng nhìn (sin, cos) như player.yaw.
   update(dt, player, input) {
+    this.move(dt, player, input); (this.bike || (this.bike = new BikeCam())).apply(this, dt, player, this.first); const o = this.hold; if (!o || !(o.k > 0)) return;
+    const c = this.cam, q = this._hq || (this._hq = new THREE.Object3D()), cp = Math.cos(o.pitch), k = o.k * o.k * (3 - 2 * o.k); q.position.set(o.x, o.y, o.z);
+    this._ht = (this._ht || new THREE.Vector3()).set(o.x - Math.sin(o.yaw) * cp, o.y - Math.sin(o.pitch), o.z - Math.cos(o.yaw) * cp); q.lookAt(this._ht); // Object3D quay +z về đích, máy ảnh nhìn theo -z
+    c.position.lerp(q.position, k); c.quaternion.slerp(q.quaternion, k);
+  }
+  move(dt, player, input) {
     if (this.first) return this.updateFirst(dt, player, input);
     this.lensTo(dt, player);
     const riding = player.mode === 'bike', speed = Math.abs(player.speed);
@@ -43,6 +51,8 @@ export class FollowCamera {
       const hit = this.nav.raycast(tx, tz, ox / ol, oz / ol, ol + 0.5, ty, (dy * want3) / ol);
       if (hit < ol + 0.5) d = Math.max(0.05, ((hit - 0.35) / ol) * want3);
     }
+    // Ô tô, xe buýt đứng giữa ống kính và mình: tiến lại gần mình cho khỏi thành một mảng sơn choán khung hình. Xe đi ngang vụt tới nên lùi tiến có nhịp, không giật.
+    const o = flat > 0.02 ? this.behindCar(tx, ty, tz, dx * d + rx * sideW, dy * d, dz * d + rz * sideW) : 1; this.shy = damp(this.shy ?? 1, o, o < (this.shy ?? 1) ? 6 : 2, dt); if (d * this.shy < d - 0.02) d = Math.max(1.3, d * this.shy);
     this.cur = d < this.cur ? d : damp(this.cur, d, 5, dt);
     const c = this.cam, side = sideW * Math.min(1, this.cur / Math.max(0.5, want3));
     const P = this._p || (this._p = { x: 0, z: 0 });
@@ -58,15 +68,24 @@ export class FollowCamera {
     this.close = Math.hypot(P.x - tx, P.z - tz, cy - ty); // main.js ẩn nhân vật khi camera áp sát (dưới 0,8 m)
     if (this.shake > 0.001 && !this.calm) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 9); }
     if (this.close < 0.5) c.lookAt(tx - dx * 4, ty - dy * 4 + 0.1, tz - dz * 4); else c.lookAt(tx + rx * side, ty + 0.1, tz + rz * side);
+    if (c.aspect < 1 && !this.photo) c.rotateX(0.17 * clamp((this.close - 1) / 2, 0, 1)); // màn dọc: ngẩng máy lên cho người nằm ở phần ba dưới, đỡ nửa màn toàn mặt đường
     if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
       const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
+  }
+  // phần đoạn thẳng từ đầu nhân vật tới máy (0..1) còn thoáng, tính theo hộp của ô tô (nới 0,45 m) ở quanh đó
+  behindCar(x, y, z, vx, vy, vz) {
+    let t = 1; for (const a of this.xe || []) {
+      if (a.type < 3 || Math.abs(a.x - x) > 14 || Math.abs(a.z - z) > 14) continue; const bus = a.type === 5, hl = (bus ? 4.5 : 2.2) + 0.45, hw = (bus ? 1.2 : 0.9) + 0.45, top = (a.y || 0) + (bus ? 3.1 : 1.55) + 0.3, s = Math.sin(a.yaw), c = Math.cos(a.yaw), px = x - a.x, pz = z - a.z;
+      let t0 = 0, t1 = 1; for (const [p, v, h] of [[px * s + pz * c, vx * s + vz * c, hl], [px * c - pz * s, vx * c - vz * s, hw], [y - top + 5, vy, 5]]) { if (Math.abs(v) < 1e-5) { if (Math.abs(p) > h) { t0 = 2; break; } continue; } const u = (-h - p) / v, w = (h - p) / v; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); }
+      if (t0 < t1 && t0 > 0) t = Math.min(t, t0); }
+    return t;
   }
   // nhịp bước: -1..1, tắt dần khi đứng lại
   step(dt, player) { const w = player.mode === 'walk' ? clamp(player.speed / 1.6, 0, 1.3) : 0; this.bob = damp(this.bob, w, 6, dt); return -Math.cos(player.stepPhase * Math.PI * 2) * this.bob; }
   // góc ống kính: rộng dần theo tốc độ; khi chụp ảnh thì lăn chuột (hay kéo hai ngón) để kéo gần
   lensTo(dt, player) {
-    const c = this.cam, base = this.first ? 66 : 58, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
-    const fov = this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * 0.85), near = this.first ? 0.12 : 0.3;
+    const c = this.cam, rong = c.aspect < 1 ? clamp(2 * Math.atan(0.41 / c.aspect) * 57.3, 58, 76) : 58, base = this.first ? Math.max(66, rong) : rong, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
+    const fov = this.fovHold ? this.fovHold : this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * (c.aspect < 1 ? 0.5 : 0.85)), near = this.first ? 0.12 : 0.3;
     if (Math.abs(fov - this.fov) > 0.05 || c.near !== near) { this.fov = damp(this.fov, fov, this.photo ? 9 : 3, dt); c.fov = this.fov; c.near = near; c.updateProjectionMatrix(); }
   }
   // Nhìn bằng mắt mình: ngồi xe thì hướng nhìn quay theo xe, vẫn ngoái được; đi bộ thì người đi theo hướng nhìn.

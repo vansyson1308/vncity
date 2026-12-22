@@ -1,0 +1,5 @@
+// Hai bản lưu thật, chép nguyên từ localStorage sau khi chơi bằng trình duyệt hai bản cũ dựng lại từ git (đóng năm dấu, ăn hai món, đứng ở bờ hồ rồi đóng trang). Đừng sửa tay: bài tools/exp_eh.mjs phần g dùng để giữ lời hứa với người đã chơi từ trước.
+export const CU = {
+  'bản đang phát hành, chưa có truyện': { 'hn-save-v2': '{"visited":["thap_but_dai_nghien","cau_the_huc","den_ngoc_son","nha_tho_lon","o_quan_chuong","pho_bat_dan","bun_cha_hang_manh"],"money":60000,"rides":0,"flags":{"g_bike":1,"g_food":1,"g_stamp3":1,"g_fare":1,"pos":[-40.3,-170.8,1.2],"hours":17.28}}', 'hn-lang': 'vi' },
+  'có truyện, chưa có phần sống': { 'hn-save-v2': '{"visited":["thap_but_dai_nghien","cau_the_huc","den_ngoc_son","nha_tho_lon","o_quan_chuong","pho_bat_dan","bun_cha_hang_manh"],"money":60000,"rides":0,"flags":{"g_bike":1,"story":{"v":1,"ch":0,"got":{},"seen":{"mo":1},"hint":{},"miss":{},"tea":{}},"g_food":1,"g_stamp3":1,"pos":[-40.3,-170.8,1.2],"hours":6.75,"dow":4,"day":0,"g_fare":1}}', 'hn-lang': 'vi' },
+};

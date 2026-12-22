@@ -1,0 +1,29 @@
+# Nếu phiên sau mở ra thì đọc trang này trước
+
+## Bản đồ nhanh
+
+- `web/src/sim/` là thành phố sống: `clock.js` giờ, `bio.js` lai lịch, `plan.js` lịch ngày, `life.js` ai đang ở đâu, `bus.js` sổ nhân quả, `memory.js` ai nhớ gì, `mind*.js` lòng người, `chat.js` trò chuyện, `shop*.js` quán xá, `props.js` + `dovat.js` + `vat.js` đồ rời, `tales*` chuyện phố, `storm.js` + `surface.js` mưa và mặt đường, `fauna.js` chó mèo chim.
+- `web/src/actors/crowd.js` là thân xác: đặt người lên phố, cho bước đi, né nhau.
+- Hợp đồng giữa các hệ: [CONTRACTS.md](CONTRACTS.md). Vì sao chọn thế này mà không thế kia: [DECISIONS.md](DECISIONS.md).
+
+## Soi một người, một sự việc
+
+Thêm `?debug=life` vào địa chỉ, bấm vào một người: tên, việc đang làm, vì sao, đang nhớ gì về Minh. Trong bảng điều khiển trình duyệt, `__game.sim.bus.log` là sổ sự kiện, `bus.why(e)` kể ngược chuỗi nguyên nhân.
+
+## Chạy kiểm
+
+```bash
+cd web && npm run lint && npm run life && npm test
+```
+
+`npm run life` chạy các bài nhanh (`tools/*_check.mjs`, chừng hai phút; riêng `audio` cần Chromium và bản dựng ở `dist`, nên phải `npx vite build` trước). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`, `exp_ad` và `exp_eh` (tám trải nghiệm nghiệm thu), `soak` (ngâm phiên dài). Bài nào cũng nhận bản dựng ở nơi khác qua `DIST=` hoặc `--dist=`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
+
+## Bẫy đã dính, đừng dính lại
+
+- **Đừng thêm phần tử vào Map trong lúc duyệt chính nó.** `props.js` từng treo cứng cả trang vì thế.
+- **Ngõ có tên là loại đường `service`.** Lọc bỏ `service` là bỏ mất 32 km ngõ. Dùng `laNgo()` trong `sim/walk.js`.
+- **Khoảng cách tới ô phố phải tính tới mép ô.** Ô rộng 128 m, đứng ở góc thì tâm ô cách 90 m.
+- **Sửa cách né nhau thì chạy `density_check`.** Một dấu trừ sai làm một phần tư số người giậm chân tại chỗ mà nhìn ảnh tĩnh không thấy.
+- **Khung hình lấy từ SwiftShader không nói gì về card thật.** Đừng tối ưu theo nó.
+- **Luật "không hiện ra trước mắt" cần lối thoát.** Người chơi đứng nhìn một chỗ cả ngày thì chỗ ấy không bao giờ có người mới. Cho họ đi tới, hoặc bước từ cửa ra (`buocRa` trong `crowd.js`).
+- `crowd.bake` chỉ có `drops`; bảng động tác nằm ở `crowd.bodies.bake.ranges`.

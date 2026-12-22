@@ -90,6 +90,8 @@ Trong mức Nhẹ, vết vá mặt đường, mây nhiều lớp và vệt phả
 
 ## 6. Hướng đáng làm tiếp
 
+> Cả bốn đã làm trong bản 4, cùng một truyện mới: [docs/19](19-giao-cho-nguoi-trong-anh.md).
+
 1. **Bốn mùa.** Trường độ cao và hệ thời tiết đã đủ để làm mùa hoa sữa, nồm tháng Hai, lá sấu rụng tháng Ba.
 2. **Người quen.** Mỗi quán nước có chỗ cố định; chỉ cần nhớ người chơi đã ngồi mấy lần là bà bán nước nhận ra khách quen.
 3. **Phố theo giờ.** Giờ mở cửa đã có; thêm chợ hoa đêm, phố đi bộ cuối tuần, tắt đèn Tháp Rùa lúc khuya.

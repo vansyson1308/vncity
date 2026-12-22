@@ -3,14 +3,15 @@
 import earcut from 'earcut';
 import { CL, clip, union, inter, diff, offset, toEx, rectPath, toPath } from './context.js';
 import { CS, CURB, WATER_Y, K, ZONE, zoneAt, F_ONEWAY, roadY, lowSpans, subPath, alongAt, LB_TRUSS_X } from '../data.js';
-import { hash2 } from '../../core/util.js';
+import { hash } from '../../core/util.js';
+import { PAVE, EDGE } from '../paving.js';
 
-export const LAYER = { asphalt: 0, paving: 1, curb: 2, grass: 3, path: 4, dirt: 5, white: 6, yellow: 7, stone: 8, flower: 9, gravel: 10, plaza: 11 };
+export const LAYER = { asphalt: 0, paving: 1, curb: 2, grass: 3, path: 4, dirt: 5, white: 6, yellow: 7, stone: 8, flower: 9, gravel: 10, plaza: 11, manhole: 12, grate: 13, patch: 14, cement: 15 };
 
 class GB {
-  constructor(ox, oz) { this.ox = ox; this.oz = oz; this.pos = []; this.nrm = []; this.lay = []; this.idx = []; }
+  constructor(ox, oz) { this.ox = ox; this.oz = oz; this.pos = []; this.nrm = []; this.lay = []; this.idx = []; this.e = [0, 0, 0]; } // e: ba số phụ đi kèm lớp (world/paving.js)
   get n() { return this.pos.length / 3; }
-  v(x, y, z, nx, ny, nz, layer) { this.pos.push(x - this.ox, y, z - this.oz); this.nrm.push(nx, ny, nz); this.lay.push(layer); return this.pos.length / 3 - 1; }
+  v(x, y, z, nx, ny, nz, layer) { this.pos.push(x - this.ox, y, z - this.oz); this.nrm.push(nx, ny, nz); this.lay.push(layer, this.e[0], this.e[1], this.e[2]); return this.pos.length / 3 - 1; }
   // mặt trên của các đa giác (toạ độ dm) ở độ cao y
   fill(ex, y, layer) {
     for (const e of ex) {
@@ -50,6 +51,8 @@ class GB {
     this.v(x + lx + px, y1, z + lz + pz, 0, 1, 0, layer); this.v(x - lx + px, y0, z - lz + pz, 0, 1, 0, layer);
     this.idx.push(s, s + 2, s + 1, s, s + 3, s + 2);
   }
+  // miếng dán nằm ngang có toạ độ riêng 0..1 (nắp cống, miếng vá): b, c đi kèm lớp
+  decal(x, z, dx, dz, hl, hw, y, layer, a = 0) { this.flatQuad(x, z, dx, dz, hl, hw, y, layer); const o = this.lay.length - 16, uv = [0, 0, 255, 0, 255, 255, 0, 255]; for (let i = 0; i < 4; i++) { this.lay[o + i * 4 + 1] = a; this.lay[o + i * 4 + 2] = uv[i * 2]; this.lay[o + i * 4 + 3] = uv[i * 2 + 1]; } }
   pack() {
     const n = this.n, nrm = new Int8Array(n * 3); for (let i = 0; i < n * 3; i++) nrm[i] = Math.round(this.nrm[i] * 127);
     return { pos: new Float32Array(this.pos), nrm, lay: new Uint8Array(this.lay), idx: n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx) };
@@ -141,6 +144,53 @@ function genDecks(ctx, db, X0, Z0, X1, Z1, ramp) {
   return top;
 }
 
+// Dải mép đường: mỗi đỉnh mang độ gần bó vỉa. Ngõ hẹp mà cả hai mép đều là bó vỉa thì tam giác nào sai lệch quá mới tách đỉnh riêng.
+function edgeFill(gb, ex, curbs) {
+  const near = (x, z) => { let m = EDGE * EDGE; for (let i = 0; i < curbs.length; i += 4) { const ax = curbs[i], az = curbs[i + 1], dx = curbs[i + 2] - ax, dz = curbs[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = (ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2; if (d < m) m = d; } return Math.round((1 - Math.sqrt(m) / EDGE) * 255); };
+  for (const e of ex) {
+    const flat = [], holes = []; for (const p of e.outer) flat.push(p.X / 10, p.Y / 10); for (const h of e.holes) { holes.push(flat.length / 2); for (const p of h) flat.push(p.X / 10, p.Y / 10); }
+    const t = earcut(flat, holes), b = gb.n, v = []; for (let i = 0; i < flat.length; i += 2) { const k = near(flat[i], flat[i + 1]); v.push(k); gb.e = [k, 0, 0]; gb.v(flat[i], 0, flat[i + 1], 0, 1, 0, LAYER.asphalt); }
+    for (let i = 0; i < t.length; i += 3) {
+      const A = t[i], B = t[i + 1], C = t[i + 2];
+      if (Math.min(v[A], v[B], v[C]) > 200) { const k = near((flat[A * 2] + flat[B * 2] + flat[C * 2]) / 3, (flat[A * 2 + 1] + flat[B * 2 + 1] + flat[C * 2 + 1]) / 3); if (k < 190) { gb.e = [k, 0, 0]; const s = gb.n; for (const q of [A, C, B]) gb.v(flat[q * 2], 0, flat[q * 2 + 1], 0, 1, 0, LAYER.asphalt); gb.idx.push(s, s + 1, s + 2); continue; } }
+      gb.idx.push(b + A, b + C, b + B);
+    }
+  }
+  gb.e = [0, 0, 0];
+}
+
+// Kiểu lát của từng khối hè: quanh Hồ Gươm đá granite to bản, khu cổ và khu Pháp phần lớn đá tự nhiên xẻ, còn lại là gạch block và gạch cũ. Hàng gạch chạy theo cạnh dài nhất của khối.
+function pavedFill(ctx, gb, ex, onEdge, seed) {
+  ex.forEach((e, i) => {
+    const o = e.outer; let best = 0, ang = 0, sx = 0, sz = 0; for (let k = 0; k < o.length; k++) { const a = o[k], b = o[(k + 1) % o.length], L = Math.hypot(b.X - a.X, b.Y - a.Y); sx += a.X; sz += a.Y; if (L > best && !onEdge(a, b)) { best = L; ang = Math.atan2(b.Y - a.Y, b.X - a.X); } }
+    const x = sx / o.length / 10, z = sz / o.length / 10, zn = zoneAt(x, z), h = hash(seed * 131 + i, 5), half = Math.PI / 2; ang = ((ang % half) + half) % half;
+    const lake = x > -260 && x < 210 && z > -330 && z < 420 && [0, 1, 2, 3, 4, 5, 6, 7].some((k) => ctx.isWater(x + Math.cos(k * 0.785) * 34, z + Math.sin(k * 0.785) * 34));
+    const kind = lake ? PAVE.granite : zn === ZONE.old || zn === ZONE.french || zn === ZONE.badinh ? (h < 0.74 ? PAVE.stone : h < 0.86 ? PAVE.oldTile : PAVE.terrazzo) : h < 0.42 ? PAVE.block : h < 0.7 ? PAVE.terrazzo : h < 0.9 ? PAVE.oldTile : PAVE.stone;
+    gb.e = [kind, Math.round((ang / half) * 255), h * 9973 % 1 < 0.5 ? 0 : 255]; gb.fill([e], CURB, LAYER.paving);
+  });
+  gb.e = [0, 0, 0];
+}
+
+// Dấu vết đào bới của lòng đường: miếng vá theo hướng phố, vệt đào cáp chạy dài, nắp cống giữa đường, song chắn rác sát bó vỉa, miếng vá xi măng trên hè.
+function streetMarks(ctx, gb, roads, X0, Z0, X1, Z1) {
+  const o = [0, 0, 0, 0, 0], put = (x, z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
+  for (const r of roads) {
+    if (!r.veh || r.elev || r.len < 16 || r.w < 3) continue;
+    const clear = (x, z) => !ctx.nearestRoad(x, z, r.w / 2 + 4, (q) => q !== r && q.veh && !q.skip && !q.elev);
+    for (let s = 9 + hash(r.i, 81) * 12, k = 0; s < r.len - 8; s += 15 + hash(r.i + k * 7, 82) * 17, k++) {
+      const h = hash(r.i * 17 + k, 83), w = hash(r.i * 17 + k, 84), age = Math.round(hash(r.i * 17 + k, 85) * 255), room = r.w / 2 - 0.5; alongAt(r, s, o); const at = (lat) => [o[0] - o[3] * lat, o[1] + o[2] * lat];
+      if (h < 0.3) { const [x, z] = at((w - 0.5) * Math.min(3, r.w * 0.4)); if (put(x, z)) gb.decal(x, z, o[2], o[3], 0.42, 0.42, 0.012, LAYER.manhole); }
+      else if (h < 0.72) { const hl = 0.7 + w * 2.2, hw = 0.45 + hash(r.i + k, 86) * 0.8, [x, z] = at((hash(r.i + k, 87) - 0.5) * 2 * Math.max(0, room - hw - 0.4)); if (room > hw + 0.2 && put(x, z) && clear(x, z)) gb.decal(x, z, o[2], o[3], hl, hw, 0.008, LAYER.patch, age); }
+      else if (h < 0.84 && r.len > 40) { const hl = 5 + w * 7, [x, z] = at((hash(r.i + k, 88) < 0.5 ? -1 : 1) * Math.max(0, room - 1.1)); alongAt(r, Math.max(0, s - hl), o); const ax = o[2], az = o[3]; alongAt(r, Math.min(r.len, s + hl), o); if (put(x, z) && clear(x, z) && ax * o[2] + az * o[3] > 0.9995) gb.decal(x, z, o[2], o[3], hl, 0.38, 0.007, LAYER.patch, age); }
+    }
+    for (const side of [-1, 1]) for (let s = 13 + hash(r.i, 90 + side) * 14, k = 0; s < r.len - 9; s += 27, k++) {
+      alongAt(r, s, o); const at = (lat) => [o[0] - o[3] * lat * side, o[1] + o[2] * lat * side], [x, z] = at(r.w / 2 - 0.19); if (!put(x, z) || !clear(x, z) || ctx.isWater(...at(r.w / 2 + 1))) continue;
+      gb.decal(x, z, o[2], o[3], 0.46, 0.17, 0.012, LAYER.grate);
+      if (r.kind <= K.residential && hash(r.i * 13 + k, 92 + side) < 0.4) { const [hx, hz] = at(r.w / 2 + 0.95), sl = 0.4 + hash(r.i + k, 95) * 1.1; if (put(hx, hz) && !ctx.buildingAt(hx, hz) && !ctx.isGreen(hx, hz) && !ctx.buildingAt(...at(r.w / 2 + 1.5))) gb.decal(hx, hz, o[2], o[3], sl, 0.3 + hash(r.i + k, 96) * 0.2, CURB + 0.008, LAYER.cement, Math.round(hash(r.i + k, 97) * 255)); }
+    }
+  }
+}
+
 export function genGround(ctx, cx, cz) {
   const B = ctx.world.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS, M = 32;
   const dX0 = Math.round(X0 * 10), dZ0 = Math.round(Z0 * 10), dX1 = Math.round(X1 * 10), dZ1 = Math.round(Z1 * 10);
@@ -198,9 +248,13 @@ export function genGround(ctx, cx, cz) {
   let gravel = [];
   if (rails.length) { const ru = offset(rails.map((r) => toPath(r.p)), 17, true, 2); gravel = inter(ru, inner); paved = diff(paved, ru); grass = diff(grass, ru); }
 
-  gb.fill(toEx(asphalt), 0, LAYER.asphalt);
+  // lòng đường: dải 1,6 m sát bó vỉa tách riêng để shader biết chỗ nào là rãnh, chỗ nào hay đậu xe
+  const curbs = [], onEdge = (a, b) => (a.X === b.X && (a.X === dX0 || a.X === dX1)) || (a.Y === b.Y && (a.Y === dZ0 || a.Y === dZ1));
+  for (const e of toEx(block)) for (const ring of [e.outer, ...e.holes]) for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; if (!onEdge(a, b)) curbs.push(a.X / 10, a.Y / 10, b.X / 10, b.Y / 10); }
+  const band = asphalt.length ? inter(offset(block, EDGE * 10), asphalt) : [], mid = band.length ? diff(asphalt, band) : asphalt;
+  gb.fill(toEx(mid), 0, LAYER.asphalt); edgeFill(gb, toEx(band), curbs);
   gb.fill(toEx(curbTop), CURB, LAYER.curb);
-  gb.fill(toEx(paved), CURB, LAYER.paving);
+  pavedFill(ctx, gb, toEx(paved), onEdge, (cx * 31 + cz) | 0);
   gb.fill(toEx(grass), CURB, LAYER.grass);
   if (pathP.length) gb.fill(toEx(pathP), CURB, LAYER.path);
   if (flower.length) gb.fill(toEx(flower), CURB + 0.12, LAYER.flower);
@@ -223,6 +277,8 @@ export function genGround(ctx, cx, cz) {
       }
     }
   }
+
+  streetMarks(ctx, gb, roads, X0, Z0, X1, Z1, wat.length > 0);
 
   // ----- mặt cầu nâng (lưới riêng để đổ bóng xuống đất) -----
   const db = new GB(X0, Z0), ramp = [];

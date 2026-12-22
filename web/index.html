@@ -12,29 +12,21 @@
 <link rel="stylesheet" href="./src/ui/ui.css">
 </head>
 <body>
-<canvas id="game" tabindex="0"></canvas>
+<canvas id="game" tabindex="0" role="application" data-i18n-label="a_game" aria-label="Hà Nội Dạo Phố"></canvas>
 
 <div id="loading" class="screen">
-  <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một buổi chiều tối thong dong ở Hà Nội</p></div>
+  <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một phong bì ảnh, mười hai kiểu, một thành phố</p></div>
   <div class="bar"><div id="bar"></div></div>
   <p id="loadtext" class="muted">Đang tải…</p>
 </div>
 
-<div id="start" class="screen hidden">
+<div id="start" class="screen hidden" role="dialog" aria-modal="true" aria-label="Hà Nội Dạo Phố">
   <div class="paper intro">
-    <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một buổi chiều tối thong dong ở Hà Nội</p></div>
-    <p class="goal" data-i18n="goal">Đóng đầy cuốn hộ chiếu Hà Nội: đi tới các địa danh và món ngon, mỗi nơi một con dấu.</p>
-    <p data-i18n="intro">Bạn là Minh, chạy xe ôm phố cổ. Dạo bộ quanh Hồ Gươm, lên xe luồn qua dòng xe máy, chở khách kiếm tiền ăn phở. Không thua, không đồng hồ đếm ngược: cứ thong thả.</p>
-    <div class="keys" id="keys-desktop">
-      <div><b>WASD</b> <span data-i18n="k_move">đi, lái</span></div><div><b>Shift</b> <span data-i18n="k_run">chạy, tăng ga</span></div>
-      <div><b>F</b> <span data-i18n="k_bike">lên, xuống xe</span></div><div><b>E</b> <span data-i18n="k_use">đón khách, đọc thẻ</span></div>
-      <div><b>Space</b> <span data-i18n="k_horn">bóp còi, phanh</span></div><div><b>M</b> <span data-i18n="k_map">bản đồ</span></div>
-      <div><b>N</b> <span data-i18n="k_time">đổi giờ</span></div><div><b>P</b> <span data-i18n="k_photo">chụp ảnh</span></div>
-      <div><b>C</b> <span data-i18n="k_view">đổi góc nhìn</span></div><div><b>X</b> <span data-i18n="k_pure">ẩn giao diện</span></div>
-    </div>
-    <div class="keys hidden" id="keys-touch">
-      <div><b>👆</b> <span data-i18n="t_move">nửa trái: di chuyển</span></div><div><b>👉</b> <span data-i18n="t_look">nửa phải: nhìn quanh</span></div>
-    </div>
+    <div class="brand"><span class="lantern">🏮</span><h1>Hà Nội Dạo Phố</h1><p class="sub" data-i18n="tagline">Một phong bì ảnh, mười hai kiểu, một thành phố</p></div>
+    <p class="goal" data-i18n="goal"></p>
+    <p data-i18n="intro"></p>
+    <div class="keys" id="keys-desktop"></div>
+    <div class="keys hidden" id="keys-touch"></div>
     <div class="row">
       <button id="play" class="primary" data-i18n="play">Bắt đầu dạo phố</button>
       <button id="lang" class="ghost">English</button>
@@ -45,94 +37,160 @@
 
 <div id="hud" class="hidden">
   <div id="topleft">
-    <button id="b-book" class="chip" title="B"><span>🛂</span> <b id="count">0/0</b></button>
-    <div class="chip" id="wallet"><span>💵</span> <b id="money">0</b></div>
-    <div class="chip" id="clock"><span id="clock-icon">🌇</span> <b id="clock-time">17:10</b></div>
+    <button id="b-book" class="chip" data-i18n-label="book"><span aria-hidden="true">🛂</span> <b id="count">0/0</b></button>
+    <button id="b-env" class="chip hidden" data-i18n-label="k_env"><span aria-hidden="true">✉️</span> <b id="env-n"></b></button>
+    <div class="chip" id="wallet"><span aria-hidden="true">💵</span> <b id="money">0</b></div>
+    <div class="chip" id="clock"><span id="clock-icon" aria-hidden="true">🌇</span> <b id="clock-time">17:10</b></div>
   </div>
-  <div id="compass"></div>
   <div id="topright">
-    <button id="b-map" class="round" title="M">🗺️</button>
-    <button id="b-photo" class="round" title="P">📷</button>
-    <button id="b-time" class="round" title="N">🌗</button>
-    <button id="b-set" class="round">⚙️</button>
+    <button id="b-map" class="round" data-i18n-label="map">🗺️</button>
+    <button id="b-photo" class="round" data-i18n-label="k_photo">📷</button>
+    <button id="b-time" class="round" data-i18n-label="k_time">🌗</button>
+    <button id="b-set" class="round" data-i18n-label="settings">⚙️</button>
   </div>
-  <canvas id="minimap" width="360" height="360"></canvas>
+  <canvas id="minimap" width="360" height="360" role="button" data-i18n-label="map"></canvas>
+  <div id="lane">
+    <div id="lane-a"><div id="compass" aria-hidden="true"></div></div>
+    <div id="toast" class="hidden" role="status"><span id="toast-face" aria-hidden="true">🧓</span><div><b id="toast-who"></b><span id="toast-text"></span></div></div>
+    <div id="caps" class="hidden" aria-hidden="true"></div>
+  </div>
   <div id="street"></div>
   <div id="speedo" class="hidden"><b id="kmh">0</b><span>km/h</span></div>
   <div id="fare" class="paper hidden">
-    <div class="farehead"><span id="fare-face">🙋</span><div><b id="fare-name"></b><div class="muted small" id="fare-dest"></div></div></div>
+    <div class="farehead"><span id="fare-face" aria-hidden="true">🙋</span><div><b id="fare-name"></b><div class="muted small" id="fare-dest"></div></div></div>
     <div class="farerow"><span id="fare-dist"></span><b id="fare-money"></b></div>
-    <div class="comfort"><div id="fare-comfort"></div></div>
+    <div class="comfort" role="meter" aria-valuemin="0" aria-valuemax="100" data-i18n-label="a_comfort"><div id="fare-comfort"></div></div>
   </div>
-  <div id="card" class="paper hidden">
+  <div id="card" class="paper hidden" role="status">
     <div class="stampmark" id="stampmark">ĐÃ ĐẾN</div>
     <p class="kind" id="c-kind"></p>
     <h2 id="c-name"></h2>
     <p id="c-desc"></p>
     <p class="muted small" id="c-extra"></p>
     <p class="next small" id="c-next"></p>
-    <div class="cardfoot"><span class="muted small" id="c-hint"></span><button class="ghost small" id="c-close">✕</button></div>
+    <div class="cardfoot"><span class="muted small" id="c-hint"></span><button class="ghost small" id="c-close" data-i18n-label="a_close">✕</button></div>
   </div>
-  <div id="prompt" class="hidden"></div>
-  <div id="toast" class="hidden"><span id="toast-face">🧓</span><div><b id="toast-who"></b><span id="toast-text"></span></div></div>
+  <div id="prompt" class="hidden" role="button" aria-live="polite"></div>
   <div id="bubble" class="hidden"></div>
-  <div id="photobar"><button id="ph-close" class="round">✕</button><button id="ph-out" class="round">−</button><button id="ph-shoot" class="round big">📷</button><button id="ph-in" class="round">+</button><span id="ph-hint" class="small" data-i18n="photoHint"></span></div>
-  <div id="stick"><div id="knob"></div></div>
+  <div id="says" aria-hidden="true"></div>
+  <div id="chat" class="paper hidden" role="log" aria-live="polite"><p id="chat-me"></p><b id="chat-who"></b><p id="chat-text"></p><div id="chat-cho"></div></div>
+  <div id="photobar"><button id="ph-close" class="round" data-i18n-label="a_close">✕</button><button id="ph-out" class="round" data-i18n-label="a_out">−</button><button id="ph-shoot" class="round big" data-i18n-label="k_photo">📷</button><button id="ph-in" class="round" data-i18n-label="a_in">+</button><span id="ph-hint" class="small" data-i18n="photoHint"></span></div>
+  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
   <div id="touchbtns" class="hidden">
-    <button id="t-run" class="round big">🏃</button>
-    <button id="t-horn" class="round big">📣</button>
-    <button id="t-use" class="round big">🅴</button>
-    <button id="t-bike" class="round big">🛵</button>
+    <button id="t-bike" class="round big" data-i18n-label="k_bike">🛵</button>
+    <button id="t-use" class="round big an" data-i18n-label="k_use">✋</button>
+    <button id="t-run" class="round big" data-i18n-label="k_run">🏃</button>
+    <button id="t-horn" class="round big" data-i18n-label="k_horn1">📣</button>
+    <button id="t-brake" class="round big" data-i18n-label="k_brake">🛑</button>
   </div>
 </div>
+<div id="soi" class="hidden"><div id="soi-img"></div><p id="soi-back"></p><div id="soi-say"><span id="soi-t"></span><button id="soi-wait" class="ghost small hidden"></button><button id="soi-ask" class="ghost small"></button></div></div>
+<div id="wait" class="hidden"></div>
+<div id="talk" class="paper hidden" role="dialog" aria-live="polite"><div id="talk-pic" class="hidden"></div><div id="talk-body"><div class="talkhead"><span id="talk-face"></span><b id="talk-who"></b></div><p id="talk-text"></p><div id="talk-cho"></div></div><button id="talk-skip" class="ghost small"></button><span id="talk-more">▸</span></div>
+<div id="fade"></div>
 <div id="flash"></div>
 
-<div id="map" class="modal hidden">
+<div id="map" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-map">
   <div class="paper wide">
-    <div class="modalhead"><h2 data-i18n="map">Bản đồ Hà Nội</h2><button class="ghost" data-close>✕</button></div>
-    <p class="muted small" data-i18n="maphelp">Bấm vào một điểm đã có dấu để xe ôm chở tới ngay. Điểm chưa đến hiện dấu hỏi.</p>
-    <div class="mapwrap"><canvas id="bigmap"></canvas></div>
+    <div class="modalhead"><h2 id="h-map" data-i18n="map">Bản đồ Hà Nội</h2><div class="mapfind"><input id="map-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="map-list"><div id="map-list" class="hidden" role="listbox"></div></div><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
+    <div class="mapbox"><canvas id="bigmap" tabindex="0" role="application" data-i18n-label="a_map"></canvas>
+      <div class="maplegend" id="map-legend" aria-hidden="true"></div>
+      <div class="maptools"><button class="round" id="map-in" data-i18n-label="a_in">+</button><button class="round" id="map-out" data-i18n-label="a_out">−</button><button class="round" id="map-me" data-i18n-label="a_me">◎</button></div>
+      <div id="map-info" class="paper hidden" role="status"></div>
+    </div>
   </div>
 </div>
 
-<div id="book" class="modal hidden">
+<div id="book" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-book">
   <div class="paper wide">
-    <div class="modalhead"><h2 data-i18n="book">Hộ chiếu Hà Nội</h2><button class="ghost" data-close>✕</button></div>
+    <div class="modalhead"><h2 id="h-book" data-i18n="book">Hộ chiếu Hà Nội</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
     <div id="rank" class="rank"></div>
     <div id="pages"></div>
-    <div class="row"><button class="ghost small" id="k-album">📷 <span data-i18n="album">Khoảnh khắc</span> <b id="k-albumn">0</b></button><button class="ghost small" id="k-share" data-i18n="share">Chia sẻ hộ chiếu</button><button class="ghost small" id="k-reset" data-i18n="reset">Xoá dấu, chơi lại</button></div>
+    <div class="row"><button class="ghost small" id="k-album">📷 <span data-i18n="album">Khoảnh khắc</span> <b id="k-albumn">0</b></button><button class="ghost small" id="k-people">🙂 <span data-i18n="people">Người quen</span> <b id="k-peoplen">0</b></button><button class="ghost small" id="k-share" data-i18n="share">Chia sẻ hộ chiếu</button><button class="ghost small" id="k-reset" data-i18n="reset">Xoá dấu, chơi lại</button></div>
   </div>
 </div>
 
-<div id="album" class="modal hidden">
+<div id="envelope" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-envelope">
   <div class="paper wide">
-    <div class="modalhead"><h2 data-i18n="album">Khoảnh khắc</h2><button class="ghost" data-close>✕</button></div>
+    <div class="modalhead"><h2 id="h-envelope" data-i18n="st_title">Giao cho người trong ảnh</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
+    <p class="muted small" id="env-where"></p>
+    <p class="muted" id="env-empty" data-i18n="st_empty">Ông Thắng đang đợi trước cổng đền Ngọc Sơn.</p>
+    <div id="env-list"></div>
+    <ul id="env-notes"></ul>
+    <div class="row"><button class="ghost small" id="env-again" data-i18n="st_again">Kể lại từ đầu</button></div>
+  </div>
+</div>
+
+<div id="post" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-post">
+  <div class="paper wide">
+    <div class="modalhead"><h2 id="h-post" data-i18n="pc_title">Bưu thiếp</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
+    <div class="pcrow"><div id="pc-front"></div><div id="pc-back"></div></div>
+    <input id="pc-text" type="text" maxlength="90" autocomplete="off" enterkeyhint="done">
+    <div class="row"><button class="primary" id="pc-share" data-i18n="pc_share">Gửi đi</button><button class="ghost" id="pc-save" data-i18n="pc_save">Lưu ảnh</button></div>
+    <p class="muted small" data-i18n="pc_note">Ảnh nằm trong máy bạn, không gửi lên máy chủ nào.</p>
+  </div>
+</div>
+
+<div id="album" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-album">
+  <div class="paper wide">
+    <div class="modalhead"><h2 id="h-album" data-i18n="album">Khoảnh khắc</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
     <p class="muted small" data-i18n="albumhelp">Những lúc Hà Nội đẹp mà không ai báo trước.</p>
     <div id="photos"></div>
   </div>
 </div>
 
-<div id="settings" class="modal hidden">
-  <div class="paper">
-    <div class="modalhead"><h2 data-i18n="settings">Cài đặt</h2><button class="ghost" data-close>✕</button></div>
-    <div class="setrow"><span data-i18n="s_quality">Chất lượng hình</span><div class="seg" id="s-quality"><button data-q="low" data-i18n="q_low">Nhẹ</button><button data-q="medium" data-i18n="q_medium">Vừa</button><button data-q="high" data-i18n="q_high">Đẹp</button></div></div>
-    <div class="setrow"><span data-i18n="s_sound">Âm thanh</span><div class="seg" id="s-sound"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
-    <div class="setrow"><span data-i18n="s_music">Nhạc nền</span><div class="seg" id="s-music"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
-    <div class="setrow"><span data-i18n="s_weather">Thời tiết</span><div class="seg" id="s-weather"><button data-w="natural" data-i18n="w_natural">Tự nhiên</button><button data-w="real" data-i18n="w_real">Hà Nội lúc này</button><button data-w="fair" data-i18n="w_fair">Tạnh ráo</button></div></div>
-    <div class="setrow"><span data-i18n="s_view">Góc nhìn</span><div class="seg" id="s-view"><button data-v="0" data-i18n="v_third">Sau lưng</button><button data-v="1" data-i18n="v_first">Mắt mình</button></div></div>
-    <div class="setrow"><span data-i18n="s_motion">Nhịp máy quay</span><div class="seg" id="s-motion"><button data-v="1" data-i18n="on">Bật</button><button data-v="0" data-i18n="off">Tắt</button></div></div>
-    <div class="setrow"><span data-i18n="s_hud">Giao diện</span><div class="seg" id="s-hud"><button data-v="0" data-i18n="h_full">Đủ</button><button data-v="1" data-i18n="h_pure">Ẩn hết</button></div></div>
-    <div class="setrow"><span data-i18n="s_lang">Ngôn ngữ</span><div class="seg" id="s-lang"><button data-l="vi">Tiếng Việt</button><button data-l="en">English</button></div></div>
-    <p class="muted small" id="s-perf"></p>
-    <p class="muted small" data-i18n="credits_audio">Âm thanh và nhạc nền do game tự tổng hợp, không dùng bản ghi của ai. Chi tiết trong CREDITS.md.</p>
-    <p class="muted small" data-i18n="credit">Bản đồ © OpenStreetMap (ODbL) và Overture Maps. Nhân vật: Microsoft Rocketbox (MIT). Không quảng cáo, không thu thập dữ liệu. Chỉ khi bạn chọn “Hà Nội lúc này”, game mới hỏi thời tiết từ Open-Meteo.com (CC BY 4.0).</p>
+<div id="people" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-people">
+  <div class="paper wide">
+    <div class="modalhead"><h2 id="h-people" data-i18n="people_t">Sổ người quen</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
+    <p class="muted small" data-i18n="people_h">Ai cũng có giờ của mình. Muốn gặp lại thì ra đúng chỗ, đúng lúc.</p>
+    <p class="muted" id="people-none" data-i18n="people_0">Chưa quen ai cả. Ra phố, lại gần một người rồi bấm E.</p>
+    <div id="people-list"></div>
+    <div class="row"><button class="ghost small" id="k-book2" data-i18n="people_b">Về hộ chiếu</button></div>
   </div>
 </div>
 
-<div id="done" class="modal hidden">
+<div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-settings">
+  <div class="paper">
+    <div class="modalhead"><h2 id="h-settings" data-i18n="settings">Cài đặt</h2><button class="ghost" data-close data-i18n-label="a_close">✕</button></div>
+    <div class="tabs" role="tablist" id="s-tabs"><button role="tab" id="tab-choi" aria-controls="p-choi" aria-selected="true" data-i18n="t_choi"></button><button role="tab" id="tab-hinh" aria-controls="p-hinh" aria-selected="false" data-i18n="t_hinh"></button><button role="tab" id="tab-pho" aria-controls="p-pho" aria-selected="false" data-i18n="t_pho"></button><button role="tab" id="tab-de" aria-controls="p-de" aria-selected="false" data-i18n="t_de"></button><button role="tab" id="tab-phim" aria-controls="p-phim" aria-selected="false" data-i18n="t_phim"></button></div>
+    <div id="p-choi" role="tabpanel" aria-labelledby="tab-choi">
+      <div class="setrow"><span><span data-i18n="s_view"></span></span><div class="seg" id="s-view" role="group" data-i18n-label="s_view"><button data-v="0" data-i18n="v_third"></button><button data-v="1" data-i18n="v_first"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_hud"></span><small data-i18n="h_note"></small></span><div class="seg" id="s-hud" role="group" data-i18n-label="s_hud"><button data-v="0" data-i18n="h_full"></button><button data-v="2" data-i18n="h_rest"></button><button data-v="1" data-i18n="h_pure"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_sens"></span></span><div class="seg" id="s-sens" role="group" data-i18n-label="s_sens"><button data-v="0.65" data-i18n="sens_lo"></button><button data-v="1" data-i18n="sens_mid"></button><button data-v="1.5" data-i18n="sens_hi"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_invert"></span></span><div class="seg" id="s-invert" role="group" data-i18n-label="s_invert"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span data-i18n="s_lang">Ngôn ngữ</span><div class="seg" id="s-lang" role="group" data-i18n-label="s_lang"><button data-l="vi">Tiếng Việt</button><button data-l="en">English</button></div></div>
+    </div>
+    <div id="p-hinh" role="tabpanel" aria-labelledby="tab-hinh" class="hidden">
+      <div class="setrow"><span><span data-i18n="s_quality"></span></span><div class="seg" id="s-quality" role="group" data-i18n-label="s_quality"><button data-q="low" data-i18n="q_low"></button><button data-q="medium" data-i18n="q_medium"></button><button data-q="high" data-i18n="q_high"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_sound"></span></span><div class="seg" id="s-sound" role="group" data-i18n-label="s_sound"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_music"></span></span><div class="seg" id="s-music" role="group" data-i18n-label="s_music"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow" id="row-full"><span data-i18n="s_full"></span><div class="seg" id="s-full" role="group" data-i18n-label="s_full"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <p class="muted small" id="s-perf"></p>
+      <p class="muted small" data-i18n="credits_audio">Âm thanh và nhạc nền do game tự tổng hợp, không dùng bản ghi của ai. Chi tiết trong CREDITS.md.</p>
+      <p class="muted small" data-i18n="credit">Bản đồ © OpenStreetMap (ODbL) và Overture Maps. Nhân vật: Microsoft Rocketbox (MIT). Không quảng cáo, không thu thập dữ liệu. Chỉ khi bạn chọn “Hà Nội lúc này”, game mới hỏi thời tiết từ Open-Meteo.com (CC BY 4.0).</p>
+    </div>
+    <div id="p-pho" role="tabpanel" aria-labelledby="tab-pho" class="hidden">
+      <div class="setrow"><span><span data-i18n="s_weather"></span></span><div class="seg" id="s-weather" role="group" data-i18n-label="s_weather"><button data-w="natural" data-i18n="w_natural"></button><button data-w="real" data-i18n="w_real"></button><button data-w="fair" data-i18n="w_fair"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_season"></span></span><div class="seg" id="s-season" role="group" data-i18n-label="s_season"><button data-s="auto" data-i18n="sea_auto"></button><button data-s="xuan" data-i18n="sea_xuan"></button><button data-s="ha" data-i18n="sea_ha"></button><button data-s="thu" data-i18n="sea_thu"></button><button data-s="dong" data-i18n="sea_dong"></button></div></div>
+      <div class="setrow"><span data-i18n="s_time"></span><button class="ghost small" id="s-time" data-i18n="s_timeB"></button></div>
+    </div>
+    <div id="p-de" role="tabpanel" aria-labelledby="tab-de" class="hidden">
+      <div class="setrow"><span><span data-i18n="s_size"></span></span><div class="seg" id="s-size" role="group" data-i18n-label="s_size"><button data-v="0" data-i18n="z_0"></button><button data-v="1" data-i18n="z_1"></button><button data-v="2" data-i18n="z_2"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_contrast"></span></span><div class="seg" id="s-contrast" role="group" data-i18n-label="s_contrast"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_caps"></span><small data-i18n="cap_note"></small></span><div class="seg" id="s-caps" role="group" data-i18n-label="s_caps"><button data-v="auto" data-i18n="cap_auto"></button><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_motion"></span></span><div class="seg" id="s-motion" role="group" data-i18n-label="s_motion"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_hold"></span><small data-i18n="hold_note"></small></span><div class="seg" id="s-hold" role="group" data-i18n-label="s_hold"><button data-v="1" data-i18n="hold_1"></button><button data-v="0" data-i18n="hold_0"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_lefty"></span></span><div class="seg" id="s-lefty" role="group" data-i18n-label="s_lefty"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+      <div class="setrow"><span><span data-i18n="s_vibe"></span></span><div class="seg" id="s-vibe" role="group" data-i18n-label="s_vibe"><button data-v="1" data-i18n="on"></button><button data-v="0" data-i18n="off"></button></div></div>
+    </div>
+    <div id="p-phim" role="tabpanel" aria-labelledby="tab-phim" class="hidden"><p class="muted small" id="phim-ten"></p><div class="phimbang" id="phim-bang"></div></div>
+  </div>
+</div>
+
+<div id="done" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="h-done">
   <div class="paper cert">
     <p class="kind" data-i18n="certk">Chứng nhận</p>
-    <h2 data-i18n="cert">Người Hà Nội danh dự</h2>
+    <h2 id="h-done" data-i18n="cert">Người Hà Nội danh dự</h2>
     <p data-i18n="certp">Bạn đã đi khắp Hồ Gươm, phố cổ, khu phố Pháp, Ba Đình và Hồ Tây, đóng đủ dấu hộ chiếu. Hà Nội ngoài đời còn đẹp hơn thế: hẹn bạn ở Bờ Hồ!</p>
     <div class="row"><button class="primary" id="d-share" data-i18n="share">Chia sẻ hộ chiếu</button><button class="ghost" data-close data-i18n="continue">Đi tiếp</button></div>
   </div>

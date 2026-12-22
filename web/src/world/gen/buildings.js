@@ -9,7 +9,7 @@ import { L } from '../layers.js';
 import { P, SIGNS, GENERIC, TRADES, SIGN_KIND } from '../signs.js';
 
 // giờ đóng cửa theo ngành: hàng quần áo, kim khí nghỉ sớm; hàng ăn, cà phê, bia thức khuya
-const SLOT = [6, 6, 8, 10, 6, 4, 5, 4, 1, 7];
+const SLOT = [6, 6, 8, 10, 6, 4, 5, 4, 1, 7, 2, 1, 7, 2, 2, 6];
 export function shopFlag(sign, seed) { const k = SIGN_KIND[sign] || 1; return k + 16 * Math.max(0, Math.min(15, SLOT[k] + Math.floor(hash(seed, 71) * 6) - 1)); }
 const pick = (range, r) => range[0] + Math.min(range[1] - 1, Math.floor(r * range[1]));
 
@@ -85,7 +85,13 @@ export function genBuildings(ctx, cx, cz) {
         const nx = (dz / Lw) * dir, nz = (-dx / Lw) * dir, mx = (ax + bx) / 2, mz = (az + bz) / 2;
         let y0 = 0;
         const nb = ri === 0 ? ctx.buildingAt(mx + nx * 0.9, mz + nz * 0.9, b) : null;
-        if (nb && !nb.skip) { if (nb.height >= h - 0.3) continue; y0 = nb.height; }
+        if (nb && !nb.skip) {
+          const kin = nb.height >= h - 0.3, dinh = kin ? h : nb.height;
+          // nhà bên có khi chỉ áp vào một quãng của bức tường: dò từng hai mét, quãng nào hở thì xây kín, kẻo nhìn xuyên qua nhà thấy trời
+          if (Lw > 2.4) { const N = Math.min(14, Math.round(Lw / 1.8)), che = (t) => { const q = ctx.buildingAt(ax + dx * t + nx * 0.9, az + dz * t + nz * 0.9, b); return q && !q.skip ? Math.min(q.height, dinh) : 0; }; let i0 = 0, c0 = che(0.5 / N);
+            for (let i = 1; i <= N; i++) { const c = i < N ? che((i + 0.5) / N) : -1; if (Math.abs(c - c0) < 0.3) continue; if (dinh - c0 > 0.6) { const t0 = i0 / N, t1 = i / N, u = ((t1 - t0) * Lw) / 4, ly = layersFor(ST.BLANK, false, hash(b.i, 35), 0); bb.wall(ax + dx * t0, az + dz * t0, ax + dx * t1, az + dz * t1, c0, dinh, nx, nz, uoff + t0 * Lw / 4, uoff + t0 * Lw / 4 + u, (c0 / h) * fl, (dinh / h) * fl, [ST.BLANK, seed, fl, 0], [ly[0], ly[0], bTint, 0]); } i0 = i; c0 = c; } }
+          if (kin) continue; y0 = nb.height;
+        }
         let style = st, shop = false, road = null, street = false;
         if (y0 > 0 || Lw < 1.9) style = ST.BLANK;
         else if (ri > 0) style = ST.ALLEY;
@@ -117,7 +123,7 @@ export function genBuildings(ctx, cx, cz) {
           const top = h + par + (row && !pitched ? Math.floor(hash(bs, 44) * 3) * 0.55 : 0);
           const x0 = ax + dx * t0, z0 = az + dz * t0, x1 = ax + dx * t1, z1 = az + dz * t1;
           bb.wall(x0, z0, x1, z1, 0, top, nx, nz, 0, 1, 0, fl + ((top - h) / h) * fl, [style, (seed + j * 37 + k * 11) & 255, fl, flag], [ly[0], ly[1], tint, sign ? SIGNS[sign][2] : 0]);
-          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], sign, tint, road, seed: bs + j * 7, flag });
+          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], fxs: (seed + j * 37 + k * 11) & 255, sign, tint, road, seed: bs + j * 7, flag });
         }
       }
     }
