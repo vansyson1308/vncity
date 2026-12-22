@@ -45,7 +45,7 @@ export class Crowd {
       const p = r.p, cum = [0]; for (let i = 0; i < p.length - 2; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]));
       this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot });
     }
-    this.max0 = this.max; this.cast = []; this.vip = []; this.vips = new Map(); this.sun = 0; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức)
+    this.max0 = this.max; this.cast = []; this.vip = []; this.vips = new Map(); this.extra = []; this.sun = 0; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức); extra: người của chuyện phố (sim/tales)
     this.life = null; this.away = new Set(); this.due = []; // life: sim/life.js; away: mã những người của ghế đang bận việc khác nơi khác
     this.guest = null; // khách xe ôm đang đứng vẫy
     this.folk = []; this.all = []; this.folkT = 0; this.hours = 12; this.cold = 0; this.rain = 0; this.coat = 0; this.fields = null; this.chunks = null;
@@ -166,7 +166,7 @@ export class Crowd {
 
     const X = this.xy; for (let i = 0; i < P.length && i * 2 < X.length; i++) { X[i * 2] = P[i].x; X[i * 2 + 1] = P[i].z; } // chỗ đứng của mọi người lúc đầu khung, để xem ai đang chắn lối
     const B = this.bodies, E = this.gear, R = B.bake.ranges, stride = B.bake.stride, F = this._f, L = this.distant || B; let ng = 0; B.begin(); E.begin(); if (L !== B) L.begin();
-    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) { const q = this.vips.get(a.id); if (q !== a) { if (q) for (const k of STATE) a[k] = q[k]; this.vips.set(a.id, a); } all.push(a); } for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
+    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of this.vip) { const q = this.vips.get(a.id); if (q !== a) { if (q) for (const k of STATE) a[k] = q[k]; this.vips.set(a.id, a); } all.push(a); } for (const a of this.extra) all.push(a); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
       if (B.n >= this.cap) break;
       let hop = 0; const yaw0 = a.yaw, umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat && a.mua !== 0;
