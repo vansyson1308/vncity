@@ -4,7 +4,7 @@
 //   s:x:z        người của một chỗ ngồi, chỗ đứng (chủ quán, khách ruột), toạ độ ×10
 import { hash, clamp } from '../core/util.js';
 import { JOB } from './kinds.js';
-import { NAMES } from './names.js';
+import { datTen } from './names.js';
 
 export const seedOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h ^ (h >>> 15)) | 0; };
 const JOBS = Object.keys(JOB).filter((k) => JOB[k].share), SUM = JOBS.reduce((n, k) => n + JOB[k].share, 0);
@@ -19,8 +19,8 @@ export function bio(id, hint = null) {
   // năm nét tính, tản quanh 0.5: cởi mở, tò mò, nóng, nhát, tốt bụng, và vội (nghề và tuổi kéo lệch đi một chút)
   const n = (k, base = 0.5) => clamp(base + (r(k) + r(k + 50) - 1) * 0.5, 0.02, 0.98), tinh = { coi: n(10, age > 58 || job === 'buonban' ? 0.62 : 0.46), to: n(11, age < 14 ? 0.8 : age > 60 ? 0.6 : 0.42), nong: n(12, age > 18 && age < 50 ? 0.48 : 0.34), nhat: n(13, age < 12 ? 0.6 : 0.36), tot: n(14, 0.6), voi: n(15, job === 'vanphong' ? 0.66 : job === 'huutri' ? 0.18 : 0.42) };
   const que = foreign ? 'tay' : r(20) < 0.7 ? 'hn' : r(20) < 0.83 ? 'nd' : r(20) < 0.94 ? 'na' : 'sg'; // gốc gác: chỉ nhuộm nhẹ vào lời nói
-  const N = foreign ? NAMES.tay : NAMES[age > 58 ? 'gia' : age > 34 ? 'trung' : 'tre'], list = N[fem ? 'nu' : 'nam'], name = list[(r(21) * list.length) | 0];
-  const b = { id, s, name, fem, age, job, que, foreign, tinh, kid: age < 15, old: age > 58, con: age > 32 && age < 75 ? (r(22) * 3.2) | 0 : 0, vo: age > 26 && r(23) < 0.8, thich: ['trada', 'caphe', 'bia', 'an'][(r(24) * 4) | 0], nui: r(25) }; // con: số con · thich: loại quán hay ngồi
+  const T = datTen({ age, fem, que, foreign, nha: kind === 'd' ? hash(seedOf(nha(id)), 26) : null }, r); // tên theo năm sinh, giới, quê (names.js)
+  const b = { id, s, name: T.ten, ho: T.ho, dem: T.dem, goi: T.goi || null, fem, age, job, que, foreign, tinh, kid: age < 15, old: age > 58, con: age > 32 && age < 75 ? (r(22) * 3.2) | 0 : 0, vo: age > 26 && r(23) < 0.8, thich: ['trada', 'caphe', 'bia', 'an'][(r(24) * 4) | 0], nui: r(25) }; // con: số con · thich: loại quán hay ngồi
   cache.set(id, b); if (cache.size > 3000) cache.delete(cache.keys().next().value); return b;
 }
 
