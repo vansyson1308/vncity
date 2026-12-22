@@ -31,6 +31,7 @@ export class Shop {
     const cu = g.player.onStand; g.player.onStand = () => { if (cu) cu(); this.dungDay(); };
     const tim = g.crowd.freeSeat.bind(g.crowd); g.crowd.freeSeat = (v, a) => { const s = this.ses && this.ses.ghe.s; if (!s || !v.seats.includes(s)) return tim(v, a); const r = s.role; s.role = 9; const o = tim(v, a); s.role = r; return o; }; // ghế mình đang ngồi thì khách mới tới không chọn
     if (g.story && g.story.pins) { const pins = g.story.pins.bind(g.story); g.story.pins = () => { const o = pins(); for (const p of this.viec.pins()) o.unshift(p); return o; }; } // la bàn chỉ chỗ đang nhờ mang đồ tới
+    g.crowd.cua = (x, z) => { for (const e of this.gan) { const s = e.q.ghe; if (s && !e.q.K.ngoai && Math.abs(s.x - x) + Math.abs(s.z - z) < 0.1) return e.q.cua; } return null; }; // chủ quán có nhà ngay sau lưng thì ra từ cửa ấy
     this.do.start(sim);
   }
   // ----- sổ của một quán: phần đứng yên, tính một lần -----
@@ -50,7 +51,7 @@ export class Shop {
   mo(q) {
     q = this.q(q); const C = this.sim.clock, L = this.sim.life, h = C.h < 4 ? C.h + 24 : C.h, hoi = (e) => { const S = L.sitter(e.x, e.z, e.role, e.h0, e.h1); return S && { b: S.b, pid: S.b.id, h0: S.h0, h1: S.h1, at: e }; };
     let S = q.ghe ? hoi(q.ghe) : (q.cu && hoi(q.cu)) || hoi(q.cua); if (q.cu && S && S.at === q.cu && (h < S.h0 || h > S.h1)) S = hoi(q.cua) || S; if (!S) return { mo: false, vi: 'nghi', b: null };
-    S.mo = h >= S.h0 && h <= S.h1; S.vi = S.mo ? null : h < S.h0 ? 'som' : 'muon'; if (S.mo && q.K.ngoai && C.rain > 0.2 && this.hoMai(S.at)) { S.mo = false; S.vi = 'mua'; } return S;
+    S.mo = h >= S.h0 && h <= S.h1; S.vi = S.mo ? null : h < S.h0 ? 'som' : 'muon'; if (S.mo && q.K.ngoai && C.rain > 0.2 && this.hoMai(S.at)) { S.mo = false; S.vi = 'mua'; } if (S.mo && S.at !== q.cua && !q.K.ngoai && C.rain > 0.2 && this.hoMai(S.at)) S.at = q.cua; /* mưa hắt thì chủ quán lùi vào cửa đứng bán */ return S;
   }
   hoMai(p) { const F = this.sim.g.fields; return !!F && F.shelter(p.x, p.z) < 0.9; }
   chuQuan(q, S = null) { S = S || this.mo(q); return S.b ? this.sim.g.crowd.folk.find((f) => f.pid === S.pid) || null : null; } // người bằng xương bằng thịt, nếu đang ở đây
@@ -208,8 +209,8 @@ export class Shop {
   // hai nhịp mỗi giây: những quán quanh đây, ai đang mở, ai cần đứng ra cửa bán hàng, thùng đá nào còn bao nhiêu
   quet(x, z) {
     const g = this.sim.g, C = this.sim.clock, L = this.near(x, z, RONG), cu = new Map(this.gan.map((e) => [e.q, e])); this.gan = L.map((e) => { const o = cu.get(e.q) || e; o.d = e.d; o.S = this.mo(e.q); return o; });
-    const cast = g.crowd.cast, max = g.quality.name === 'low' ? 2 : 6, giu = new Set(); let n = 0; // chủ quán không có tên trong sổ ghế: đứng ở cửa, vào danh sách cast của actors/crowd.js
-    for (const e of this.gan) { if (n >= max) break; const S = e.S; if (!S.mo || S.at !== e.q.cua) continue; const F = e.q.dien || (e.q.dien = { id: `quan:${e.q.id}`, x: e.q.cua.x, z: e.q.cua.z, yaw: e.q.yaw, clip: 'work', role: 3, stall: 'stall', look: { kid: false, quan: 1 } }); if (g.crowd.away.has(S.pid)) continue; giu.add(F); if (!cast.includes(F)) cast.push(F); n++; }
+    const cast = g.crowd.cast, max = g.quality.name === 'low' ? 3 : g.quality.name === 'medium' ? (this.sim.clock.rain > 0.2 ? 15 : 9) : 16, giu = new Set(); let n = 0; // chủ quán không có tên trong sổ ghế: đứng ở cửa, vào danh sách cast của actors/crowd.js
+    for (const e of this.gan) { if (n >= max) break; const S = e.S; if (!S.mo || S.at !== e.q.cua) continue; const F = e.q.dien || (e.q.dien = { id: `quan:${e.q.id}`, x: e.q.cua.x, z: e.q.cua.z, yaw: e.q.yaw, clip: 'work', role: 3, stall: 'stall', look: { kid: false, quan: 1 } }); F.b = e.q.ghe || e.q.cu ? S.b : null; if (g.crowd.away.has(S.pid)) continue; giu.add(F); if (!cast.includes(F)) cast.push(F); n++; }
     for (let i = cast.length - 1; i >= 0; i--) if (cast[i].look && cast[i].look.quan && !giu.has(cast[i])) cast.splice(i, 1);
     // hết đá, đá về: báo lên bus cho ai cần biết (chuyện phố, thoại)
     for (const e of this.gan) { if (e.q.kind !== 'trada' || e.d > 45) continue; const s = this.con1(e.q, 'da'), het = s < 1; if (e.het !== undefined && e.S.mo && het !== e.het) this.sim.bus.emit(het ? 'het_hang' : 'giao_hang', { x: e.q.x, z: e.q.z, who: e.S.pid, mag: 0.6, mon: 'da' }); e.het = het; e.da = s; }

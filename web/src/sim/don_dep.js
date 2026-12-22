@@ -48,7 +48,7 @@ export class DonDep {
   duocGiup(o, loai, ev, bi) {
     const S = this.sim, P = S.g.player.pos, base = { x: o.x, z: o.z, who: 'minh', to: o.owner, mag: bi ? 0.6 : 0.25, mon: o.kind }; if (bi || loai === 'tra_do') { if (!ev || !S.bus.emit(loai, { ...base, from: ev })) S.bus.emit(loai, base); } const mang = this.mang && this.mang.o === o ? this.mang : null; if (mang) this.mang = null;
     const chu = this.chu(o); if (!chu || Math.hypot(chu.x - P.x, chu.z - P.z) > 16) return; const no = this.no.get(o.owner), now = S.clock.play; this.no.delete(o.owner); if (!bi && !(mang && mang.noi)) return;
-    if (bi) { S.memory.meet(o.owner, 0.3); S.memory.like(o.owner, no ? 0.04 : 0.15); if (!no) S.memory.learn(o.owner, 'dung_len', { w: 0.7, x: o.kind }); this.daNoi.set(`${o.owner}|dung_len`, S.clock.day); }
+    if (bi) { S.memory.meet(o.owner, 0.3); S.memory.like(o.owner, no ? 0.04 : 0.15); if (!no) { S.memory.learn(o.owner, 'dung_len', { w: 0.7, x: o.kind }); this.daNoi.delete(`${o.owner}|dung_len`); /* cảm ơn ngay lúc ấy rồi, hôm sau gặp lại vẫn nhắc một câu */ } }
     if (now - (this.onT.get(`on${o.owner}`) ?? -99) < 10 || (S.g.story && S.g.story.busy)) return; this.onT.set(`on${o.owner}`, now); S.react(chu, { t: 3.5, look: P, clip: 'talk' }); this.hen(0.5, () => this.noi(chu, !bi ? 'tra' : no ? 'tha' : 'on'));
   }
   // chủ thấy Minh bê đồ của mình

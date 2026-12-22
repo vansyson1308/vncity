@@ -316,9 +316,9 @@ async function boot() {
     story.update(dt);
     // đang đi nhanh tới nơi khác thì dựng các ô quanh điểm đến trước
     if (warpTo) chunks.update(warpTo[0], warpTo[1]); else chunks.update(player.pos.x, player.pos.z);
-    season.update(dt); hours.update(dt, player.pos.x, player.pos.z); weather.update(frozen ? 0 : dt, frozen);
+    hours.update(dt, player.pos.x, player.pos.z); weather.update(frozen ? 0 : dt, frozen);
     player.wet = weather.wet > 0.35; traffic.rain = crowd.rain = weather.v.rain; traffic.coat = crowd.coat = weather.coat; crowd.fields = fields;
-    sky.update(fixedTime || frozen ? 0 : dt, player.root.position); if (fixedTime || frozen) skyU.uTime.value += dt;
+    sky.update(fixedTime || frozen ? 0 : dt, player.root.position); season.update(dt); /* giờ vừa qua nửa đêm thì ngày sang trang ngay trong khung này, không để hệ nào thấy giờ mới mà ngày cũ */ if (fixedTime || frozen) skyU.uTime.value += dt;
     mats.water.uniforms.uHemi.value.copy(sky.hemi.color).multiplyScalar(sky.hemi.intensity * 0.5);
     blobs.update(player, traffic, crowd, camera.position, chunks);
     pools.update(skyU.uLit.value, R.r.domElement.height * 0.9); weather.splash.material.uniforms.uPx.value = R.r.domElement.height * 0.9;

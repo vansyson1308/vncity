@@ -91,9 +91,9 @@ export class Hours {
     this.solid(); this.last.x = 1e9; this.traffic.nearT = 0; this.crowd.nearT = 0;
     this.crowd.cast = this.cast(); this.crowd.folkT = 0; for (const [k, v] of said) if (this.onChange) this.onChange(k, v);
   }
-  away(o) { return this.wet && (o.k === 'busker' || o.k === 'tohe' || o.k === 'chalk' || o.k === 'balloons'); } // mưa thì mấy đám vui thu dọn, sạp có bạt vẫn đứng
+  away(o) { return (this.wet || this.khuya) && (o.k === 'busker' || o.k === 'tohe' || o.k === 'chalk' || o.k === 'balloons'); } // mưa thì mấy đám vui thu dọn, sạp có bạt vẫn đứng
   solid() { // tường chắn và đèn của những món đang bày
-    const L = [], W = []; for (const o of this.items) { if (this.away(o)) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (o.lamp) L.push(o.x, 2.2, o.z, o.lamp[0], o.lamp[1], 0);
+    const L = [], W = []; for (const o of this.items) { const ve = this.away(o); o.ve = ve && this.khuya; if (ve) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (o.lamp) L.push(o.x, 2.2, o.z, o.lamp[0], o.lamp[1], 0);
       if (o.col && !o.free) { const a = o.col, b = o.colz ?? o.col, q = (u, v) => [o.x + u * c + v * s, o.z - u * s + v * c], P = [q(-a, -b), q(a, -b), q(a, b), q(-a, b)]; for (let i = 0; i < 4; i++) if (o.k !== 'fence' || i === 0) W.push(...P[i], ...P[(i + 1) % 4], 1.05); } }
     this.nav.removeChunk('gio'); if (W.length) this.nav.addChunk('gio', new Float32Array(W), new Float32Array(0));
     this.lamps = new Float32Array(L); if (this.onLamps) this.onLamps();
@@ -107,7 +107,7 @@ export class Hours {
     const sky = this.season.sky, h = sky.hours, d = this.season.dow; this.t -= dt; if (this.t <= 0) { this.t = 1; this.refreshPlan(); }
     // đèn trang trí quanh hồ: 22 giờ ngày thường, 23 giờ tối thứ Bảy, Chủ nhật theo quy định chung về đèn trang trí của thành phố (Chỉ thị 06/CT-UBND, 17/4/2026); văn bản không nêu riêng Tháp Rùa
     const off = d >= 5 ? 23 : 22, want = h > 12 && h < off ? 1 : 0; this.glow += (want - this.glow) * Math.min(1, dt * 1.4); if (this.snap) { this.glow = want; this.snap = false; } skyU.uLake.value = this.glow;
-    const wet = this.crowd.rain > 0.2; if (wet !== this.wet) { this.wet = wet; this.solid(); this.last.x = 1e9; }
+    const wet = this.crowd.rain > 0.2, khuya = h < 7.5 || h > 23.4; if (wet !== this.wet || khuya !== this.khuya) { this.wet = wet; this.khuya = khuya; this.crowd.folkT = 0; /* gần nửa đêm hàng rào còn đó nhưng người hát rong, bác nặn tò he đã dọn về */ this.solid(); this.last.x = 1e9; }
     if (Math.hypot(px - this.last.x, pz - this.last.z) > 9) { this.last.x = px; this.last.z = pz; this.fill(px, pz); }
   }
   fill(px, pz) {
