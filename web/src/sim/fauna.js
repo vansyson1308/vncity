@@ -42,7 +42,7 @@ export class Fauna {
 
   // Việc của một con vào lúc này nếu không ai làm phiền: theo giờ và theo ca nửa phút, tính được cả khi người chơi vắng mặt
   chore(q) {
-    const c = this.sim.clock, h = c.h, slot = Math.floor(c.play / 34 + hash(q.s, 9)), r = hash(q.s ^ Math.imul(slot, 40503), 1), wetOut = c.rain > 0.08;
+    const c = this.sim.clock, h = c.h, slot = Math.floor((c.day * 1440 + c.h * 60) / 5.7 + hash(q.s, 9)), r = hash(q.s ^ Math.imul(slot, 40503), 1), wetOut = c.rain > 0.08;
     if (wetOut) return { an: r < 0.6 ? 'num' : 'ngu', at: q.nha }; // mưa thì ép vào bậc cửa
     if (q.meo) { const nap = (h > 9.5 && h < 16.5) || h > 22.5 || h < 4.5; if (nap ? r < 0.86 : r < 0.3) return { an: 'ngu', at: q.yen || q.nha }; if (r < (nap ? 0.94 : 0.5)) return { an: 'liem', at: q.yen && r < 0.4 ? q.yen : q.nha }; if (r < 0.66) return { an: 'ngoi', at: q.N[(r * 97 % 1 * q.N.length) | 0] }; return { an: r < 0.82 ? 'rinh' : 'ngoi', at: q.N[(r * 53 % 1 * q.N.length) | 0] }; }
     const lazy = h > 10 && h < 16 ? 0.85 : h > 22 || h < 5 ? 0.95 : 0.55; if (r < lazy) return { an: r < lazy * 0.6 ? 'nam' : 'ngu', at: q.nha }; if (r < lazy + 0.2) return { an: 'ngoi', at: q.nha }; return { an: 'dung', at: q.N[(r * 71 % 1 * q.N.length) | 0] };
@@ -140,7 +140,7 @@ export class Fauna {
   prey(q) { for (const f of this.flocks.values()) if (f.loai === SE && f.st === 'dat' && !f.hide && Math.hypot(f.x - q.x, f.z - q.z) < 9 && this.path(q.x, q.z, f.x, f.z)) return f; return null; }
 
   // ----- trên hồ, trên trời: tính thẳng từ giờ, không giữ trạng thái -----
-  bird(n, loai) { const B = this.sky, i = B.length < 60 ? 0 : 0; void i; let b = B[n]; if (!b) b = B[n] = {}; b.loai = loai; b.cd = 1; b.nghieng = 0; b.k = 0; b.ph = n; return b; }
+  bird(n, loai) { const B = this.sky; let b = B[n]; if (!b) b = B[n] = {}; b.loai = loai; b.cd = 1; b.nghieng = 0; b.k = 0; b.ph = n; return b; }
   heaven(sim, P, n) {
     const c = sim.clock, t = c.play, h = c.h, B = this.birds; let m = 0; const S = this.ruaSite || (this.ruaSite = (sim.g.sites || []).find((s) => s.id === 'thap_rua') || { x: 10, z: 103 }), dl = Math.hypot(S.x - P.x, S.z - P.z);
     if (dl < 330) { // Gò Rùa: cò đứng rình cá sát mép nước, thỉnh thoảng đổi chỗ; hai con cuốc đi dọc kè
@@ -152,7 +152,8 @@ export class Fauna {
     if (nb) { const O = this.open(sim, P); if (O) for (let i = 0; i < nb; i++) { const b = this.bird(m++, DOI), u = t * (0.5 + hash(i, 1) * 0.25) + i * 7, r = 7 + hash(i, 2) * 10, x = O.x + Math.cos(u) * r + Math.sin(u * 2.7 + i) * 4, z = O.z + Math.sin(u * 0.8 + i) * r + Math.cos(u * 3.1) * 4; const q = b.x === undefined ? 0 : Math.atan2(x - b.x, z - b.z); b.x = x; b.z = z; b.y = O.y + 5 + 2.4 * Math.sin(u * 1.7 + i) + hash(i, 3) * 3; b.yaw = q; b.an = 'bay'; B[n++] = b; } }
     // chuồn chuồn: chiều hè trời quang bay cao, sắp mưa thì sà xuống ngang ống chân. "Chuồn chuồn bay thấp thì mưa, bay cao thì nắng, bay vừa thì râm" (ca dao)
     const St = sim.by.troi, soon = St && St.sap && !St.wet, warm = c.month > 3.5 && c.month < 11, nd = !warm || c.rain > 0.08 || h < 6 || h > 18.6 ? 0 : soon ? (this.lo ? 5 : 14) : h > 14.5 && c.wind < 0.5 ? (this.lo ? 2 : 5) : 0; this.dn = (this.dn || 0) + (nd - (this.dn || 0)) * 0.01; const kd = Math.round(this.dn);
-    if (kd) { this.dy = (this.dy ?? 3) + ((soon ? 0.75 : 3.2) - (this.dy ?? 3)) * 0.004; for (let i = 0; i < kd; i++) { const slot = Math.floor(t / 1.7 + hash(i, 4)), u = smooth(0, 0.3, (t / 1.7 + hash(i, 4)) % 1), at = (k, a) => (hash(i * 97 + k, a) - 0.5), cx = Math.round(P.x / 16) * 16 + at(0, 9) * 26, cz = Math.round(P.z / 16) * 16 + at(0, 10) * 26, x = cx + (at(slot, 1) * (1 - u) + at(slot + 1, 1) * u) * 5, z = cz + (at(slot, 2) * (1 - u) + at(slot + 1, 2) * u) * 5, b = this.bird(m++, CHUON); if (i % 3 === this.k % 3 || b.good === undefined) { b.good = sim.by.surface.roof(x, z)[0] < 0.3 && this.clear(P.x, P.z, x, z); } if (!b.good) { m--; continue; } b.x = x; b.z = z; b.y = sim.g.nav.groundY(x, z) + this.dy * (0.6 + 0.8 * hash(i, 5)) + 0.08 * Math.sin(t * 3 + i); b.yaw = Math.atan2(at(slot + 1, 1) - at(slot, 1), at(slot + 1, 2) - at(slot, 2)); b.an = 'bay'; B[n++] = b; } }
+    if (kd) { this.dy = (this.dy ?? 3) + ((soon ? 0.75 : 3.2) - (this.dy ?? 3)) * 0.004; const F = this.df || (this.df = []); for (let i = 0; i < kd; i++) { const e = F[i] || (F[i] = { x: 1e9 }); if (Math.abs(e.x - P.x) > 20 || Math.abs(e.z - P.z) > 20) { if (i % 5 !== this.k % 5) continue; e.x = 1e9; for (let u = 0; u < 5; u++) { const x = P.x + (hash(i * 7 + u, this.k) - 0.5) * 26, z = P.z + (hash(i * 7 + u, this.k + 1) - 0.5) * 26; if (sim.by.surface.roof(x, z)[0] < 0.3 && this.clear(P.x, P.z, x, z) && this.ok(x, z, 1.2, -9)) { e.x = x; e.z = z; break; } } if (e.x > 1e8) continue; }
+      const slot = Math.floor(t / 1.7 + hash(i, 4)), u = smooth(0, 0.3, (t / 1.7 + hash(i, 4)) % 1), at = (k, a) => hash(i * 97 + k, a) - 0.5, b = this.bird(m++, CHUON); b.x = e.x + (at(slot, 1) * (1 - u) + at(slot + 1, 1) * u) * 2.3; b.z = e.z + (at(slot, 2) * (1 - u) + at(slot + 1, 2) * u) * 2.3; b.y = sim.g.nav.groundY(b.x, b.z) + this.dy * (0.6 + 0.8 * hash(i, 5)) + 0.08 * Math.sin(t * 3 + i); b.yaw = Math.atan2(at(slot + 1, 1) - at(slot, 1), at(slot + 1, 2) - at(slot, 2)); b.an = 'bay'; B[n++] = b; } }
     return n;
   }
   // chỗ thoáng gần nhất cho dơi: trên mặt nước, không thì trên vườn hoa

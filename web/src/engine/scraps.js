@@ -81,4 +81,3 @@ export class Scraps {
   }
 }
 const POLE = [0.22, 0.17, 0.08];
-void skyU;

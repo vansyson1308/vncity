@@ -27,6 +27,8 @@ const CLIPS = [['walk', WALK_FRAMES], ['stand', STILL, 'idle'],
   ['phone', STILL, 'idle', [...arms(-0.35, -1.35, -0.4, -1.45), ['Bip01_Neck', 0.3]]], ['talk', STILL, 'idle', [...arms(0, -0.1, -0.35, -1.25)]], ['work', STILL, 'idle', [...arms(-0.85, -0.75, -0.95, -0.6), ['Bip01_Spine', 0.12], ['Bip01_Neck', 0.2]]],
   ['lean', STILL, 'idle', [...arms(-0.25, -1.5, -0.25, -1.5)]], ['sitphone', STILL, 'idle', [...SIT, ...arms(-0.5, -1.2, -0.5, -1.3), ['Bip01_Spine', 0.25], ['Bip01_Neck', 0.3]]], ['sitwork', STILL, 'idle', [...SIT, ...arms(-0.9, -0.5, -1.0, -0.4), ['Bip01_Spine', 0.22]]]];
 // mã tư thế trong life.js → tên đoạn (cộng 10: bản ngồi)
+// bài dưỡng sinh: tay từ từ đưa ra trước, lên cao, gối chùng xuống khi tay hạ (sim/rhythm.js)
+const TAP = 24; CLIPS.push(['theduc', TAP, 'idle', (u) => { const w = 0.5 - 0.5 * Math.cos(u * 6.2832), lag = 0.5 - 0.5 * Math.cos(Math.max(0, u - 0.06) * 6.2832), k = 0.32 * (1 - w); return [...legs(k, -2 * k), ...arms(-0.25 - 2.45 * w, -0.35 + 0.2 * w, -0.25 - 2.45 * lag, -0.35 + 0.2 * lag), ['Bip01_Spine', 0.06 - 0.1 * w]]; }]);
 const POSES = { 0: 'stand', 1: 'sit', 2: 'tea', 3: 'phone', 4: 'talk', 5: 'work', 6: 'lean', 13: 'sitphone', 15: 'sitwork' };
 const h1 = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
 
@@ -203,14 +205,14 @@ export class Crowd {
         { const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz), r = player.mode === 'bike' ? 0.85 : 0.6; if (d < r && Math.abs((a.y || 0) - player.y) < 2) { const nx = d > 0.02 ? dx / d : tz, nz = d > 0.02 ? dz / d : -tx; a.x = px + nx * r; a.z = pz + nz * r; } } // không ai đi xuyên qua mình
         if (pd < 40 && !a.sat && !(a.ghost > 0 && (a.ghost -= dt))) { const pt = this._pt || (this._pt = { x: 0, z: 0 }); pt.x = a.x; pt.z = a.z; if (this.nav.collide(pt, 0.28)) { a.x = pt.x; a.z = pt.z; if (a.hop > 0 && Math.hypot(a.x - (a.ox ?? 1e9), a.z - (a.oz ?? 1e9)) < a.hop * 0.4) { a.jam = (a.jam || 0) + dt; a.push = Math.max(-0.75, (a.push || 0) - dt * 0.7); if (a.jam > 3) { a.jam = 0; a.ghost = 1.5; } } } else a.jam = 0; a.ox = a.x; a.oz = a.z; } // vướng góc nhà, cột: dạt ra mép đường, quá ba giây thì lách qua
         const sit = T && T.wait > 0 && T.dir < 0 && a.spot || a.sat; if (face && v < 0.4) a.yaw = dampAngle(a.yaw, Math.atan2(face.x - a.x, face.z - a.z), 7, dt); else if (sit && v < 0.1) a.yaw = dampAngle(a.yaw, a.sat ? T.to.yaw : a.spot.yaw, 6, dt); else if (v > 0.12) { a.yaw = dampAngle(a.yaw, Math.atan2(tx, tz), 6, dt); a.wait = false; } else if (a.wait && a.path) { this.at(a.path, a.s, o); a.yaw = dampAngle(a.yaw, Math.atan2(o[0] - a.x, o[1] - a.z), 4, dt); } // đứng trú thì quay mặt ra đường nhìn mưa
-        a.clip = sit ? (a.sat ? POSES[T.to.pose] : h1(a.phase * 5) < 0.6 ? 'tea' : 'sit') || 'sit' : T && T.wait > 0 && T.dir < 0 ? (a.act === 'thamquan' || h1(a.phase * 3) < 0.3 ? 'phone' : 'stand') : 'stand';
+        a.clip = sit ? (a.sat ? POSES[T.to.pose] : h1(a.phase * 5) < 0.6 ? 'tea' : 'sit') || 'sit' : T && T.wait > 0 && T.dir < 0 ? T.to.clip || (a.act === 'thamquan' || h1(a.phase * 3) < 0.3 ? 'phone' : 'stand') : 'stand'; if (T && T.wait > 0 && T.dir < 0 && T.to.yaw !== undefined && !a.spot && !face && v < 0.1) a.yaw = dampAngle(a.yaw, T.to.yaw, 4, dt);
         if (v > 0.12) row = R.walk[0] + ((((a.dist / (STRIDE * a.scale) + a.phase) % 1) + 1) % 1) * WALK_FRAMES;
         if (Math.random() < dt * 0.01 && !a.mate && this.rain < 0.1 && a.pause <= 0) a.pause = 1 + Math.random() * 4;
       } else if (a.seat && a.re && a.re.look) { const ty = Math.atan2(a.re.look.x - a.x, a.re.look.z - a.z), dy = Math.atan2(Math.sin(ty - a.yaw0), Math.cos(ty - a.yaw0)); a.yaw = dampAngle(a.yaw, a.re.turn ? ty : a.yaw0 + clamp(dy, -0.7, 0.7), 5, dt);
       } else if (a.seat && (px - a.x) ** 2 + (pz - a.z) ** 2 < 6 && player.speed < 2) { // người lạ tới gần: ngước nhìn một chút rồi thôi
         const ty = Math.atan2(px - a.x, pz - a.z), dy = Math.atan2(Math.sin(ty - a.yaw0), Math.cos(ty - a.yaw0)); a.yaw = dampAngle(a.yaw, a.yaw0 + clamp(dy, -0.5, 0.5), 2.5, dt);
       } else if (a.seat) a.yaw = dampAngle(a.yaw, a.yaw0, 1.5, dt);
-      if (row < 0) { const c = R[a.re && a.re.clip ? a.re.clip : a.wait || umb ? 'stand' : a.clip] || R.stand; row = c[0] + ((this.time * 0.16 * (0.8 + a.phase * 0.4) + a.phase) % 1) * STILL; }
+      if (row < 0) { const c = R[a.re && a.re.clip ? a.re.clip : a.wait || umb ? 'stand' : a.clip] || R.stand; row = c[0] + (c[1] === TAP ? ((this.time * 0.17 + a.phase * 0.05) % 1) * TAP : ((this.time * 0.16 * (0.8 + a.phase * 0.4) + a.phase) % 1) * STILL); }
       { const dx = a.x - cam.x, dz = a.z - cam.z, d2 = dx * dx + dz * dz, fl = Math.hypot(cam.fx, cam.fz); if (d2 > 200 && fl > 0.3 && dx * cam.fx + dz * cam.fz < Math.sqrt(d2) * fl * 0.25 && !this.warming) continue; } // ngoài khung hình và đủ xa để bóng cũng không lọt vào: khỏi vẽ
       const y = this.nav.groundY(a.x, a.z, a.gy); a.y = y;
       this._q.setFromAxisAngle(this._up, a.yaw); this._s.set(a.scale, a.scale, a.scale); this._p.set(a.x, y, a.z);

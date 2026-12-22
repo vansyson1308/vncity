@@ -78,8 +78,8 @@ export function bakeAnimation(gltf, clips, fps = 24) {
   for (const [name, frames, src = name, extra = null] of clips) {
     const clip = gltf.animations.find((a) => a.name === src), dur = clip ? clip.duration : 1; let dy = 0;
     for (let f = 0; f <= frames; f++) {
-      applyPose(H, gltf, src, frames > 1 ? ((f % frames) / frames) * dur : 0, extra);
-      if (extra && f === 0) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); drops[name] = dy; }
+      applyPose(H, gltf, src, frames > 1 ? ((f % frames) / frames) * dur : 0, typeof extra === 'function' ? extra((f % frames) / frames) : extra);
+      if (extra && (f === 0 || typeof extra === 'function')) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); drops[name] = dy; }
       const sk = mesh0.skeleton;
       for (let b = 0; b < nb; b++) {
         bm.fromArray(sk.boneMatrices, b * 16);

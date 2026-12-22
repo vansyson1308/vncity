@@ -34,7 +34,7 @@ const VS = /* glsl */`attribute vec4 aSeg; attribute vec4 aRoad; uniform vec4 uC
   void main(){ vec2 d = aSeg.zw - aSeg.xy; float L = max(length(d), 1e-4); d /= L; float m = aRoad.x + (aRoad.w > 0.5 ? 0.0 : ${E0.toFixed(1)}); vec2 c = mix(aSeg.xy - d * m, aSeg.zw + d * m, position.x * 0.5 + 0.5) + vec2(-d.y, d.x) * m * position.y;
     vP = c; vS = aSeg; vR = aRoad; gl_Position = vec4((c - uC.xy) * uC.z * 2.0, 0.0, 1.0); }`;
 // cùng công thức với track() và Ground.at()
-const FS = /* glsl */`varying vec2 vP; varying vec4 vS, vR;
+export const FS = /* glsl */`varying vec2 vP; varying vec4 vS, vR;
   void main(){ vec2 d = vS.zw - vS.xy; float t = clamp(dot(vP - vS.xy, d) / max(dot(d, d), 1e-6), 0.0, 1.0), a = length(vS.xy + d * t - vP), h = vR.x;
     if (vR.w > 0.5) { float k = max(0.0, 1.0 - a * a / (h * h)); gl_FragColor = vec4(0.0, vR.y * k * k, 0.0, 1.0); return; }
     float e = h - a, tr = 0.0; if (e > 0.0 && vR.y > 0.0) { float lc = h > 2.4 ? max(1.05, min(h - 1.1, h * 0.5)) : 0.0, q = abs(abs(a - lc) - 0.72); tr = vR.y * max(1.0 - smoothstep(0.16, 0.5, q), 0.6 * (1.0 - smoothstep(0.1 * h, 0.34 * h, abs(a - h * 0.52)))); }
