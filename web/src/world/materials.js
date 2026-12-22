@@ -9,8 +9,8 @@ import { DETAIL_GLSL } from './detail.js';
 // Nước trên mặt đường. wetness trả về (độ ướt, vũng nước); wetSheen là lớp phản chiếu; rainRings là vòng nước do giọt mưa.
 const WET_GLSL = /* glsl */`
 vec2 rainRings(vec2 p, float t) { vec2 s = vec2(0.0);
-  for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 2.1 : 3.3) + float(k) * 7.7, id = floor(q), f = fract(q) - 0.5; float h = hash12(id + float(k) * 31.0), ph = fract(t * (1.1 + h * 0.6) + h * 9.0);
-    vec2 c = (vec2(h, fract(h * 17.3)) - 0.5) * 0.5; vec2 d = f - c; float r = length(d), w = r - ph * 0.42; s += d / max(r, 0.02) * sin(w * 46.0) * exp(-w * w * 320.0) * (1.0 - ph) * 0.42; }
+  for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 4.6 : 7.3) + float(k) * 7.7, id = floor(q), f = fract(q) - 0.5; float h = hash12(id + float(k) * 31.0), ph = fract(t * (1.1 + h * 0.6) + h * 9.0);
+    vec2 c = (vec2(h, fract(h * 17.3)) - 0.5) * 0.5; vec2 d = f - c; float r = length(d), w = r - ph * 0.42; s += d / max(r, 0.02) * sin(w * 46.0) * exp(-w * w * 320.0) * (1.0 - ph) * 0.3; }
   return s; }
 vec2 wetness(vec3 p, vec4 oc, float hard, float asph, sampler2D nz) {
   if (uWet < 0.004 && uPuddle < 0.004) return vec2(0.0);
@@ -18,17 +18,17 @@ vec2 wetness(vec3 p, vec4 oc, float hard, float asph, sampler2D nz) {
   float n = texture2D(nz, p.xz * 0.045).r * 0.6 + texture2D(nz, p.xz * 0.19).g * 0.4;
   float w = smoothstep(0.0, 0.55, uWet * (1.0 - cover * 0.72) * 1.35 - (1.0 - n) * 0.45 * (1.0 - uWet));
   float low = texture2D(nz, p.xz * 0.023 + 0.21).r * 0.65 + texture2D(nz, p.xz * 0.11).g * 0.35;
-  float pd = smoothstep(0.62 - uPuddle * 0.3, 0.68 - uPuddle * 0.26, low) * step(0.02, uPuddle) * hard * (1.0 - cover * 0.8) * mix(0.55, 1.0, asph);
+  low = low * 0.82 + n * 0.18; float pd = smoothstep(0.66 - uPuddle * 0.24, 0.76 - uPuddle * 0.2, low) * step(0.02, uPuddle) * hard * (1.0 - cover * 0.8) * mix(0.55, 1.0, asph);
   return vec2(max(w, pd), pd); }
 vec3 wetSheen(vec3 col, vec3 p, float wet, float pud, sampler2D nz) {
   vec3 dv = p - cameraPosition; float d = length(dv); vec3 V = dv / d;
   vec2 sl = (texture2D(nz, p.xz * 1.9).rg - 0.5) * 0.16 * (1.0 - pud) ; sl += (texture2D(nz, p.xz * 0.35 + uTime * uWind.xy * 0.05).rg - 0.5) * 0.02 * pud;
-  if (uRain > 0.02 && d < 34.0) sl += rainRings(p.xz, uTime) * uRain * (0.25 + 0.75 * pud) * smoothstep(34.0, 8.0, d);
+  if (uRain > 0.02 && d < 34.0) sl += rainRings(p.xz, uTime) * uRain * (0.25 + 0.75 * pud) * smoothstep(26.0, 5.0, d);
   vec3 N = normalize(vec3(sl.x, 1.0, sl.y)), R = reflect(V, N); R.y = max(R.y, 0.01);
   float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(-V, N), 0.0, 1.0), 5.0); float k = wet * mix(0.5, 0.95, pud);
   // nhà hai bên che bớt trời: soi vào trường che phủ một bước ngắn dọc tia phản chiếu
   vec2 dir = normalize(R.xz + 1e-4); vec4 o = occAt(p.xz + dir * 7.0); float block = clamp(o.b * 1.1 + o.g * 0.7, 0.0, 1.0) * smoothstep(0.75, 0.15, R.y);
-  vec3 rc = mix(skyColor(normalize(R)), uGroundCol * 0.32 + uSunCol * 0.012, block);
+  vec3 rc = mix(skyColor(normalize(R)), uGroundCol * 0.32 + uSunCol * 0.012 + (uLit > 0.01 ? fieldAt(p.xz + dir * 6.5 + sl * 8.0) * uLit * 0.22 : vec3(0.0)), block); // mặt tiền sáng đèn soi xuống vũng nước
   col = mix(col, rc, clamp(fr * k, 0.0, 1.0));
   if (uLit > 0.01) { vec3 g = vec3(0.0); float tw = 0.0; // đèn phố, đèn biển kéo thành vệt dài về phía mắt
     for (int i = 0; i < 7; i++) { float t = 1.6 + float(i) * (1.5 + float(i) * 0.75), w = 1.0 / (1.0 + t * 0.06); vec3 l = fieldAt(p.xz + dir * t + sl * t * 1.6); g += l * l * w; tw += w; }
@@ -132,7 +132,7 @@ export function buildMaterials(renderer, quality, atlas) {
   // công trình biểu tượng: có chất liệu chi tiết, ban đêm được đèn pha hắt sáng như ngoài đời
   M.landmark = M.makeProp({ side: THREE.DoubleSide, detail: true, flood: 0.34, cut: true });
   // tán lá: thẻ lá trong suốt cắt theo alpha, hai mặt, đung đưa theo gió
-  M.leaf = M.makeProp({ map: leafTexture(quality.texSize), alphaTest: 0.4, side: THREE.DoubleSide, cut: true, leaf: true });
+  M.leaf = M.makeProp({ map: leafTexture(quality.name === 'low' ? 512 : 1024), alphaTest: 0.4, side: THREE.DoubleSide, cut: true, leaf: true });
 
   // ----- mặt nước -----
   const wn = waterNormals(256);

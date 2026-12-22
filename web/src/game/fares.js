@@ -13,12 +13,12 @@ export class Fares {
     this.state = 'idle'; this.wait = 6; this.cust = null; this.dest = null; this.comfort = 1; this.penalty = 0; this.hits = 0; this.byeT = 0; this.total = 0; this.start = null;
     this.onEvent = null;
     // mốc vẫy khách và mốc trả khách: vòng sáng trên mặt đường
-    const ring = new THREE.RingGeometry(1.5, 2.1, 28); ring.rotateX(-Math.PI / 2);
+    const ring = new THREE.RingGeometry(1.75, 2.0, 36); ring.rotateX(-Math.PI / 2);
     const mk = (c) => new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
     this.pickRing = mk(0xffd23a); this.dropRing = mk(0x3ae07a); this.pickRing.visible = this.dropRing.visible = false; this.pickRing.renderOrder = this.dropRing.renderOrder = 6;
-    const pg = new THREE.CylinderGeometry(0.5, 1.3, 30, 10, 1, true); pg.translate(0, 15, 0);
-    this.dropBeam = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0x3ae07a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); this.dropBeam.visible = false;
-    this.pickBeam = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); this.pickBeam.visible = false;
+    const pg = new THREE.CylinderGeometry(0.25, 0.7, 16, 10, 1, true); pg.translate(0, 8, 0);
+    this.dropBeam = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0x3ae07a, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); this.dropBeam.visible = false;
+    this.pickBeam = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false })); this.pickBeam.visible = false;
     scene.add(this.pickRing, this.dropRing, this.dropBeam, this.pickBeam);
   }
   // điểm đứng trên vỉa hè cạnh một con phố xe chạy được, gần (x,z)

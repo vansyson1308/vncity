@@ -24,6 +24,7 @@ import { Minimap } from './ui/minimap.js';
 import { T, lang, setLang as setLangRaw, money, pick, both } from './ui/i18n.js';
 import { Audio } from './audio/audio.js';
 import { Fields } from './engine/fields.js';
+import { Weather } from './engine/weather.js';
 import { Blobs } from './engine/blobs.js';
 import { Governor } from './engine/governor.js';
 import '@fontsource/be-vietnam-pro/vietnamese-400.css';
@@ -78,10 +79,13 @@ async function boot() {
   const player = new Player(scene, nav, humanGltf, mats, humanLod);
   const cam = new FollowCamera(camera, nav);
   const traffic = new Traffic(scene, world, nav, mats, humanFar, quality);
-  const crowd = new Crowd(scene, world, nav, humanLod, quality);
+  const crowd = new Crowd(scene, world, nav, humanLod, quality, mats); crowd.chunks = chunks;
   const passport = new Passport(scene, nav, places);
   const fares = new Fares(scene, nav, passport, crowd);
   const blobs = new Blobs(scene);
+  let wxMode = 'natural'; try { wxMode = localStorage.getItem('hn-weather') || 'natural'; } catch { /* */ }
+  const weather = new Weather(scene, sky, quality, { mode: fixedTime ? 'natural' : wxMode, scene: params.get('wx') || (fixedTime ? 'clear' : null), calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  weather.onThunder = (delay, near) => audio.thunder(delay, near);
   const governor = new Governor(R, sky, quality, traffic, crowd, chunks);
   // vị trí các điểm đóng dấu đã được neo vào mô hình và vào chỗ tới được ngay trong places.json (tools/build_places.mjs)
   passport.refresh();
@@ -114,7 +118,7 @@ async function boot() {
   if (params.has('zoom')) cam.zoom = +params.get('zoom');
 
   camera.position.set(player.pos.x - Math.sin(player.yaw) * 5, 3, player.pos.z - Math.cos(player.yaw) * 5); camera.lookAt(player.pos.x, 1.5, player.pos.z); camera.updateMatrixWorld();
-  traffic.prewarm(player, camera, sky.hours); crowd.prewarm(player, camera);
+  traffic.prewarm(player, camera, sky.hours); crowd.hours = sky.hours; crowd.prewarm(player, camera);
 
   // ----- trạng thái và sự kiện lối chơi -----
   const G = { started: false, photo: false, t: 0, saveT: 0, slowT: 0, wasNight: sky.night > 0.5, crossT: 0, fps: 60 };
@@ -166,16 +170,22 @@ async function boot() {
   document.querySelectorAll('#s-sound button').forEach((b) => b.addEventListener('click', () => { audio.start(); audio.setEnabled(b.dataset.v === '1'); settings(); }));
   document.querySelectorAll('#s-music button').forEach((b) => b.addEventListener('click', () => { audio.start(); audio.setMusic(b.dataset.v === '1'); settings(); }));
   document.querySelectorAll('#s-lang button').forEach((b) => b.addEventListener('click', () => { setLang(b.dataset.l); settings(); }));
+  document.querySelectorAll('#s-weather button').forEach((b) => b.addEventListener('click', () => { wxMode = b.dataset.w; try { localStorage.setItem('hn-weather', wxMode); } catch { /* */ } weather.setMode(wxMode); realTime(); settings(); }));
+  // "Hà Nội lúc này": đồng hồ game chạy đúng giờ Hà Nội (UTC+7)
+  const realTime = () => { const real = wxMode === 'real' && !fixedTime; sky.speed = real ? 1 / 3600 : 1 / 360; if (real) { const d = new Date(); sky.setHours((d.getUTCHours() + 7 + d.getUTCMinutes() / 60) % 24); } };
+  realTime();
+  weather.onSource = (src) => hud.toast(T(src === 'open-meteo' ? 'wx_live' : 'wx_off'), 5, '', '🌦️');
+  weather.onState = (s) => { if (!G.started) return; if (s === 'gather') hud.bubble(T('wx_gather')); else if (s === 'pour' && flag('g_rain')) hud.toast(T('g_rain'), 7, '', '🌧️'); else if (s === 'after') hud.bubble(T('wx_after')); };
   // số khung hình hiển thị là số đo lúc đang chơi (trước khi mở bảng: khi bảng mở, cảnh 3D tạm dừng vẽ)
-  const settings = () => hud.openSettings(quality.name, audio, G.fpsPlay ? T('perf', { f: Math.round(G.fpsPlay), d: Math.round((R.dpr / (window.devicePixelRatio || 1)) * 100) }) : T('perf_wait'));
+  const settings = () => hud.openSettings(quality.name, audio, wxMode, G.fpsPlay ? T('perf', { f: Math.round(G.fpsPlay), d: Math.round((R.dpr / (window.devicePixelRatio || 1)) * 100) }) : T('perf_wait'));
   // đổi ngôn ngữ: mọi chữ đang hiện trên màn hình đổi theo ngay
   const setLang = (l) => { const from = lang(); setLangRaw(l); if (from !== lang()) { hud.relang(from); sugT = 0; } };
   const savePos = () => { passport.flags.pos = [+player.pos.x.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)]; passport.flags.hours = +sky.hours.toFixed(2); passport.save(); };
   addEventListener('pagehide', savePos);
   const TIMES = [6.3, 12, 17.2, 20.5], TNAME = ['time_morning', 'time_noon', 'time_golden', 'time_night'];
-  const nextTime = () => { const i = TIMES.findIndex((h) => h > sky.hours + 0.3), k = i < 0 ? 0 : i; sky.setHours(TIMES[k]); hud.toast(T(TNAME[k]), 2.5, '', k === 3 ? '🌙' : k === 2 ? '🌇' : k === 0 ? '🌅' : '☀️', true); G.wasNight = sky.night > 0.5; };
+  const nextTime = () => { if (wxMode === 'real') sky.speed = 1 / 360; const i = TIMES.findIndex((h) => h > sky.hours + 0.3), k = i < 0 ? 0 : i; sky.setHours(TIMES[k]); hud.toast(T(TNAME[k]), 2.5, '', k === 3 ? '🌙' : k === 2 ? '🌇' : k === 0 ? '🌅' : '☀️', true); G.wasNight = sky.night > 0.5; };
   const capture = () => {
-    R.render(16, sky.exposure, sky.night);
+    R.render(16, sky.exposure * (G.eye || 1), sky.night);
     canvas.toBlob((blob) => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ha-noi-dao-pho-${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
     hud.flash(); audio.shutter();
   };
@@ -222,7 +232,7 @@ async function boot() {
     const wasX = player.pos.x, wasZ = player.pos.z;
     player.update(dt, input, cam.yaw);
     traffic.update(dt, player, camera, sky.hours);
-    crowd.update(dt, player, camera);
+    crowd.hours = sky.hours; crowd.update(dt, player, camera);
     if (traffic.touch) { fares.bump(0.1 * traffic.touch); traffic.touch = 0; }
     for (const h of traffic.honks) { const dx = h[0] - player.pos.x, dz = h[1] - player.pos.z, d = Math.hypot(dx, dz); if (d < 60) audio.horn(Math.max(-1, Math.min(1, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / 20)), 0.26 / (1 + d * 0.12), h[2] >= 3); }
     traffic.honks.length = 0;
@@ -233,10 +243,15 @@ async function boot() {
       skyU.uCut.value.set(player.pos.x, player.y + 1.25, player.pos.z, near || G.photo ? 0 : 0.62); }
     // đang đi nhanh tới nơi khác thì dựng các ô quanh điểm đến trước
     if (warpTo) chunks.update(warpTo[0], warpTo[1]); else chunks.update(player.pos.x, player.pos.z);
+    weather.update(frozen ? 0 : dt, frozen);
+    player.wet = weather.wet > 0.35; traffic.rain = crowd.rain = weather.v.rain; traffic.coat = crowd.coat = weather.coat; crowd.fields = fields;
     sky.update(fixedTime || frozen ? 0 : dt, player.root.position); if (fixedTime || frozen) skyU.uTime.value += dt;
     mats.water.uniforms.uHemi.value.copy(sky.hemi.color).multiplyScalar(sky.hemi.intensity * 0.5);
     blobs.update(player, traffic, crowd, camera.position);
-    pools.update(skyU.uLit.value, R.r.domElement.height * 0.9);
+    pools.update(skyU.uLit.value, R.r.domElement.height * 0.9); weather.splash.material.uniforms.uPx.value = R.r.domElement.height * 0.9;
+    // mắt quen dần: từ quảng trường nắng rẽ vào ngõ râm thì vài giây sau mới nhìn rõ, và ngược lại
+    if ((G.encT = (G.encT || 0) - dt) <= 0) { G.encT = 0.5; G.enc = fields.enclosure(player.pos.x, player.pos.z); G.roof = fields.shelter(player.pos.x, player.pos.z); }
+    G.eye = (G.eye ?? 1) + ((1 + (G.enc || 0) * 0.3 * (1 - sky.night) - weather.flash * 0.1) - (G.eye ?? 1)) * (1 - Math.exp(-dt * 0.9));
     if (chunks.occDirty) { chunks.occDirty = false; fields.dirty = true; }
     if (!window.__norender) fields.update(dt, player.pos.x, player.pos.z, sky.hours, traffic.agents, player);
 
@@ -267,14 +282,14 @@ async function boot() {
       if (!G.photo) minimap.draw(player, cam.yaw, sugs, player.mode === 'bike');
       hud.update(dt);
       const moved = Math.hypot(player.pos.x - wasX, player.pos.z - wasZ) / Math.max(dt, 1e-3);
-      audio.update(dt, { riding: player.mode === 'bike', speed: player.speed, throttle: input.move.y, full: !!input.run, brake: player.mode === 'bike' ? player.braking || 0 : 0, hours: sky.hours, agentsNear: traffic.countNear(player.pos.x, player.pos.z, 30), night: sky.night, green: G.green || 0, calm: (G.green || 0) > 0.4 && moved < 4 });
+      audio.update(dt, { riding: player.mode === 'bike', speed: player.speed, throttle: input.move.y, full: !!input.run, brake: player.mode === 'bike' ? player.braking || 0 : 0, hours: sky.hours, agentsNear: traffic.countNear(player.pos.x, player.pos.z, 30), night: sky.night, green: G.green || 0, calm: (G.green || 0) > 0.4 && moved < 4, rain: weather.v.rain, wind: weather.v.wind, wet: weather.wet, roof: G.roof || 0, enc: G.enc || 0 });
       if (!G.greenT || G.t - G.greenT > 1.5) { G.greenT = G.t; G.green = nav.isWater(player.pos.x + 25, player.pos.z) || nav.isWater(player.pos.x - 25, player.pos.z) || nav.isWater(player.pos.x, player.pos.z + 25) || nav.isWater(player.pos.x, player.pos.z - 25) ? 0.8 : 0.2; }
     }
     input.endFrame();
     jsAcc += performance.now() - t0;
     // bảng đang mở: cảnh 3D đứng yên phía sau, vẽ thêm vài khung cho xong rồi thôi (đỡ tốn máy, quạt không rú)
     G.modalFrames = hud.modal ? (G.modalFrames || 0) + 1 : 0;
-    if (!window.__norender && G.modalFrames < 4) R.render(dtMs, sky.exposure, sky.night); // __norender: bài nghiệm thu tự động tắt vẽ để chạy nhanh trên máy không có GPU
+    if (!window.__norender && G.modalFrames < 4) R.render(dtMs, sky.exposure * G.eye, sky.night); // __norender: bài nghiệm thu tự động tắt vẽ để chạy nhanh trên máy không có GPU
     frames++; acc += dtMs;
     if (acc > 500) {
       const i = R.r.info.render; G.fps = (1000 * frames) / acc; if (G.started && !hud.modal && !document.hidden) G.fpsPlay = G.fps;
@@ -287,7 +302,7 @@ async function boot() {
       if (!chunks.pending.size && !chunks.want.length) document.title = lang() === 'vi' ? 'Hà Nội Dạo Phố' : 'Hanoi Stroll', window.__ready = true;
     }
   }
-  window.__game = { fields, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
+  window.__game = { fields, weather, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
   requestAnimationFrame(loop);
 }
 

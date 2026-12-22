@@ -6,6 +6,7 @@ import { hash } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, isSolemn, roadY } from '../data.js';
 import { L, closeHour } from '../layers.js';
 import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL } from '../signs.js';
+import { streetLife, stool, lowTable, tableware, POSE } from './life.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -16,12 +17,10 @@ export { BIKE_TINT };
 let BIKES = null;
 const bikes = () => BIKES || (BIKES = [motorbike(new G(), 'wave', 0), motorbike(new G(), 'scooter', 0), motorbike(new G(), 'wave', 0), motorbike(new G(), 'cub', 0)]);
 
-function stool(g, x, z, red) { g.rgb(red ? 0.52 : 0.04, red ? 0.03 : 0.14, red ? 0.03 : 0.5).cyl(x, 0, z, 0.17, 0.13, 0.27, 4, true); }
-function lowTable(g, x, z, steel) { if (steel) g.rgb(0.55, 0.56, 0.58).gloss(0.6); else g.rgb(0.05, 0.16, 0.5); g.cube(x, 0.4, z, 0.62, 0.03, 0.62).cyl(x, 0, z, 0.05, 0.05, 0.4, 4, false); g.gloss(0); }
-
 export function decorate(ctx, env) {
   const { near, far, lamps, X0, Z0, inChunk, free, onRoad, roads, bld } = env;
-  const W = ctx.world, extraWalls = [];
+  const W = ctx.world, extraWalls = [], folk = [];
+  streetLife(ctx, env, folk);
 
   // ===== mặt tiền =====
   for (const f of bld.fronts) {
@@ -105,7 +104,9 @@ export function decorate(ctx, env) {
     for (let t = 0; t < tables; t++) {
       const tx = (t - (tables - 1) / 2) * 1.5;
       lowTable(near, tx, 0, kind === 0 && hash(seed, 3) < 0.5);
-      for (const [sx, sz] of [[-0.5, 0], [0.5, 0], [0, 0.5], [0, -0.48]]) if (hash(seed + t * 7 + sx * 3 + sz * 5, 4) < 0.8) stool(near, tx + sx, sz, red);
+      tableware(near, tx, 0, kind === 0, seed + t);
+      for (const [sx, sz, a] of [[-0.5, 0, 1.57], [0.5, 0, -1.57], [0, 0.5, 3.14], [0, -0.48, 0]]) { const h = hash(seed + t * 7 + sx * 3 + sz * 5, 4); if (h > 0.8) continue; stool(near, tx + sx, sz, red);
+        if (h < 0.5) { const w = kind === 0 ? [[6.2, 9.4], [10.8, 13.6], [17.2, 22]][(hash(seed + t, 5) * 3) | 0] : [7, 23]; folk.push(px + uz * (tx + sx) + ux * sz, CURB, pz - ux * (tx + sx) + uz * sz, Math.atan2(ux, uz) + a, h < 0.2 ? POSE.tea : POSE.sit, 0, w[0] + h, w[1] - h); } }
     }
     near.pop();
   }
@@ -260,5 +261,5 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
-  env.extra.walls = new Float32Array(extraWalls);
+  env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk);
 }

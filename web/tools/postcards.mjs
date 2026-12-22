@@ -7,15 +7,15 @@ import path from 'node:path';
 
 // Mỗi cảnh: tham số đường dẫn của game (xem docs/17). wx: kịch bản thời tiết, chỉ bản có hệ thời tiết mới hiểu.
 export const SCENES = {
-  ho_guom_som: 'h=6.1&at=52,-150&yaw=2.6&pitch=0.05&wx=mist',
+  ho_guom_som: 'h=6.1&at=104,-120&yaw=-1.9&pitch=0.05&wx=mist',
   ngoc_son_chieu: 'h=17.2',
   hang_dao_trua: 'h=12&street=Phố Hàng Đào&along=0.5&pitch=0.08',
   hang_bac_sang: 'h=9&street=Phố Hàng Bạc&along=0.4&pitch=0.05',
   ta_hien_mua: 'h=20&street=Phố Tạ Hiện&along=0.5&pitch=0.05&wx=after_rain',
-  ngo_nho: 'h=10.5&at=-446,-640&pitch=0.05',
+  ngo_nho: 'h=10.5&street=Ngõ Gạch&along=0.5&pitch=0.05',
   long_bien_hoang_hon: 'h=17.7&at=640,-1540&pitch=0.05',
   mua_dem: 'h=20.5&street=Phố Hàng Mã&along=0.4&bike&wx=rain',
-  ho_xanh: 'h=18.35&at=-150,60&yaw=1.2&pitch=0.03',
+  ho_xanh: 'h=18.55&at=-62,60&yaw=1.4&pitch=0.03',
   pho_phap: 'h=15.5&street=Phố Tràng Tiền&along=0.5&pitch=0.05',
   phan_dinh_phung: 'h=8&street=Phố Phan Đình Phùng&along=0.5&pitch=0.05',
 };

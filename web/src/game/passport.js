@@ -15,12 +15,12 @@ export class Passport {
     this.visited = new Set(); this.money = 50000; this.rides = 0; this.flags = {};
     this.load();
     this.onStamp = null; this.onPage = null; this.pending = null; // pending: món ăn đang đứng cạnh, chờ bấm E để ăn
-    // cột sáng: một InstancedMesh hình trụ trong suốt, màu theo loại
-    const geo = new THREE.CylinderGeometry(1.1, 1.6, 1, 12, 1, true); geo.translate(0, 0.5, 0);
+    // làn sáng mảnh như khói hương đứng trên mỗi điểm chưa tới: mép tan dần, lại gần thì mờ đi để không che cảnh, tắt hẳn khi giấu giao diện (uShow)
+    const geo = new THREE.CylinderGeometry(0.5, 0.75, 1, 14, 1, true); geo.translate(0, 0.5, 0);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: skyU.uTime, uNight: skyU.uNight }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      vertexShader: 'attribute vec3 aCol; varying vec3 vC; varying float vY; void main(){ vC = aCol; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform float uTime, uNight; varying vec3 vC; varying float vY; void main(){ float a = pow(1.0 - vY, 2.2) * (0.5 + 0.12 * sin(uTime * 2.5 + vY * 9.0)); gl_FragColor = vec4(vC * (0.55 + uNight * 0.5), a * (0.4 + uNight * 0.35)); }',
+      uniforms: (this.uni = { uTime: skyU.uTime, uNight: skyU.uNight, uShow: { value: 1 } }), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: 'attribute vec3 aCol; varying vec3 vC; varying float vY, vE, vD; uniform float uTime; void main(){ vC = aCol; vY = position.y; vec3 p = position; vec4 b = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec4 w = instanceMatrix * vec4(p, 1.0); w.xz += vec2(sin(uTime * 0.7 + p.y * 5.0 + b.x), cos(uTime * 0.6 + p.y * 4.0 + b.z)) * p.y * 0.35; vec2 v = normalize(cameraPosition.xz - w.xz); vE = abs(dot(normalize(p.xz), v)); vD = length(cameraPosition.xz - b.xz); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform float uTime, uNight, uShow; varying vec3 vC; varying float vY, vE, vD; void main(){ float a = pow(1.0 - vY, 1.8) * smoothstep(0.0, 0.03, vY) * vE * vE * vE * (0.8 + 0.2 * sin(uTime * 1.6 - vY * 14.0)); a *= smoothstep(6.0, 26.0, vD) * smoothstep(620.0, 260.0, vD) * uShow; gl_FragColor = vec4(mix(vC, vec3(1.0, 0.86, 0.62), 0.45) * (0.42 - uNight * 0.2), a); }',
     });
     const n = this.items.length; this.beacons = new THREE.InstancedMesh(geo, mat, n); this.beacons.frustumCulled = false; this.beacons.renderOrder = 6;
     this.col = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); geo.setAttribute('aCol', this.col);
@@ -38,7 +38,7 @@ export class Passport {
     let n = 0; const m = this._m, c = new THREE.Color();
     for (const it of this.items) {
       if (this.visited.has(it.id)) continue;
-      const h = it.kind === 'food' ? 26 : 46; m.makeScale(it.kind === 'food' ? 0.8 : 1.3, h, it.kind === 'food' ? 0.8 : 1.3); m.setPosition(it.x, 0.1, it.z); this.beacons.setMatrixAt(n, m);
+      const h = it.kind === 'food' ? 11 : 24; m.makeScale(it.kind === 'food' ? 0.8 : 1.3, h, it.kind === 'food' ? 0.8 : 1.3); m.setPosition(it.x, 0.1, it.z); this.beacons.setMatrixAt(n, m);
       c.setHex(COLORS[it.kind] || COLORS.landmark); this.col.setXYZ(n, c.r, c.g, c.b); n++;
     }
     this.beacons.count = n; this.beacons.instanceMatrix.needsUpdate = true; this.col.needsUpdate = true;

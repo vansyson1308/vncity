@@ -16,6 +16,7 @@ import { RIDE_POSE } from './player.js';
 const BIKE_COLORS = [[0.5, 0.03, 0.03], [0.02, 0.02, 0.025], [0.7, 0.7, 0.68], [0.05, 0.12, 0.4], [0.3, 0.31, 0.33], [0.07, 0.07, 0.08], [0.55, 0.55, 0.57], [0.02, 0.2, 0.12], [0.45, 0.08, 0.2], [0.6, 0.38, 0.04], [0.02, 0.25, 0.3]];
 const SHIRT_COLORS = [[0.9, 0.9, 0.88], [0.1, 0.25, 0.6], [0.7, 0.1, 0.1], [0.08, 0.08, 0.1], [0.15, 0.4, 0.2], [0.85, 0.65, 0.1], [0.5, 0.5, 0.52], [0.75, 0.3, 0.45], [0.2, 0.55, 0.6], [0.02, 0.5, 0.25], [0.9, 0.45, 0.1]];
 const CAR_COLORS = [[0.75, 0.75, 0.76], [0.03, 0.03, 0.035], [0.45, 0.46, 0.48], [0.5, 0.05, 0.05], [0.05, 0.1, 0.3], [0.85, 0.85, 0.83]];
+const PONCHO = [[0.04, 0.12, 0.42], [0.55, 0.04, 0.06], [0.72, 0.52, 0.03], [0.03, 0.3, 0.2], [0.5, 0.52, 0.55], [0.42, 0.08, 0.34], [0.02, 0.3, 0.46], [0.66, 0.22, 0.03]];
 const TAXI_COLORS = [[0.02, 0.45, 0.22], [0.85, 0.85, 0.83], [0.0, 0.5, 0.55], [0.9, 0.75, 0.05]];
 // loại: 0 xe số, 1 xe ga, 2 cúp, 3 ô tô, 4 SUV, 5 xe buýt
 const TYPES = [
@@ -62,6 +63,12 @@ export class Traffic {
       const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = quality.shadow > 0 && t < 6; m.receiveShadow = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m;
     });
+    // áo mưa cánh dơi trùm cả người lẫn tay lái: đủ màu, bay phần phật
+    const pc = new G(); pc.color(0xffffff, 1).gloss(0.45).sway(0); const ring = [[0.09, 1.44, -0.27, 0.09], [0.24, 1.3, -0.25, 0.25], [0.36, 1.02, -0.16, 0.34], [0.52, 0.72, -0.1, 0.42], [0.6, 0.5, -0.08, 0.46]], S = 10; let prev = null;
+    for (const [rx, y, cx, rz] of ring) { const row = []; pc.sway(y < 0.8 ? 0.5 : y < 1.1 ? 0.18 : 0); for (let i = 0; i < S; i++) { const a = (i / S) * 6.2832, f = 1 + 0.07 * Math.sin(i * 2.5 + y * 9), nx = Math.cos(a), nz = Math.sin(a); row.push(pc.v(cx + nx * rx * f, y + (nx > 0.5 && y < 0.9 ? 0.16 : 0), nz * rz * f, nx * 0.85, 0.5, nz * 0.85)); } if (prev) for (let i = 0; i < S; i++) { const j = (i + 1) % S; pc.tri(prev[i], prev[j], row[i]); pc.tri(prev[j], row[j], row[i]); } prev = row; }
+    const pg = propGeometry(pc.pack()); pg.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(this.maxBikes * 3).fill(1), 3)); pg.setAttribute('aTint2', new THREE.InstancedBufferAttribute(new Float32Array(this.maxBikes * 3).fill(1), 3));
+    this.ponchos = new THREE.InstancedMesh(pg, mats.makeProp({ instanced: true, side: THREE.DoubleSide }), this.maxBikes); this.ponchos.count = 0; this.ponchos.frustumCulled = false; this.ponchos.castShadow = quality.shadow > 0; this.ponchos.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(this.ponchos);
+    this.rain = 0; this.coat = 0;
     this.agents = []; this.grid = new Map(); this.near = []; this.nearT = 0; this.honks = []; this.density = 1; this.seed = 1;
     this.touch = 0; // số lần xe người chơi chạm xe khác (cho lối chơi)
   }
@@ -85,7 +92,7 @@ export class Traffic {
       const d = Math.hypot(o[0] - px, o[1] - pz); if (d < 45 || d > 230) continue;
       // không hiện ra ngay trước mắt: phải ở xa hoặc sau lưng camera
       if (cam && !this.warming && d < 110 && (o[0] - cam.x) * cam.fx + (o[1] - cam.z) * cam.fz > 0) continue;
-      const T = TYPES[type], a = { e, dir, s, type, v: 3 + Math.random() * 3, x: o[0], z: o[1], yaw: Math.atan2(o[2], o[3]), lean: 0, lat: 0, latT: 0, y: 0, pace: (0.75 + Math.random() * 0.45) * T.vmul, pref: 0.25 + Math.random() * 0.7, r: T.r, wait: 0, honk: Math.random() * 4, tint: 0, tint2: 0, alive: true };
+      const T = TYPES[type], a = { e, dir, s, type, v: 3 + Math.random() * 3, x: o[0], z: o[1], yaw: Math.atan2(o[2], o[3]), lean: 0, lat: 0, latT: 0, y: 0, pace: (0.75 + Math.random() * 0.45) * T.vmul, pref: 0.25 + Math.random() * 0.7, r: T.r, wait: 0, honk: Math.random() * 4, coat: PONCHO[Math.floor(Math.random() * PONCHO.length)], coatAt: 0.05 + Math.random() * 1.02, tint: 0, tint2: 0, alive: true };
       a.tint = type < 3 ? BIKE_COLORS[Math.floor(Math.random() * BIKE_COLORS.length)] : type === 5 ? [1, 1, 1] : type === 4 ? TAXI_COLORS[Math.floor(Math.random() * TAXI_COLORS.length)] : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]; // loại 4 là taxi (có hộp đèn trên nóc): luôn sơn màu hãng taxi
       a.tint2 = SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)];
       this.lane(a); a.lat = a.latT; a.x -= o[3] * a.lat; a.z += o[2] * a.lat;
@@ -156,7 +163,7 @@ export class Traffic {
       const e = a.e; this.sample(e, a.s, a.dir, o);
       a.y = e.r.elev ? roadY(e.r, a.dir > 0 ? a.s : e.len - a.s) : 0;
       const tx = o[2], tz = o[3], rx = -tz, rz = tx;
-      let target = (e.kind <= K.secondary ? 9.6 : e.kind === K.tertiary ? 7.8 : 5.6) * a.pace;
+      let target = (e.kind <= K.secondary ? 9.6 : e.kind === K.tertiary ? 7.8 : 5.6) * a.pace * (1 - 0.24 * this.rain); // đường trơn: cả dòng xe chậm lại
       // gần nút giao thì chậm lại
       const rem = e.len - a.s; if (rem < 9) target = Math.min(target, 3.2 + rem * 0.45);
       const gap = 1.6 + a.v * 0.85 + a.r; let blocked = false, shift = 0;
@@ -217,7 +224,7 @@ export class Traffic {
       if (mvx * mvx + mvz * mvz > 1e-6) { const ny = Math.atan2(mvx, mvz), dy = ny - a.yaw; a.yaw = dampAngle(a.yaw, ny, 9, dt); const turn = Math.atan2(Math.sin(dy), Math.cos(dy)); a.lean = damp(a.lean, a.type < 3 ? clamp(-turn * a.v * 0.9, -0.45, 0.45) : 0, 5, dt); }
     }
 
-    if (simOnly) return;
+    if (simOnly) return; let np = 0;
     // ----- ghi ma trận instance -----
     const counts = [0, 0, 0, 0, 0, 0, 0, 0], ccx = camera.position.x, ccz = camera.position.z;
     for (const a of A) {
@@ -229,9 +236,11 @@ export class Traffic {
       arr[off + 4] = rx * sl; arr[off + 5] = cl; arr[off + 6] = rz * sl; arr[off + 7] = 0;
       arr[off + 8] = rx * cl; arr[off + 9] = -sl; arr[off + 10] = rz * cl; arr[off + 11] = 0;
       arr[off + 12] = a.x; arr[off + 13] = a.y || 0; arr[off + 14] = a.z; arr[off + 15] = 1;
+      if (a.type < 3 && a.coatAt < this.coat && np < this.maxBikes && d2 < 14400) { const pm = this.ponchos.instanceMatrix.array, pt = this.ponchos.geometry.attributes.aTint.array; for (let q = 0; q < 16; q++) pm[np * 16 + q] = arr[off + q]; pt[np * 3] = a.coat[0]; pt[np * 3 + 1] = a.coat[1]; pt[np * 3 + 2] = a.coat[2]; np++; }
       const t1 = m.geometry.attributes.aTint.array, t2 = m.geometry.attributes.aTint2.array;
       t1[i * 3] = a.tint[0]; t1[i * 3 + 1] = a.tint[1]; t1[i * 3 + 2] = a.tint[2]; t2[i * 3] = a.tint2[0]; t2[i * 3 + 1] = a.tint2[1]; t2[i * 3 + 2] = a.tint2[2];
     }
+    this.ponchos.count = np; if (np) { this.ponchos.instanceMatrix.needsUpdate = true; this.ponchos.geometry.attributes.aTint.needsUpdate = true; }
     this.meshes.forEach((m, t) => { m.count = counts[t]; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aTint.needsUpdate = true; m.geometry.attributes.aTint2.needsUpdate = true; });
   }
 }

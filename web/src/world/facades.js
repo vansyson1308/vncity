@@ -388,10 +388,10 @@ vec3 shopRoom(vec2 p, vec3 d, float kind, float seed, float lod, float wet) {
   const float D = 1.15, TOP = 0.735, BOT = 0.03; d.z = max(d.z, 0.04);
   p = clamp(p, vec2(0.02, BOT + 0.002), vec2(0.98, TOP - 0.002)); // điểm vào phải nằm trong phòng, nếu không tia cắt ngược ra sau và độ sâu âm
   float tx = ((d.x > 0.0 ? 0.985 : 0.015) - p.x) / nz(d.x), ty = ((d.y > 0.0 ? TOP : BOT) - p.y) / nz(d.y), tz = D / d.z;
-  float t = min(tz, min(tx, ty)); vec3 q = vec3(p, 0.0) + d * t; vec3 c; float flip = step(0.5, fract(seed * 0.37));
+  float t = min(tz, min(tx, ty)); vec3 q = vec3(p, 0.0) + d * t; vec3 c; float flip = step(0.5, fract(seed * 0.37)) * step(3.5, kind); // hàng ăn, cà phê có chữ trên tường: không lật gương
   float lay = ${L.INT - 1}.0 + kind, hv = (q.y - BOT) / (TOP - BOT);
   if (t == tz) { c = textureLod(uFacade, vec3(mix(q.x, 1.0 - q.x, flip), hv, lay), lod).rgb; }
-  else if (t == tx) { c = textureLod(uFacade, vec3(q.z / D * 0.9 + 0.05, hv, lay), lod).rgb * 0.78; }
+  else if (t == tx) { c = kind > 1.5 && kind < 3.5 ? textureLod(uFacade, vec3(0.04 + 0.1 * fract(q.z * 1.7), hv, lay), lod + 1.0).rgb * 0.7 : textureLod(uFacade, vec3(q.z / D * 0.9 + 0.05, hv, lay), lod).rgb * 0.78; }
   else if (d.y < 0.0) { vec2 f = floor(q.xz * 9.0); c = mix(vec3(0.34, 0.31, 0.26), vec3(0.24, 0.17, 0.13), mod(f.x + f.y, 2.0) * step(0.5, fract(seed * 0.71))) * (0.8 + 0.3 * smoothstep(0.6, 0.0, q.z)); }
   else { c = vec3(0.6, 0.6, 0.56); float tb = smoothstep(0.03, 0.012, abs(q.z - 0.42)) * smoothstep(0.34, 0.3, abs(q.x - 0.5)); c += tb * 7.0; }
   float ml = kind < 1.5 ? ${L.MID}.0 : kind < 3.5 ? ${L.MID + 1}.0 : kind < 4.5 ? ${L.MID + 2}.0 : kind > 7.5 && kind < 8.5 ? ${L.MID + 3}.0 : ${L.MID}.0;

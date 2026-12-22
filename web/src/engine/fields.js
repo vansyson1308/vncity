@@ -72,8 +72,8 @@ export class Fields {
         let s = STR[k]; if ((k === 0 || k === 4) && ((x * 7.3 + z * 3.1) % 1 + 1) % 1 < 0.03) s *= 0.4 + 0.6 * Math.abs(Math.sin(t * 17 + x) * Math.sin(t * 3.1)); // vài bóng đèn già chập chờn
         this.put(x, z, A[i + 3], 0, KIND[k], s, false);
       }
-      for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 1.5 : 1, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
-      if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 1.5, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
+      for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 0.9 : 0.6, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
+      if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 0.8, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
       this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
       this.lc.value.set(cx, cz, 1 / LIGHT_SPAN, 0); r.setRenderTarget(this.light); r.render(this.ls, this.cam0); this.dark = false;
     } else if (!this.dark) { this.dark = true; r.setRenderTarget(this.light); r.clear(); }
@@ -88,14 +88,20 @@ export class Fields {
       for (let i = 0; i < swap.length; i += 2) swap[i].material = swap[i + 1];
       this.fq.material = this.bx; this.bx.uniforms.t.value = this.hgt.texture; r.setRenderTarget(this.occA); r.render(this.fs, this.cam0);
       this.fq.material = this.by; this.by.uniforms.t.value = this.occA.texture; r.setRenderTarget(this.occ); r.render(this.fs, this.cam0);
-      skyU.uOcC.value.set(this.ox, this.oz); this.fresh = true;
+      skyU.uOcC.value.set(this.ox, this.oz); this.readBack();
     }
     r.setRenderTarget(old); r.autoClear = ac; r.setClearColor(cc, ca); r.shadowMap.needsUpdate = sh;
   }
-  // Có mái che trên đầu điểm (x,z) không? Đọc ngược từ GPU tốn thời gian nên chỉ gọi thưa (người chơi trú mưa).
+  // Có mái che trên đầu điểm (x,z) không? 0 trống, 0,55 tán cây, 1 mái nhà hay mái hiên. Đọc bản sao trên CPU (chép về không đồng bộ, không chặn GPU).
   shelter(x, z) {
-    if (!this.fresh) return 0; const N = this.hgt.width, u = Math.floor(((x - this.ox) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z - this.oz) / OCC_SPAN + 0.5) * N); if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) return 0;
-    const b = this._b || (this._b = new Uint8Array(4)); this.r.readRenderTargetPixels(this.hgt, u, v, 1, 1, b); return b[0] / 255 * HMAX > 2 ? (b[1] > 128 ? 0.55 : 1) : 0;
+    const C = this.cpu; if (!C) return 0; const N = C.n, u = Math.floor(((x - C.x) / OCC_SPAN + 0.5) * N), v = Math.floor((-(z - C.z) / OCC_SPAN + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) return 0;
+    const o = (v * N + u) * 4; return (C.d[o] / 255) * HMAX > 2 ? (C.d[o + 1] > 128 ? 0.55 : 1) : 0;
+  }
+  // Tỉ lệ bầu trời bị che quanh một điểm (0 quảng trường, 1 ngõ hẹp dưới tán cây): cho mắt quen sáng tối và âm thanh vọng trong ngõ.
+  enclosure(x, z) { let s = 0; for (let i = 0; i < 12; i++) { const a = i * 0.5236, r = i & 1 ? 3 : 7; s += this.shelter(x + Math.cos(a) * r, z + Math.sin(a) * r); } return s / 12; }
+  readBack() {
+    if (this.reading) return; this.reading = true; const N = this.hgt.width, x = this.ox, z = this.oz, buf = this.spare || new Uint8Array(N * N * 4); this.spare = null;
+    this.r.readRenderTargetPixelsAsync(this.hgt, 0, 0, N, N, buf).then(() => { if (this.cpu) this.spare = this.cpu.d; this.cpu = { d: buf, n: N, x, z }; }).catch(() => { /* mất ngữ cảnh GPU: dùng bản cũ */ }).finally(() => { this.reading = false; });
   }
 }
 

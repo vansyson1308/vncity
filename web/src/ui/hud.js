@@ -99,9 +99,9 @@ export class Hud {
     }
     this.open('book');
   }
-  openSettings(quality, audio, perf) {
+  openSettings(quality, audio, weather, perf) {
     const mark = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val)));
-    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang());
+    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather);
     $('s-perf').textContent = perf; this.open('settings');
   }
 }

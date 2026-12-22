@@ -52,6 +52,9 @@ export class Audio {
     this.intake = loop(wb, 'bandpass', 1700, 1.2);   // tiếng hút gió của máy khi vặn ga
     this.crick = loop(wb, 'bandpass', 4600, 18);     // dế
     this.cic = loop(wb, 'bandpass', 5600, 9);        // ve
+    // mưa: tiếng rì của cả màn mưa, tiếng rào trầm trên mặt đường, tiếng gõ đanh trên mái tôn khi đứng trú; gió giông qua phố
+    this.rainHi = loop(wb, 'highpass', 3200, 0.4); this.rainLo = loop(bb, 'bandpass', 900, 0.35); this.tin = loop(wb, 'bandpass', 1500, 2.2); this.gust = loop(bb, 'bandpass', 320, 0.9); this.dripT = 1; this.frogT = 3;
+    const pat = c.createGain(); pat.gain.value = 0.7; this.tin.g.disconnect(); this.tin.g.connect(pat).connect(this.sfx); for (const f of [13, 21.7, 31.3]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = c.createGain(); g.gain.value = 0.16; o.connect(g).connect(pat.gain); o.start(); }
     // dế và ve kêu theo nhịp: nhân biên độ với sóng vuông chậm
     const pulse = (target, f, depth) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; const g = c.createGain(); g.gain.value = depth; o.connect(g).connect(target); o.start(); };
     const cg = c.createGain(); cg.gain.value = 0.5; this.crick.g.disconnect(); this.crick.g.connect(cg).connect(this.sfx); pulse(cg.gain, 5.5, 0.5);
@@ -97,6 +100,14 @@ export class Audio {
   bell() { for (const [f, v] of [[196, 0.26], [392, 0.12], [587, 0.07], [789, 0.05]]) this.tone(f, 3.2, 'sine', v); }
   shutter() { this.noise(0.03, 3000, 1, 0.35); this.noise(0.05, 2000, 1, 0.3, 'bandpass', 0.07); }
   vendorBell(pan) { for (let i = 0; i < 3; i++) { this.tone(2093, 0.35, 'sine', 0.035, pan, 0, this.sfx, i * 0.22); this.tone(3136, 0.25, 'sine', 0.02, pan, 0, this.sfx, i * 0.22); } } // chuông leng keng của xe hàng rong
+
+  // sấm: chớp trước, tiếng tới sau; gần thì nổ đanh, xa thì chỉ còn ì ầm lăn dài
+  thunder(delay, near) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime + delay, len = 3.5 + (1 - near) * 3;
+    const s = c.createBufferSource(); s.buffer = this.brown; s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(140 + near * 700, t); f.frequency.exponentialRampToValueAtTime(70, t + len); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25 + near * 0.5, t + 0.05 + (1 - near) * 0.6); for (let k = 1; k < 5; k++) g.gain.linearRampToValueAtTime((0.12 + Math.random() * 0.3) * (1 - k / 6) * (0.6 + near * 0.6), t + (k / 5) * len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.6);
+    s.connect(f).connect(g).connect(this.sfx); s.start(t); s.stop(t + len + 0.8); if (near > 0.7) this.noise(0.22, 1400, 0.5, 0.22 * near, 'bandpass', delay);
+  }
 
   // ----- nhạc cụ -----
   // đàn tranh: gảy, tiếng sáng, tắt nhanh; nhấn dây làm cao độ rướn nhẹ lên rồi về
@@ -174,14 +185,20 @@ export class Audio {
     const night = s.night || 0, busy = Math.min(1, (s.agentsNear || 0) / 14);
     this.bed.g.gain.setTargetAtTime((0.05 + busy * 0.2) * (1 - night * 0.55), t, 0.6); this.bed.fl.frequency.setTargetAtTime(380 + busy * 260, t, 0.6);
     this.crick.g.gain.setTargetAtTime(night * (0.012 + (s.green || 0) * 0.03), t, 1);
-    const noon = s.hours > 9.5 && s.hours < 16.5 ? 1 : 0; this.cicada += ((noon * (s.green || 0) > 0.3 ? 1 : 0) - this.cicada) * Math.min(1, dt * 0.3);
+    const noon = (s.rain || 0) < 0.05 && s.hours > 9.5 && s.hours < 16.5 ? 1 : 0; this.cicada += ((noon * (s.green || 0) > 0.3 ? 1 : 0) - this.cicada) * Math.min(1, dt * 0.3);
     this.cic.g.gain.setTargetAtTime(this.cicada * 0.012 * (1 - night), t, 1.5);
+    // mưa và gió; đứng dưới mái thì tiếng mưa đục lại, nhường chỗ cho tiếng gõ trên mái tôn
+    const rn = s.rain || 0, roof = s.roof > 0.9 ? 1 : 0, wd = s.wind || 0, wetq = s.wet || 0;
+    this.rainHi.g.gain.setTargetAtTime(Math.pow(rn, 0.8) * (roof ? 0.03 : 0.075), t, 0.35); this.rainLo.g.gain.setTargetAtTime(rn * 0.5, t, 0.5); this.tin.g.gain.setTargetAtTime(rn * roof * 0.11, t, 0.2);
+    this.gust.g.gain.setTargetAtTime(Math.max(0, wd - 0.35) * 0.55 * (0.6 + 0.4 * Math.sin(t * 0.7) * Math.sin(t * 0.23)), t, 0.6); this.gust.fl.frequency.setTargetAtTime(220 + wd * 260 + 90 * Math.sin(t * 0.5), t, 0.5);
+    this.dripT -= dt; if (this.dripT <= 0) { this.dripT = 0.25 + Math.random() * (1.6 - wetq); if (wetq > 0.3 && rn < 0.3) this.tone(900 + Math.random() * 900, 0.05, 'sine', 0.025 * wetq * (0.5 + (s.enc || 0)), Math.random() * 1.6 - 0.8, 500); } // giọt tranh nhỏ từ mái hiên sau mưa
+    this.frogT -= dt; if (this.frogT <= 0) { this.frogT = 1.2 + Math.random() * 3; if (night > 0.6 && wetq > 0.3 && (s.green || 0) > 0.4) { const pan = Math.random() * 1.6 - 0.8, f = 180 + Math.random() * 60; for (let i = 0; i < 2 + Math.random() * 3; i++) this.tone(f, 0.13, 'sawtooth', 0.022, pan, 60, this.sfx, i * 0.24); } } // ếch nhái ven hồ sau mưa đêm
     this.birdT -= dt;
-    if (this.birdT <= 0) { this.birdT = 1.5 + Math.random() * 5; if (night < 0.3 && (s.green || 0) > 0.15) { const n = 2 + Math.floor(Math.random() * 4), f = 2600 + Math.random() * 1600, pan = Math.random() * 2 - 1; for (let i = 0; i < n; i++) this.tone(f + Math.random() * 300, 0.07, 'sine', 0.04 * s.green + 0.014, pan, 500 + Math.random() * 600, this.sfx, i * (0.09 + Math.random() * 0.04)); } }
+    if (this.birdT <= 0) { this.birdT = 1.5 + Math.random() * 5; if (night < 0.3 && rn < 0.08 && (s.green || 0) > 0.15) { const n = 2 + Math.floor(Math.random() * 4), f = 2600 + Math.random() * 1600, pan = Math.random() * 2 - 1; for (let i = 0; i < n; i++) this.tone(f + Math.random() * 300, 0.07, 'sine', 0.04 * s.green + 0.014, pan, 500 + Math.random() * 600, this.sfx, i * (0.09 + Math.random() * 0.04)); } }
     this.hornT -= dt; // còi xa vọng lại: ban ngày vài giây một tiếng, ban đêm thưa hẳn
     if (this.hornT <= 0) { this.hornT = (night > 0.5 ? 14 : 4) + Math.random() * (night > 0.5 ? 20 : 9); if (busy > 0.1 || night < 0.5) this.horn(Math.random() * 2 - 1, 0.035 + Math.random() * 0.03, Math.random() < 0.25); }
     this.bellT -= dt; // chuông hàng rong: chỉ ban ngày, ở phố có người
-    if (this.bellT <= 0) { this.bellT = 25 + Math.random() * 40; if (night < 0.4 && busy > 0.15) this.vendorBell(Math.random() * 2 - 1); }
+    if (this.bellT <= 0) { this.bellT = 25 + Math.random() * 40; if (night < 0.4 && rn < 0.2 && busy > 0.15) this.vendorBell(Math.random() * 2 - 1); }
     // nhạc nền: đặt lịch từng câu, sớm hơn nửa giây để không hụt nhịp khi khung hình giật
     const M = this.mus;
     if (this.music) { if (M.next < t) M.next = t + 0.3; if (M.next - t < 0.6) { M.night = night > 0.5; M.next = this.compose(M.next, M.night, !!s.calm) + (Math.random() < 0.3 ? 2.5 : 0.6); M.bar++; } }

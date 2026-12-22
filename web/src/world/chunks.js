@@ -69,7 +69,7 @@ export class Chunks {
     if (m.near) this.addDetail(c, m);
     if (m.far.idx.length) { c.far = place(new THREE.Mesh(propGeometry(m.far), M.prop)); c.far.visible = false; }
     // tường chắn hai bên dốc cầu cũng là vật cản như tường rào
-    let walls = m.extra && m.extra.walls;
+    c.folk = (m.extra && m.extra.folk) || null; let walls = m.extra && m.extra.walls;
     if (m.ramp && m.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + m.ramp.length); if (walls) w.set(walls); w.set(m.ramp, walls ? walls.length : 0); walls = w; }
     this.nav.addChunk(key, m.col, m.shore, walls);
     this.loaded.set(key, c); this.lampsDirty = true;

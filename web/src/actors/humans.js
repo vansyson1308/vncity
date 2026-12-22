@@ -64,24 +64,29 @@ export function appendBaked(g, b) {
 }
 
 // Nướng hoạt hình: mỗi hàng của texture là một khung hình, mỗi xương chiếm 4 điểm ảnh RGBA32F (ma trận 4×4).
+// clips: [tên hàng, số khung, tên hoạt hình gốc, tư thế thêm]. Mỗi đoạn có thêm một hàng cuối trùng khung đầu để shader nội suy mượt giữa hai hàng.
+// Tư thế ngồi: cả người được hạ xuống cho bàn chân chạm đất (đo theo xương bàn chân), không phải chỉnh tay từng tư thế.
 // Ma trận đã gộp sẵn bind → không gian mô hình nên shader chỉ việc nhân với vị trí gốc.
 export function bakeAnimation(gltf, clips, fps = 24) {
   const H = prepare(gltf), mesh0 = H.meshes[0], nb = mesh0.skeleton.bones.length;
   const ranges = {}; let rows = 0;
-  for (const [name, frames] of clips) { ranges[name] = [rows, frames]; rows += frames; }
+  for (const [name, frames] of clips) { ranges[name] = [rows, frames]; rows += frames + 1; }
   const data = new Float32Array(rows * nb * 16), heads = new Float32Array(rows * 3), m = new THREE.Matrix4(), bm = new THREE.Matrix4();
   let row = 0;
-  for (const [name, frames] of clips) {
-    const clip = gltf.animations.find((a) => a.name === name), dur = clip ? clip.duration : 1;
-    for (let f = 0; f < frames; f++) {
-      applyPose(H, gltf, name, frames > 1 ? (f / frames) * dur : 0);
+  const footY = () => { let y = 1e9; for (const n of ['Bip01_L_Foot', 'Bip01_R_Foot', 'Bip01_L_Toe0', 'Bip01_R_Toe0']) if (H.bones[n]) { H.bones[n].getWorldPosition(_v); y = Math.min(y, _v.y); } return y; };
+  applyPose(H, gltf, 'idle', 0); const foot0 = footY(), drop = new THREE.Matrix4();
+  for (const [name, frames, src = name, extra = null] of clips) {
+    const clip = gltf.animations.find((a) => a.name === src), dur = clip ? clip.duration : 1; let dy = 0;
+    for (let f = 0; f <= frames; f++) {
+      applyPose(H, gltf, src, frames > 1 ? ((f % frames) / frames) * dur : 0, extra);
+      if (extra && f === 0) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); }
       const sk = mesh0.skeleton;
       for (let b = 0; b < nb; b++) {
         bm.fromArray(sk.boneMatrices, b * 16);
         m.copy(mesh0.matrixWorld).multiply(mesh0.bindMatrixInverse).multiply(bm).multiply(mesh0.bindMatrix);
-        m.toArray(data, (row * nb + b) * 16);
+        if (extra) m.premultiply(drop); m.toArray(data, (row * nb + b) * 16);
       }
-      if (H.bones.Bip01_Head) { H.bones.Bip01_Head.getWorldPosition(_v); heads[row * 3] = _v.x; heads[row * 3 + 1] = _v.y; heads[row * 3 + 2] = _v.z; }
+      if (H.bones.Bip01_Head) { H.bones.Bip01_Head.getWorldPosition(_v); heads[row * 3] = _v.x; heads[row * 3 + 1] = _v.y + dy; heads[row * 3 + 2] = _v.z; }
       row++;
     }
     void fps;
@@ -112,11 +117,17 @@ export function bakeAnimation(gltf, clips, fps = 24) {
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1e5);
     groups.push({ geo, map: e.material.map, name: e.material.name });
   }
-  return { tex, ranges, bones: nb, rows, heads, groups };
+  // đơn vị của lưới gốc: đỉnh thấp nhất (gót chân) ở -1
+  let lo = 0; for (const g of groups) { const a = g.geo.attributes.position.array; for (let i = 2; i < a.length; i += 3) lo = Math.min(lo, a[i]); }
+  return { tex, ranges, bones: nb, rows, heads, groups, unit: -lo || 1 };
 }
 
 // Vật liệu Lambert có skinning từ texture hoạt hình, theo từng instance (aAnim.x = hàng khung hình).
 export const SKIN_PARS = /* glsl */`
-  attribute vec4 aSkinI; attribute vec4 aSkinW; attribute vec4 aAnim; uniform highp sampler2D uAnimTex;
+  attribute vec4 aSkinI; attribute vec4 aSkinW; attribute vec4 aAnim; attribute vec4 aLook; uniform highp sampler2D uAnimTex;
   mat4 hnBone(float b, float f) { int x = int(b + 0.5) * 4, y = int(f + 0.5); return mat4(texelFetch(uAnimTex, ivec2(x, y), 0), texelFetch(uAnimTex, ivec2(x + 1, y), 0), texelFetch(uAnimTex, ivec2(x + 2, y), 0), texelFetch(uAnimTex, ivec2(x + 3, y), 0)); }
-  mat4 hnSkin() { float f = aAnim.x; return aSkinW.x * hnBone(aSkinI.x, f) + aSkinW.y * hnBone(aSkinI.y, f) + aSkinW.z * hnBone(aSkinI.z, f) + aSkinW.w * hnBone(aSkinI.w, f); }`;
+  mat4 hnSkin1(float f) { return aSkinW.x * hnBone(aSkinI.x, f) + aSkinW.y * hnBone(aSkinI.y, f) + aSkinW.z * hnBone(aSkinI.z, f) + aSkinW.w * hnBone(aSkinI.w, f); }
+  mat4 hnSkin() { float f = floor(aAnim.x), k = aAnim.x - f; mat4 a = hnSkin1(f); if (k < 0.02) return a; return a * (1.0 - k) + hnSkin1(f + 1.0) * k; }
+  // vóc dáng: nặn ngay trên lưới gốc trước khi uốn xương. y: dáng nữ (vai hẹp, eo nhỏ, hông nở), w: bụng
+  vec3 hnBody(vec3 p, float unit) { float h = p.z / unit, f = aLook.y, b = aLook.w; float sh = exp(-pow((h - 0.36) / 0.16, 2.0)), wa = exp(-pow((h - 0.12) / 0.11, 2.0)), hi = exp(-pow((h + 0.04) / 0.12, 2.0));
+    p.x *= 1.0 + f * (-0.13 * sh - 0.1 * wa + 0.07 * hi) + b * 0.12 * wa; p.y *= 1.0 + f * (-0.08 * wa + 0.08 * hi) + b * (0.42 * wa + 0.15 * hi); return p; }`;

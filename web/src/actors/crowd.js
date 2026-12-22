@@ -1,53 +1,75 @@
-// Người đi bộ trên vỉa hè và lối dạo quanh hồ. Tất cả dùng chung một mô hình, vẽ bằng instancing với skinning trên GPU
-// (hoạt hình nướng sẵn thành texture), nên vài chục người chỉ tốn ba lệnh vẽ. Mỗi người một màu áo, một chiều cao,
-// một số người đội nón lá.
+// Người trên phố. Tất cả dùng chung một mô hình, vẽ bằng instancing với skinning trên GPU (hoạt hình nướng sẵn thành texture),
+// nên cả trăm người chỉ tốn vài lệnh vẽ. Hai nhóm:
+//   - người đi: dạo trên vỉa hè và lối quanh hồ, nhường đường, dừng lại; mưa thì bung ô, chạy, hoặc nép vào mái hiên;
+//   - người ở: ngồi quán, bán nước, cắt tóc, đứng xem điện thoại... đúng chỗ mà world/gen/life.js đã bày ghế, theo giờ trong ngày.
+// Mỗi người một vóc dáng, tuổi, màu quần áo, tóc; có người đội nón, gánh hàng rong.
 import * as THREE from 'three';
 import { clamp, damp, dampAngle } from '../core/util.js';
+import { G } from '../core/geo.js';
 import { K, CURB, ZONE, zoneAt } from '../world/data.js';
+import { propGeometry } from '../world/materials.js';
 import { bakeAnimation, SKIN_PARS } from './humans.js';
 import { litMaterial } from '../engine/fields.js';
 
-const SHIRTS = [[0.85, 0.85, 0.82], [0.1, 0.22, 0.5], [0.62, 0.08, 0.08], [0.1, 0.1, 0.12], [0.12, 0.35, 0.18], [0.8, 0.6, 0.08], [0.45, 0.45, 0.47], [0.7, 0.28, 0.42], [0.18, 0.5, 0.55], [0.85, 0.42, 0.1], [0.55, 0.4, 0.7], [0.9, 0.82, 0.6]];
-const WALK_FRAMES = 24, STRIDE = 1.21; // một chu kỳ bước đi được 1,21 m
+const SHIRTS = [[0.85, 0.85, 0.82], [0.1, 0.22, 0.5], [0.62, 0.08, 0.08], [0.1, 0.1, 0.12], [0.12, 0.35, 0.18], [0.8, 0.6, 0.08], [0.45, 0.45, 0.47], [0.7, 0.28, 0.42], [0.18, 0.5, 0.55], [0.85, 0.42, 0.1], [0.55, 0.4, 0.7], [0.9, 0.82, 0.6], [0.36, 0.22, 0.14], [0.72, 0.74, 0.78], [0.24, 0.3, 0.2]];
+const UMB = [[0.04, 0.06, 0.2], [0.5, 0.05, 0.07], [0.05, 0.05, 0.06], [0.06, 0.26, 0.2], [0.6, 0.42, 0.06], [0.42, 0.44, 0.48], [0.4, 0.1, 0.3]];
+const WALK_FRAMES = 24, STRIDE = 1.21, STILL = 12; // một chu kỳ bước đi được 1,21 m; các tư thế đứng, ngồi có 12 khung thở nhẹ
+// tư thế: góc xoay thêm quanh trục z riêng của xương (cùng quy ước với RIDE_POSE)
+const legs = (t, c) => [['Bip01_L_Thigh', t], ['Bip01_R_Thigh', t * 0.95], ['Bip01_L_Calf', c], ['Bip01_R_Calf', c * 1.04]];
+const arms = (lu, lf, ru, rf) => [['Bip01_L_UpperArm', lu], ['Bip01_L_Forearm', lf], ['Bip01_R_UpperArm', ru], ['Bip01_R_Forearm', rf]];
+const SIT = legs(1.62, -1.72);
+const CLIPS = [['walk', WALK_FRAMES], ['stand', STILL, 'idle'],
+  ['sit', STILL, 'idle', [...SIT, ...arms(-0.62, -0.5, -0.55, -0.62), ['Bip01_Spine', 0.2]]], ['tea', STILL, 'idle', [...SIT, ...arms(-0.6, -0.5, -0.75, -1.65), ['Bip01_Spine', 0.12]]],
+  ['phone', STILL, 'idle', [...arms(-0.35, -1.35, -0.4, -1.45), ['Bip01_Neck', 0.3]]], ['talk', STILL, 'idle', [...arms(0, -0.1, -0.35, -1.25)]], ['work', STILL, 'idle', [...arms(-0.85, -0.75, -0.95, -0.6), ['Bip01_Spine', 0.12], ['Bip01_Neck', 0.2]]],
+  ['lean', STILL, 'idle', [...arms(-0.25, -1.5, -0.25, -1.5)]], ['sitphone', STILL, 'idle', [...SIT, ...arms(-0.5, -1.2, -0.5, -1.3), ['Bip01_Spine', 0.25], ['Bip01_Neck', 0.3]]], ['sitwork', STILL, 'idle', [...SIT, ...arms(-0.9, -0.5, -1.0, -0.4), ['Bip01_Spine', 0.22]]]];
+// mã tư thế trong life.js → tên đoạn (cộng 10: bản ngồi)
+const POSES = { 0: 'stand', 1: 'sit', 2: 'tea', 3: 'phone', 4: 'talk', 5: 'work', 6: 'lean', 13: 'sitphone', 15: 'sitwork' };
+const h1 = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 export class Crowd {
-  constructor(scene, world, nav, humanLod, quality) {
-    this.nav = nav; this.world = world; this.max = quality.crowd;
-    const bake = bakeAnimation(humanLod, [['walk', WALK_FRAMES], ['idle', 1]]);
-    this.bake = bake; this.idleRow = bake.ranges.idle[0];
-    const cap = this.max, anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); anim.setUsage(THREE.DynamicDrawUsage);
-    this.anim = anim; this.meshes = [];
+  constructor(scene, world, nav, humanLod, quality, mats) {
+    this.nav = nav; this.world = world; this.max = quality.crowd; this.maxFolk = quality.name === 'high' ? 54 : quality.name === 'medium' ? 30 : 10;
+    const bake = bakeAnimation(humanLod, CLIPS); this.bake = bake; const cap = this.max + this.maxFolk + 1; this.cap = cap;
+    const attr = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+    const anim = this.anim = attr(), look = this.look = attr(); this.meshes = [];
+    const unit = bake.unit;
     const patchV = (sh) => {
       sh.uniforms.uAnimTex = { value: bake.tex };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SKIN_PARS}\nvarying vec3 vTint; varying float vH;`)
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SKIN_PARS}\nvarying vec3 vTint; varying vec4 vLook; varying float vH;`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nmat4 hm = hnSkin(); objectNormal = mat3(hm) * objectNormal;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (hm * vec4(transformed, 1.0)).xyz; vTint = aAnim.yzw; vH = transformed.y;');
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvH = position.z / ${unit.toFixed(5)}; transformed = (hm * vec4(hnBody(transformed, ${unit.toFixed(5)}), 1.0)).xyz; vTint = aAnim.yzw; vLook = aLook;`);
     };
     let first = null;
     for (const g of bake.groups) {
-      const body = g.name === 'body';
-      const mat = new THREE.MeshLambertMaterial({ map: g.map });
+      const body = g.name === 'body', hair = g.name === 'hair', head = g.name === 'head';
+      const mat = new THREE.MeshLambertMaterial({ map: g.map, alphaTest: hair ? 0.4 : 0 });
       litMaterial(mat, (sh) => {
         patchV(sh);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vH;')
-          .replace('#include <map_fragment>', `#include <map_fragment>\n${body ? `{ float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-            float shirt = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)) * step(0.88, vH);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vTint * (0.3 + lum * 9.0), shirt); }` : ''}`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vLook; varying float vH;
+          const vec3 PANT[8] = vec3[8](vec3(0.09, 0.13, 0.22), vec3(0.03, 0.03, 0.035), vec3(0.2, 0.16, 0.11), vec3(0.22, 0.23, 0.24), vec3(0.05, 0.07, 0.12), vec3(0.42, 0.4, 0.36), vec3(0.24, 0.07, 0.12), vec3(0.08, 0.14, 0.1));`)
+          .replace('#include <map_fragment>', `#include <map_fragment>\n${body ? `{ vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11)); float mx = max(c0.r, max(c0.g, c0.b)), mn = min(c0.r, min(c0.g, c0.b));
+            float shirt = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)) * step(-0.02, vH) * step(vH, 0.69); // cao hơn cổ là tóc, không nhuộm theo áo
+            float pants = (1.0 - step(-0.02, vH)) * step(-0.86, vH) * (1.0 - smoothstep(0.0, 0.05, c0.r - c0.b)); vec3 pc = vLook.x > 7.5 ? vTint * 0.8 : PANT[int(vLook.x + 0.5)];
+            diffuseColor.rgb = mix(c0, vTint * (0.3 + lum * 9.0), shirt); diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.35 + lum * 7.0), pants * 0.92); if (vH > 0.69) diffuseColor.rgb = mix(c0, vec3(0.3, 0.29, 0.27) * (0.5 + 4.0 * lum), vLook.z); }` : hair ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * dot(diffuseColor.rgb, vec3(0.33))), vLook.z);' : head ? '{ float l0 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), vLook.z * (1.0 - smoothstep(0.03, 0.09, l0)) * step(0.8, vH)); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.1, 1.06, 1.04), vLook.y); }' : ''}`);
       });
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       depth.onBeforeCompile = (sh) => {
         sh.uniforms.uAnimTex = { value: bake.tex };
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SKIN_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (hnSkin() * vec4(transformed, 1.0)).xyz;');
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SKIN_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed = (hnSkin() * vec4(hnBody(transformed, ${unit.toFixed(5)}), 1.0)).xyz;`);
       };
-      g.geo.setAttribute('aAnim', anim);
+      g.geo.setAttribute('aAnim', anim); g.geo.setAttribute('aLook', look);
       const m = new THREE.InstancedMesh(g.geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = quality.shadow > 0; m.customDepthMaterial = depth;
       if (first) m.instanceMatrix = first.instanceMatrix; else { first = m; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
       scene.add(m); this.meshes.push(m);
     }
-    // nón lá
-    const hat = new THREE.ConeGeometry(0.26, 0.15, 14, 1, true); hat.translate(0, 0.075, 0);
-    this.hats = new THREE.InstancedMesh(hat, litMaterial(new THREE.MeshLambertMaterial({ color: 0xd8c48c, side: THREE.DoubleSide })), cap); this.hats.count = 0; this.hats.frustumCulled = false; this.hats.castShadow = quality.shadow > 0; scene.add(this.hats);
-    this.hats.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // đồ mang theo người: nón lá, tóc dài, ô, quang gánh. Mỗi thứ một lưới instance, đặt theo vị trí đầu của từng tư thế
+    const mat = mats.makeProp({ instanced: true, side: THREE.DoubleSide });
+    const gear = (g, tinted) => { const geo = propGeometry(g.pack()); for (const k of ['aTint', 'aTint2']) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3)); const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = quality.shadow > 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.tinted = tinted; scene.add(m); return m; };
+    const hat = new G(); hat.rgb(0.6, 0.5, 0.27).lathe(0, 0, 0, [[0.245, 0], [0.16, 0.06], [0.08, 0.115], [0, 0.155]], 14); hat.rgb(0.5, 0.06, 0.16).tube([-0.1, 0.0, 0.03], [-0.06, -0.24, 0.07], 0.008, 3).tube([0.1, 0.0, 0.03], [0.06, -0.24, 0.07], 0.008, 3);
+    const hr = new G(); hr.rgb(0.018, 0.013, 0.011).gloss(0.12); for (const [y, r, z, q] of [[0.03, 0.098, -0.035, 1.0], [-0.09, 0.088, -0.062, 1.5], [-0.25, 0.066, -0.088, 1.8]]) hr.ball(0, y, z, r, 7, 5, q, 0.04, 3);
+    const um = new G(); um.rgb(0.25, 0.25, 0.26).tube([0.2, -0.42, 0.24], [0.05, 0.44, 0.02], 0.009, 4); const R = 0.56; for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832, b = ((i + 1) / 8) * 6.2832, o = [0.05, 0.47, 0.02], p = [Math.cos(a) * R + 0.05, 0.27, Math.sin(a) * R + 0.02], q = [Math.cos(b) * R + 0.05, 0.27, Math.sin(b) * R + 0.02], mm = [(p[0] + q[0]) / 2 * 0.62 + 0.02, 0.42, (p[2] + q[2]) / 2 * 0.62]; um.color(i & 1 ? 0xffffff : 0xdedede, 1).gloss(0.2); const n = (v) => um.v(...v, (v[0] - 0.05) * 1.1, 0.8, v[2] * 1.1); const A = n(o), B = n(q), C = n(p), D = n(mm); um.tri(A, B, D); um.tri(A, D, C); um.tri(D, B, C); }
+    const ga = new G(); ga.rgb(0.36, 0.24, 0.1).tube([0.17, -0.2, -0.78], [0.17, -0.16, 0], 0.02, 4).tube([0.17, -0.16, 0], [0.17, -0.2, 0.78], 0.02, 4); for (const z of [-0.78, 0.78]) { ga.rgb(0.3, 0.24, 0.14); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78; ga.tube([0.17, -0.2, z], [0.17 + Math.cos(a) * 0.2, -1.12, z + Math.sin(a) * 0.2], 0.006, 3); } ga.rgb(0.42, 0.3, 0.14).lathe(0.17, -1.3, z, [[0.13, 0], [0.24, 0.1], [0.27, 0.19]], 9); for (let i = 0; i < 6; i++) { const a = i * 1.05 + z; ga.rgb(...(z < 0 ? [[0.62, 0.3, 0.03], [0.5, 0.42, 0.04]] : [[0.12, 0.3, 0.05], [0.55, 0.08, 0.1]])[i & 1]).ball(0.17 + Math.cos(a) * 0.13, -1.1, z + Math.sin(a) * 0.13, 0.075, 5, 3); } }
+    this.gear = { hat: gear(hat), hair: gear(hr), umb: gear(um, true), pole: gear(ga) };
 
     // các tuyến đi bộ: vỉa hè hai bên phố và lối dạo
     this.paths = [];
@@ -58,7 +80,15 @@ export class Crowd {
       this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot });
     }
     this.guest = null; // khách xe ôm đang đứng vẫy
+    this.folk = []; this.all = []; this.folkT = 0; this.hours = 12; this.rain = 0; this.coat = 0; this.fields = null; this.chunks = null;
     this.people = []; this.near = []; this.nearT = 0; this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0);
+  }
+
+  // một con người: vóc dáng, tuổi, quần áo. role: 1 bà hàng nước, 2 người già, 3 chủ tiệm
+  person(seed, role = 0) {
+    const r = (k) => h1(seed * 0.7311 + k * 3.17), fem = role === 1 || r(1) < 0.5 ? 1 : 0, old = role === 2 || (role === 1 && r(2) < 0.6) || r(3) < 0.14, kid = role === 0 && !old && r(4) < 0.09;
+    const suit = fem && (old || r(5) < 0.2); // đồ bộ: quần cùng màu áo
+    return { scale: kid ? 0.62 + r(6) * 0.16 : (fem ? 0.875 : 0.94) + r(6) * 0.1 - (old ? 0.03 : 0), fem: fem * (kid ? 0.3 : 0.85 + r(7) * 0.3), grey: old ? 0.45 + r(8) * 0.55 : 0, belly: kid ? 0 : r(9) < 0.25 ? r(10) * 0.9 : r(10) * 0.15, tint: SHIRTS[(r(11) * SHIRTS.length) | 0].map((c) => c * 0.72 + 0.05), pants: suit ? 8 : (r(12) * 8) | 0, hat: role === 1 ? r(13) < 0.75 : fem && !kid ? r(13) < 0.3 : false, hair: fem === 1, umbAt: r(14) * 1.9, umb: UMB[(r(15) * UMB.length) | 0], old, kid, phase: r(16) };
   }
 
   at(path, s, out) {
@@ -75,54 +105,81 @@ export class Crowd {
     if (d < (this.warming ? 6 : 14) || d > 95) return;
     if (cam && !this.warming && d < 45 && (x - cam.x) * cam.fx + (z - cam.z) * cam.fz > 0 && Math.random() < 0.8) return;
     const pt = { x, z }; if (this.nav.collide(pt, 0.3) || this.nav.isWater(x, z)) return;
-    const idle = !path.foot && Math.random() < 0.22;
-    this.people.push({ path, s, dir: Math.random() < 0.5 ? 1 : -1, lat, x, z, yaw: Math.random() * 6.28, v: idle ? 0 : 0.85 + Math.random() * 0.5, idle, phase: Math.random(), scale: 0.9 + Math.random() * 0.16, tint: SHIRTS[Math.floor(Math.random() * SHIRTS.length)], hat: Math.random() < 0.2, dist: 0, pause: 0 });
+    const a = this.person(Math.random() * 1e4), idle = !path.foot && Math.random() < 0.12, vendor = !path.foot && a.fem && !a.kid && Math.random() < 0.13; if (vendor) a.hat = true;
+    const p1 = Object.assign(a, { path, s, dir: Math.random() < 0.5 ? 1 : -1, lat, x, z, yaw: Math.random() * 6.28, v: idle ? 0 : (0.85 + Math.random() * 0.5) * (a.old ? 0.62 : vendor ? 0.85 : 1), idle, clip: idle ? (Math.random() < 0.5 ? 'phone' : 'stand') : 'stand', dist: 0, pause: 0, vendor });
+    this.people.push(p1);
+    // có người đi cùng: bạn bè, hoặc người lớn dắt trẻ con
+    if (!idle && !vendor && this.people.length < this.max && Math.random() < 0.34) { const b = this.person(Math.random() * 1e4); if (a.kid) { b.kid = false; b.scale = 0.92 + Math.random() * 0.06; } this.people.push(Object.assign(b, { path, s: s - 0.1, dir: p1.dir, lat: lat + (path.foot ? 0.62 : side * 0.6), x, z, yaw: p1.yaw, v: p1.v, idle: false, clip: 'stand', dist: 0, pause: 0, mate: p1 })); if (a.kid) p1.v = b.v = 0.85; }
   }
 
   prewarm(player, camera) { this.warming = true; for (let i = 0; i < 60; i++) this.update(0.1, player, camera); this.warming = false; }
-  setGuest(x, z, yaw) { this.guest = x === null || x === undefined ? null : { x, z, yaw, idle: true, scale: 1, tint: [0.95, 0.75, 0.1], hat: false, path: null }; }
+  setGuest(x, z, yaw) { this.guest = x === null || x === undefined ? null : { x, z, yaw, idle: true, clip: 'talk', scale: 1, tint: [0.95, 0.75, 0.1], hat: false, path: null, fem: 0, grey: 0, belly: 0, pants: 0, hair: false, umbAt: 9, phase: 0 }; }
+
+  // Chọn người ở quanh đây: gần trước, đúng giờ, trời mưa thì ai không có mái che đã về. Chỉ thêm bớt khi người chơi không nhìn thẳng vào chỗ đó.
+  gather(px, pz, cam) {
+    if (!this.chunks) return; const h = this.hours < 4 ? this.hours + 24 : this.hours, cand = [];
+    for (const c of this.chunks.loaded.values()) { const F = c.folk; if (!F || Math.abs(c.x - px) > 130 || Math.abs(c.z - pz) > 130) continue;
+      for (let i = 0; i < F.length; i += 8) { const x = F[i], z = F[i + 2], d = (x - px) ** 2 + (z - pz) ** 2; if (d > 4900 || h < F[i + 6] || h > F[i + 7]) continue; if (this.rain > 0.2 && this.fields && this.fields.shelter(x, z) < 0.9) continue; cand.push([d, F, i]); } }
+    cand.sort((a, b) => a[0] - b[0]); const keep = new Map(this.folk.map((f) => [f.id, f])), out = [], n = Math.min(cand.length, Math.round(this.maxFolk * (this.max / Math.max(1, this.cap - this.maxFolk - 1))));
+    const seen = (x, z) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); return !this.warming && !this.quick && d < 42 && (dx * cam.fx + dz * cam.fz) / (d || 1) > 0.5; };
+    for (let k = 0; k < n; k++) { const [, F, i] = cand[k], id = `${F[i].toFixed(1)},${F[i + 2].toFixed(1)}`, old = keep.get(id); if (old) { out.push(old); keep.delete(id); continue; } if (seen(F[i], F[i + 2])) continue; const a = this.person(F[i] * 3.1 + F[i + 2] * 1.7, F[i + 5]); a.kid = false; if (a.scale < 0.8) a.scale = 0.9; out.push(Object.assign(a, { id, x: F[i], z: F[i + 2], yaw: F[i + 3], yaw0: F[i + 3], clip: POSES[F[i + 4]] || 'stand', idle: true, seat: true, path: null })); }
+    for (const f of keep.values()) if (out.length < this.maxFolk && (f.x - px) ** 2 + (f.z - pz) ** 2 < 6400 && seen(f.x, f.z)) out.push(f); // đang nhìn thì chưa biến mất
+    this.folk = out; this.quick = false;
+  }
 
   update(dt, player, camera) {
-    const px = player.pos.x, pz = player.pos.z, P = this.people, o = this._o || (this._o = [0, 0, 0, 0]);
+    const px = player.pos.x, pz = player.pos.z, P = this.people, o = this._o || (this._o = [0, 0, 0, 0]); this.time = (this.time || 0) + dt;
     this.nearT -= dt;
     if (this.nearT <= 0) {
       this.nearT = 1.5; this.near.length = 0;
       for (const path of this.paths) { const b = path.r.bb; if (b[0] < px + 95 && b[2] > px - 95 && b[1] < pz + 95 && b[3] > pz - 95) { const zn = zoneAt(path.p[0], path.p[1]); const n = Math.max(1, Math.round((path.len / 40) * (path.foot ? 2.5 : zn === ZONE.old ? 2 : path.r.kind >= K.residential ? 0.6 : 1))); for (let i = 0; i < n; i++) this.near.push(path); } }
     }
+    const far = this._lx !== undefined && Math.hypot(px - this._lx, pz - this._lz) > 60; this._lx = px; this._lz = pz; if (far) { this.folkT = 0; this.quick = true; }
     for (let i = P.length - 1; i >= 0; i--) if (Math.hypot(P[i].x - px, P[i].z - pz) > 105) { P[i] = P[P.length - 1]; P.pop(); }
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    for (let k = 0; k < 3 && P.length < this.max; k++) this.spawn(px, pz, cam);
+    const h = this.hours, want = Math.round(this.max * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); for (let k = 0; k < 3 && P.length < want; k++) this.spawn(px, pz, cam);
+    this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
 
-    const A = this.anim.array, M = this.meshes[0].instanceMatrix.array, m = this._m, heads = this.bake.heads; let n = 0, nh = 0;
-    const all = this.guest ? [this.guest, ...P] : P;
+    const A = this.anim.array, Lk = this.look.array, M = this.meshes[0].instanceMatrix.array, m = this._m, heads = this.bake.heads, R = this.bake.ranges, gn = { hat: 0, hair: 0, umb: 0, pole: 0 }; let n = 0;
+    const all = this.all; all.length = 0; if (this.guest) all.push(this.guest); for (const a of P) all.push(a); for (const a of this.folk) all.push(a);
     for (const a of all) {
-      if (n >= this.max) break;
-      let row = this.idleRow;
+      if (n >= this.cap) break;
+      let row = -1; const umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat;
       if (!a.idle) {
         const pd = Math.hypot(px - a.x, pz - a.z);
         let v = a.v; if (a.pause > 0) { a.pause -= dt; v = 0; }
+        // mưa mà không có ô: chạy, gặp mái hiên thì nép vào đợi
+        if (wetNo && !a.vendor) { v *= a.old ? 1.3 : 1.85; if (this.fields && a.pause <= 0 && Math.random() < dt * 0.9 && this.fields.shelter(a.x, a.z) > 0.9) { a.pause = 6 + Math.random() * 16; a.wait = true; } if (!a.path.foot) a.lat += Math.sign(a.lat) * dt * 0.25 * (Math.abs(a.lat) < a.path.r.w / 2 + 2.4 ? 1 : 0); }
         // nhường đường: người chơi đứng chắn phía trước thì bước chậm và né sang bên
         if (pd < 1.3) { const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), ahead = (px - a.x) * fx + (pz - a.z) * fz; if (ahead > 0) { v *= 0.3; a.lat += (((px - a.x) * fz - (pz - a.z) * fx) > 0 ? -1 : 1) * dt * 0.8; } }
+        if (a.mate) { const q = a.mate; if (Math.hypot(q.x - a.x, q.z - a.z) < 6) { v = q.pause > 0 ? 0 : v; if (a.dir === q.dir) v += clamp((q.s - a.s) * a.dir, -0.3, 0.3); } else a.mate = null; }
         a.s += v * dt * a.dir; a.dist += v * dt;
         if (a.s < 0 || a.s > a.path.len) { a.dir = -a.dir; a.s = clamp(a.s, 0, a.path.len); a.lat = -a.lat; }
         this.at(a.path, a.s, o);
-        const tx = o[2] * a.dir, tz = o[3] * a.dir, gx = o[0] - tz * a.lat, gz = o[1] + tx * a.lat, k = 1 - Math.exp(-dt * 5);
+        const tx = o[2] * a.dir, tz = o[3] * a.dir, gx = o[0] - tz * a.lat * a.dir, gz = o[1] + tx * a.lat * a.dir, k = 1 - Math.exp(-dt * 5);
         a.x += (gx - a.x) * k; a.z += (gz - a.z) * k;
         if (pd < 40) { const pt = this._pt || (this._pt = { x: 0, z: 0 }); pt.x = a.x; pt.z = a.z; if (this.nav.collide(pt, 0.28)) { a.x = pt.x; a.z = pt.z; } }
-        if (v > 0.05) a.yaw = dampAngle(a.yaw, Math.atan2(tx, tz), 6, dt);
-        row = v > 0.05 ? Math.floor((((a.dist / (STRIDE * a.scale) + a.phase) % 1) + 1) % 1 * WALK_FRAMES) : this.idleRow;
-        if (Math.random() < dt * 0.01) a.pause = 1 + Math.random() * 4;
-      }
-      const y = this.nav.groundY(a.x, a.z);
+        if (v > 0.05) { a.yaw = dampAngle(a.yaw, Math.atan2(tx, tz), 6, dt); a.wait = false; } else if (a.wait) a.yaw = dampAngle(a.yaw, Math.atan2(o[0] - a.x, o[1] - a.z), 4, dt); // đứng trú thì quay mặt ra đường nhìn mưa
+        if (v > 0.05) row = R.walk[0] + ((((a.dist / (STRIDE * a.scale) + a.phase) % 1) + 1) % 1) * WALK_FRAMES;
+        if (Math.random() < dt * 0.01 && !a.mate && this.rain < 0.1) a.pause = 1 + Math.random() * 4;
+      } else if (a.seat && (px - a.x) ** 2 + (pz - a.z) ** 2 < 6 && player.speed < 2) { // người lạ tới gần: ngước nhìn một chút rồi thôi
+        const ty = Math.atan2(px - a.x, pz - a.z), dy = Math.atan2(Math.sin(ty - a.yaw0), Math.cos(ty - a.yaw0)); a.yaw = dampAngle(a.yaw, a.yaw0 + clamp(dy, -0.5, 0.5), 2.5, dt);
+      } else if (a.seat) a.yaw = dampAngle(a.yaw, a.yaw0, 1.5, dt);
+      if (row < 0) { const c = R[a.wait || umb ? 'stand' : a.clip] || R.stand; row = c[0] + ((this.time * 0.16 * (0.8 + a.phase * 0.4) + a.phase) % 1) * STILL; }
+      const y = this.nav.groundY(a.x, a.z); a.y = y;
       this._q.setFromAxisAngle(this._up, a.yaw); this._s.set(a.scale, a.scale, a.scale); this._p.set(a.x, y, a.z);
       m.compose(this._p, this._q, this._s); m.toArray(M, n * 16);
-      A[n * 4] = row; A[n * 4 + 1] = a.tint[0]; A[n * 4 + 2] = a.tint[1]; A[n * 4 + 3] = a.tint[2];
-      if (a.hat) { const hx = heads[row * 3], hy = heads[row * 3 + 1], hz = heads[row * 3 + 2], c = Math.cos(a.yaw), s = Math.sin(a.yaw); this._p.set(a.x + (hx * c + hz * s) * a.scale, y + (hy + 0.13) * a.scale, a.z + (-hx * s + hz * c) * a.scale); m.compose(this._p, this._q, this._s); m.toArray(this.hats.instanceMatrix.array, nh * 16); nh++; }
+      A[n * 4] = row; A[n * 4 + 1] = a.tint[0]; A[n * 4 + 2] = a.tint[1]; A[n * 4 + 3] = a.tint[2]; Lk[n * 4] = a.pants; Lk[n * 4 + 1] = a.fem; Lk[n * 4 + 2] = a.grey; Lk[n * 4 + 3] = a.belly;
+      if (a.hat || a.hair || umb || a.vendor) {
+        const r0 = Math.floor(row), f = row - r0, hd = (i) => heads[r0 * 3 + i] * (1 - f) + heads[(r0 + 1) * 3 + i] * f, hx = hd(0), hy = hd(1), hz = hd(2), c = Math.cos(a.yaw), s = Math.sin(a.yaw);
+        const put = (kind, dy, tint) => { const g = this.gear[kind], i = gn[kind]++; this._p.set(a.x + (hx * c + hz * s) * a.scale, y + (hy + dy) * a.scale, a.z + (-hx * s + hz * c) * a.scale); m.compose(this._p, this._q, this._s); m.toArray(g.instanceMatrix.array, i * 16); if (tint) { const t = g.geometry.attributes.aTint.array; t[i * 3] = tint[0]; t[i * 3 + 1] = tint[1]; t[i * 3 + 2] = tint[2]; } };
+        if (a.hat && !umb) put('hat', 0.13); if (a.hair) put('hair', 0.085); if (umb) put('umb', 0.1, a.umb); if (a.vendor) put('pole', 0);
+      }
       n++;
     }
     for (const mesh of this.meshes) mesh.count = n;
-    this.meshes[0].instanceMatrix.needsUpdate = true; this.anim.needsUpdate = true;
-    this.hats.count = nh; this.hats.instanceMatrix.needsUpdate = true;
+    this.meshes[0].instanceMatrix.needsUpdate = true; this.anim.needsUpdate = true; this.look.needsUpdate = true;
+    for (const k in this.gear) { const g = this.gear[k]; g.count = gn[k]; g.visible = gn[k] > 0; if (gn[k]) { g.instanceMatrix.needsUpdate = true; if (g.userData.tinted) g.geometry.attributes.aTint.needsUpdate = true; } }
   }
 }
 export { damp, CURB };
