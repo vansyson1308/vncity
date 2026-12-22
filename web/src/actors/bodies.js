@@ -23,9 +23,13 @@ export const RIG_GLSL = /* glsl */`
 const BODY_PARS = /* glsl */`
   attribute vec4 aSkinI; attribute vec4 aSkinW; attribute vec3 aReg; attribute vec4 aAnim; attribute vec4 aLook; attribute vec4 aWear; attribute vec4 aBuild;
   ${RIG_GLSL}
-  // vóc dáng: nặn trên dáng gốc trước khi uốn. f: dáng nữ (vai hẹp, eo nhỏ, hông nở; âm là vai rộng), b: bụng
-  vec3 hnBody(vec3 p, float h) { float f = aLook.y, b = aLook.w; float sh = exp(-pow((h - 0.36) / 0.16, 2.0)), wa = exp(-pow((h - 0.12) / 0.11, 2.0)), hi = exp(-pow((h + 0.04) / 0.12, 2.0));
-    p.x *= 1.0 + f * (-0.13 * sh - 0.1 * wa + 0.07 * hi) + b * 0.12 * wa; p.z *= 1.0 + f * (-0.08 * wa + 0.08 * hi) + b * (0.42 * wa + 0.15 * hi); return p; }
+  // vóc dáng: nặn trên dáng gốc trước khi uốn. f: dáng nữ (vai hẹp, eo nhỏ, hông nở, hàm thon, ống quần gọn; âm là vai rộng), b: bụng; quần lửng thì bắp chân thon lại cho đúng chân trần
+  vec3 hnBody(vec3 p, vec3 reg) { float h = reg.x, L = reg.z, f = aLook.y, b = aLook.w, fp = max(f, 0.0); float sh = exp(-pow((h - 0.36) / 0.16, 2.0)), wa = exp(-pow((h - 0.12) / 0.11, 2.0)), hi = exp(-pow((h + 0.04) / 0.12, 2.0));
+    if (L > 0.0005) { int s = p.x > 0.0 ? 15 : 19; vec3 K = uRest[s], T = uRest[s + 1], U = uRest[s - 1]; vec2 ax = p.y > K.y ? mix(K.xz, U.xz, clamp((p.y - K.y) / (U.y - K.y), 0.0, 1.0)) : mix(T.xz, K.xz, clamp((p.y - T.y) / (K.y - T.y), 0.0, 1.0)); float plen = 1.0 - floor((aLook.x + 0.5) / 16.0) / 15.0, bare = plen < 0.97 ? smoothstep(plen - 0.02, plen + 0.04, L) : 0.0, sl = smoothstep(0.12, 0.4, L) * smoothstep(0.03, 0.08, p.y);
+      p.xz = ax + (p.xz - ax) * (1.0 - sl * (bare * mix(0.26, 0.4, smoothstep(0.62, 0.95, L)) + (1.0 - bare) * 0.15 * min(fp, 1.0))); }
+    p.x *= 1.0 + f * (-0.13 * sh - 0.1 * wa + 0.07 * hi) + b * 0.12 * wa; p.z *= 1.0 + f * (-0.08 * wa + 0.08 * hi) + b * (0.42 * wa + 0.15 * hi);
+    if (f > 0.3 && p.z > 0.0 && reg.y < 0.02) { float x = abs(p.x); p.z += 0.022 * (f - 0.3) * exp(-pow((h - 0.37) / 0.075, 2.0)) * smoothstep(0.01, 0.07, x) * (1.0 - smoothstep(0.1, 0.16, x)); }
+    { float j = exp(-pow((p.y - 1.585) / 0.04, 2.0)) * fp; p.x *= 1.0 - 0.1 * j; p.z -= 0.007 * j * step(0.03, p.z); } return p; }
   void hnSkin(vec3 p0, vec3 n0, out vec3 p, out vec3 n) { p = vec3(0.0); n = vec3(0.0); vec3 wa = hnWaist(aAnim, aBuild);
     for (int i = 0; i < 4; i++) { float w = aSkinW[i]; if (w < 0.004) break; int b = int(aSkinI[i] + 0.5); vec4 q; vec3 j; hnBone(b, aAnim, aBuild, wa, q, j); vec3 d = p0 - uRest[b]; if (b == 5) d *= aBuild.y; p += w * (j + hnRot(q, d)); n += w * hnRot(q, n0); } n = normalize(n); }`;
 
@@ -46,28 +50,30 @@ const WEAR_BODY = /* glsl */`{
   vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11)), mx = max(c0.r, max(c0.g, c0.b)), mn = min(c0.r, min(c0.g, c0.b)), h = vReg.x, arm = vReg.y, leg = vReg.z;
   float code = floor(vTint.a + 0.5), pat = mod(code, 16.0), slv = mod(floor(code / 16.0), 16.0) / 10.0, shoe = mod(floor(code / 256.0), 8.0), pk = floor(vLook.x + 0.5), pi = mod(pk, 16.0), plen = 1.0 - floor(pk / 16.0) / 15.0;
   vec3 tone = hnTone(), skin = vec3(0.6, 0.39, 0.28) * tone; float bare = smoothstep(0.03, 0.07, c0.r - c0.b);
-  if (h > 0.69) { diffuseColor.rgb = mix(c0, vec3(0.3, 0.29, 0.27) * (0.5 + 4.0 * lum), max(vLook.z, 0.0) * (1.0 - smoothstep(0.045, 0.1, lum)) * (1.0 - smoothstep(0.02, 0.06, c0.r - c0.b))); }
-  else if (leg > 0.0005 || (h < -0.02 && arm < 0.02)) { // quần, ống chân, giày
+  float dark = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)); vec3 rp = vRest; float ong = smoothstep(0.004, 0.018, c0.b - c0.r); // ong: vải bò của ống quần trong ảnh gốc
+  if (code > 0.5 && arm < 0.02 && rp.z > 0.0 && h > 0.2) { float k = smoothstep(0.2, 0.25, h) * (1.0 - smoothstep(0.58, 0.62, h)) * (1.0 - smoothstep(0.13, 0.16, abs(rp.x))); lum = mix(lum, 0.024, k); dark = max(dark, step(0.5, k)); } // hình in trên ngực áo gốc: là phẳng
+if ((leg > 0.0005 || (h < -0.02 && arm < 0.02)) && !(h > -0.15 && leg < 0.13 && dark > 0.5)) { // quần, ống chân, giày
     vec3 pc = pi > 7.5 ? hnCloth(vTint.rgb * 0.8, pat == 2.0 || pat == 3.0 ? pat : 0.0, vRest) : PANT[int(pi)]; float k = leg;
     if (k > 1.12 || h < -0.9) { // bàn chân
-      float y = vRest.y, z = vRest.z; if (shoe == 1.0) { float st = step(abs(z - 0.075 - y * 0.35), 0.014) + step(y, 0.016); diffuseColor.rgb = st > 0.5 ? vec3(0.05, 0.035, 0.03) : skin * (0.75 + lum); } else if (shoe == 2.0) diffuseColor.rgb = y < 0.022 ? vec3(0.6) : vec3(0.5, 0.5, 0.49) * (0.7 + lum); else if (shoe == 3.0) diffuseColor.rgb = vec3(0.016, 0.013, 0.012) + lum * 0.05; else if (shoe == 4.0) diffuseColor.rgb = step(abs(z - 0.09), 0.035) + step(y, 0.022) > 0.5 ? vec3(0.62, 0.58, 0.42) : skin * (0.75 + lum); else if (shoe == 5.0) diffuseColor.rgb = vec3(0.02, 0.05, 0.035) + lum * 0.1; }
+      float y = vRest.y, z = vRest.z; if (shoe == 1.0) { float st = step(abs(z - 0.075 - y * 0.35), 0.014) + step(y, 0.016); diffuseColor.rgb = st > 0.5 ? vec3(0.05, 0.035, 0.03) : skin * (0.75 + lum); } else if (shoe == 2.0) diffuseColor.rgb = y < 0.022 ? vec3(0.6) : vec3(0.5, 0.5, 0.49) * (0.7 + lum); else if (shoe == 3.0) diffuseColor.rgb = vec3(0.016, 0.013, 0.012) + lum * 0.05; else if (shoe == 4.0) diffuseColor.rgb = step(abs(z - 0.09), 0.035) + step(y, 0.022) > 0.5 ? vec3(0.62, 0.58, 0.42) : skin * (0.75 + lum); else if (shoe == 5.0) diffuseColor.rgb = vec3(0.02, 0.05, 0.035) + lum * 0.1; if (plen > 0.97 && y > 0.02) diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.35 + lum * 7.0), ong); }
     else if (k > plen) diffuseColor.rgb = skin * (0.86 + 0.14 * smoothstep(plen, plen + 0.05, k)); // quần lửng, quần đùi
     else diffuseColor.rgb = mix(c0, pc * (0.35 + lum * 7.0), 0.92); }
   else { // áo và tay
-    float sleeve = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)); vec3 s = vTint.rgb; float sh = 0.3 + min(lum, 0.11) * 9.0; vec3 p = vRest;
+    float sleeve = dark; vec3 s = vTint.rgb; float sh = 0.3 + min(lum, 0.11) * 9.0; vec3 p = vRest;
     if (pat == 5.0) { bool v = arm < 0.12; s = v ? vec3(0.95, 0.27, 0.02) : s; if (v && (abs(h - 0.2) < 0.022 || abs(h - 0.32) < 0.022 || (h > 0.32 && abs(abs(p.x) - 0.11) < 0.018))) { s = vec3(0.72, 0.74, 0.72); sh = max(sh, 0.8); } }
     else if (pat == 6.0) { if (p.z > 0.0 && abs(p.x) < 0.012) s *= 0.72; if (p.z > 0.0 && p.x > 0.05 && p.x < 0.13 && abs(h - 0.4) < 0.004) s *= 0.7; if (h > 0.625 && arm < 0.02) s = mix(s, vec3(0.72), 0.35); }
     else if (pat == 7.0) { float w = 0.03 + 0.1 * smoothstep(0.1, 0.62, h); if (p.z > 0.0 && abs(p.x) < w && arm < 0.02) s = vec3(0.6, 0.6, 0.58); else if (p.z > 0.0 && abs(p.x) < w + 0.014 && arm < 0.02) s *= 0.55; }
     else if (pat == 8.0) { s = arm > 0.03 || h > 0.5 ? vTint.rgb : vec3(0.74, 0.75, 0.76); if (arm > 0.03 && abs(p.z + 0.03) < 0.02) s = vec3(0.74); }
     else s = hnCloth(s, pat, p);
-    vec3 fab = s * sh; bool tank = pat == 9.0 && arm > 0.03; vec3 sk = mix(c0, max(c0, vec3(0.42, 0.27, 0.19)), step(0.3, arm)) * tone; // hình xăm ở cẳng tay của mô hình gốc: xoá
+    if (pat == 6.0 || pat == 8.0) sh *= 1.4; vec3 fab = s * sh; bool tank = pat == 9.0 && arm > 0.03; vec3 sk = mix(c0, max(c0, vec3(0.42, 0.27, 0.19)), step(0.3, arm)) * tone; // hình xăm ở cẳng tay của mô hình gốc: xoá
     vec3 w0 = tank ? skin * 0.92 : fab; float cov = tank ? 0.0 : step(arm, slv) * step(0.02, arm) * step(arm, 1.02);
-    diffuseColor.rgb = mix(sk, w0, max(sleeve * step(-0.02, h), 0.0)); if (cov > 0.5 && sleeve < 0.99) diffuseColor.rgb = mix(diffuseColor.rgb, s * (0.42 + 0.65 * lum), bare); if (cov > 0.5 && arm > slv - 0.04 && slv > 0.6) diffuseColor.rgb *= 0.8; } }`;
+    diffuseColor.rgb = mix(sk, w0, max(sleeve * step(-0.16, h), 0.0)); if (cov > 0.5 && sleeve < 0.99) diffuseColor.rgb = mix(diffuseColor.rgb, s * (0.38 + 0.4 * lum) * (pat == 6.0 || pat == 8.0 ? 1.4 : 1.0), bare); if (cov > 0.5 && arm > slv - 0.04 && slv > 0.6) diffuseColor.rgb *= 0.8; } }`;
 const WEAR_HEAD = /* glsl */`{ vec3 c0 = diffuseColor.rgb; float l0 = dot(c0, vec3(0.33)), dark = (1.0 - smoothstep(0.03, 0.09, l0)) * step(0.72, vReg.x); vec3 p = vRest; float fem = clamp(vLook.y, 0.0, 1.0);
-  float front = step(0.05, p.z); diffuseColor.rgb = mix(c0, vLook.z >= 0.0 ? vec3(0.3, 0.29, 0.27) : vec3(0.42, 0.25, 0.09) * (0.5 + 5.0 * l0), abs(vLook.z) * dark);
+  if (vTint.a > 2047.0 && vMapUv.x > 0.52 && vMapUv.y < 0.36 && l0 < 0.05) discard; // cắt đuôi tóc buộc
+  dark *= 1.0 - step(0.075, p.z) * step(p.y, 1.735); float front = step(0.05, p.z); diffuseColor.rgb = mix(c0, vLook.z >= 0.0 ? vec3(0.3, 0.29, 0.27) : vec3(0.42, 0.26, 0.1) * (0.7 + 6.0 * l0), abs(vLook.z) * dark);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 1.0, 1.0), fem) * mix(hnTone(), vec3(1.0), dark);
   float lip = front * (1.0 - smoothstep(0.007, 0.011, abs(p.y - LIPY))) * (1.0 - smoothstep(0.018, 0.024, abs(p.x))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.13, 0.13), lip * fem * 0.45); }`;
-const WEAR_HAIR = '{ if (vTint.a > 2047.0 && vRest.z < -0.095 && vRest.y < 1.69) discard; float l1 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vLook.z >= 0.0 ? vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * l1) : vec3(0.42, 0.25, 0.09) * (0.6 + 5.0 * l1), abs(vLook.z) * (1.0 - smoothstep(0.05, 0.12, l1))); }';
+const WEAR_HAIR = '{ if (vTint.a > 2047.0 && vRest.z < -0.098 && vRest.y < 1.604) discard; float l1 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vLook.z >= 0.0 ? vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * l1) : vec3(0.42, 0.26, 0.1) * (0.7 + 6.0 * l1), abs(vLook.z) * (1.0 - smoothstep(0.05, 0.12, l1))); }';
 
 export class Bodies {
   constructor(scene, lodGltf, jogGltf, cap, shadow) {
@@ -81,12 +87,12 @@ export class Bodies {
       litMaterial(mat, (sh) => {
         Object.assign(sh.uniforms, this.uni);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}\nvarying vec4 vTint; varying vec4 vLook; varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;`)
-          .replace('#include <beginnormal_vertex>', 'vec3 hnP, objectNormal; hnSkin(hnBody(position, aReg.x), normal, hnP, objectNormal);')
+          .replace('#include <beginnormal_vertex>', 'vec3 hnP, objectNormal; hnSkin(hnBody(position, aReg), normal, hnP, objectNormal);')
           .replace('#include <begin_vertex>', 'vec3 transformed = hnP; vTint = aWear; vLook = aLook; vBuild = aBuild; vReg = aReg; vRest = position;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${WEAR_GLSL}`).replace('#include <map_fragment>', `#include <map_fragment>\n${code.replace('LIPY', '1.612')}`);
       });
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-      depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, this.uni); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}`).replace('#include <begin_vertex>', 'vec3 transformed, hnN; hnSkin(hnBody(position, aReg.x), normal, transformed, hnN);'); };
+      depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, this.uni); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}`).replace('#include <begin_vertex>', 'vec3 transformed, hnN; hnSkin(hnBody(position, aReg), normal, transformed, hnN);'); };
       for (const [k, a] of [['aAnim', this.anim], ['aLook', this.look], ['aWear', this.wear], ['aBuild', this.build]]) g.geo.setAttribute(k, a);
       const m = new THREE.InstancedMesh(g.geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.customDepthMaterial = depth;
       if (first) m.instanceMatrix = first.instanceMatrix; else { first = m; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } scene.add(m); this.meshes.push(m);

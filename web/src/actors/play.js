@@ -18,10 +18,10 @@ function swap(a, name, sec) { a.p = a.c; a.pp = CLIP[a.c].loco ? null : a.ph; a.
 export function play(a, want, dt, hop, v, stride) {
   if (!a.c) { a.c = want; a.ph = a.phase || 0; a.p = null; a.w = 1; a.wd = 0.3; a.foot = a.phase || 0; if (CLIP[want].once) a.ph = 0; }
   if (a.w < 1) a.w = Math.min(1, a.w + dt / a.wd);
-  const sit = SITTING.has(want) && want !== 'xom', now = a.c === 'ngoixuong' ? a.dir > 0 : SITTING.has(a.c) && a.c !== 'xom';
+  const sit = SITTING.has(want) && want !== 'xom', now = a.c === 'ngoixuong' ? a.sd > 0 : SITTING.has(a.c) && a.c !== 'xom';
   if (a.c === 'ngoixuong') { // đang ngồi xuống hay đứng lên dở thì cứ làm nốt; đổi ý giữa chừng thì quay lại từ đúng chỗ ấy
-    if (sit !== now) a.dir = sit ? 1 : -1; a.ph += (a.dir * dt) / DOWN; if (a.ph > 1 || a.ph < 0) { a.ph = clamp(a.ph, 0, 1); if (a.w >= 1) { const at = a.ph; swap(a, want, 0.4); a.pp = at; } }
-  } else if (want !== a.c && a.w >= 1) { if (sit !== now) { const d = sit ? 1 : -1; swap(a, 'ngoixuong', 0.22); a.dir = d; a.ph = d > 0 ? 0 : 1; } else swap(a, want, CLIP[want].loco !== CLIP[a.c].loco ? 0.26 : want === 'giatminh' || want === 'ngoi_giatminh' ? 0.12 : want === 'xom' || a.c === 'xom' ? 0.7 : 0.38); }
+    if (sit !== now) a.sd = sit ? 1 : -1; a.ph += (a.sd * dt) / DOWN; if (a.ph > 1 || a.ph < 0) { a.ph = clamp(a.ph, 0, 1); if (a.w >= 1) { const at = a.ph; swap(a, want, 0.4); a.pp = at; } }
+  } else if (want !== a.c && a.w >= 1) { if (sit !== now) { const d = sit ? 1 : -1; swap(a, 'ngoixuong', 0.28); a.sd = d; a.ph = d > 0 ? 0 : 1; } else swap(a, want, CLIP[want].loco !== CLIP[a.c].loco ? 0.26 : want === 'giatminh' || want === 'ngoi_giatminh' ? 0.12 : want === 'xom' || a.c === 'xom' ? 0.7 : 0.38); }
   const c = CLIP[a.c]; if (a.c !== 'ngoixuong' && !c.loco) { a.ph += dt / (c.dur * (0.88 + 0.24 * (a.phase || 0))); a.ph = c.once ? Math.min(1, a.ph) : a.ph % 1; }
   // dáng đi: chậm thì bước ngắn lại (trộn walk với cham cùng pha), nhanh thì chạy
   let g = 0; if (c.loco) { const slow = a.c === 'cham' || a.c === 'di_chaptay' || a.c === 'di_quet', run = a.c === 'chay' || a.c === 'chay_chedau'; if (a.c === 'walk') g = a.gait = clamp((a.gait ?? clamp((1.05 - v) / 0.45, 0, 1)) + clamp((1.05 - v) / 0.45 - (a.gait ?? 0), -dt * 2, dt * 2), 0, 1); const L = run ? stride.chay : slow ? stride.cham : stride.walk + (stride.cham - stride.walk) * g; a.foot = (a.foot + hop / (L * a.scale)) % 1; }

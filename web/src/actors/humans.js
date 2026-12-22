@@ -109,9 +109,10 @@ export function bodyGeometry(gltf, R) {
         if (b0 >= B.L_UpperArm && b0 < B.L_Thigh && b0 !== B.R_Clavicle) { const u = J[B[s + 'UpperArm']], f = J[B[s + 'Forearm']], h = J[B[s + 'Hand']]; const k1 = seg(v, u, f), k2 = seg(v, f, h); reg[vo * 3 + 1] = k1 < 1 ? Math.max(0.01, k1 * 0.5) : Math.min(1.5, 0.5 + k2 * 0.5); }
         if (b0 >= B.L_Thigh) { const u = J[B[s + 'Thigh']], f = J[B[s + 'Foot']]; reg[vo * 3 + 2] = b0 % 4 === 0 || b0 % 4 === 1 ? 1.2 : Math.max(0.01, Math.min(1.1, seg(v, u, f))); }
       }
-      const I = m.geometry.index, base = vo - a.position.count; for (let i = 0; i < I.count; i++) idx[io++] = I.array[i] + base;
+      const I = m.geometry.index, base = vo - a.position.count; const mieng = (k) => a.uv.getX(k) < 0.22 && a.uv.getY(k) < 0.42; // trong khoang miệng: bản lưới giản lược để lòi ra khoé môi thành vệt đen, bỏ hẳn
+      for (let i = 0; i < I.count; i += 3) { const t = [I.array[i], I.array[i + 1], I.array[i + 2]]; if (e.material.name === 'head' && t.every(mieng)) continue; for (const k of t) idx[io++] = k + base; }
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aSkinI', new THREE.BufferAttribute(si, 4)); geo.setAttribute('aSkinW', new THREE.BufferAttribute(sw, 4)); geo.setAttribute('aReg', new THREE.BufferAttribute(reg, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aSkinI', new THREE.BufferAttribute(si, 4)); geo.setAttribute('aSkinW', new THREE.BufferAttribute(sw, 4)); geo.setAttribute('aReg', new THREE.BufferAttribute(reg, 3)); geo.setIndex(new THREE.BufferAttribute(idx.slice(0, io), 1));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1e5); out.push({ geo, map: e.material.map, name: e.material.name });
   }
   return out;
