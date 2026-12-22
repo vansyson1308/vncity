@@ -5,16 +5,17 @@ import { FIELD_GLSL, HMAX, litFragment } from '../engine/fields.js';
 import { arrayTexture, groundTextures, GROUND_SCALE, noiseTexture, waterNormals, leafTexture } from './textures.js';
 import { facadeTexture, facadeMaterial } from './facades.js';
 import { DETAIL_GLSL } from './detail.js';
+import { LEAF_PARS, LITTER_GLSL, leafColor, leafShrink } from '../engine/season.js';
 
 // Nước trên mặt đường. wetness trả về (độ ướt, vũng nước); wetSheen là lớp phản chiếu; rainRings là vòng nước do giọt mưa.
-const WET_GLSL = /* glsl */`
+const WET_GLSL = /* glsl */`${LITTER_GLSL}
 vec2 rainRings(vec2 p, float t) { vec2 s = vec2(0.0);
   for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 4.6 : 7.3) + float(k) * 7.7, id = floor(q), f = fract(q) - 0.5; float h = hash12(id + float(k) * 31.0), ph = fract(t * (1.1 + h * 0.6) + h * 9.0);
     vec2 c = (vec2(h, fract(h * 17.3)) - 0.5) * 0.5; vec2 d = f - c; float r = length(d), w = r - ph * 0.42; s += d / max(r, 0.02) * sin(w * 46.0) * exp(-w * w * 320.0) * (1.0 - ph) * 0.3; }
   return s; }
 vec2 wetness(vec3 p, vec4 oc, float hard, float asph, sampler2D nz) {
   if (uWet < 0.004 && uPuddle < 0.004) return vec2(0.0);
-  float cover = clamp(oc.a * 1.4 + oc.b * 0.9 + oc.g * 0.35, 0.0, 1.0); // hiên, chân tường, tán cây: ướt sau, khô trước
+  float cover = clamp(oc.a * 1.4 + oc.b * 0.9 + oc.g * 0.35, 0.0, 1.0) * (1.0 - uNom); // hiên, chân tường, tán cây: ướt sau, khô trước (trời nồm thì trong hiên cũng đổ mồ hôi)
   float n = texture2D(nz, p.xz * 0.045).r * 0.6 + texture2D(nz, p.xz * 0.19).g * 0.4;
   float w = smoothstep(0.0, 0.55, uWet * (1.0 - cover * 0.72) * 1.35 - (1.0 - n) * 0.45 * (1.0 - uWet));
   float low = texture2D(nz, p.xz * 0.023 + 0.21).r * 0.65 + texture2D(nz, p.xz * 0.11).g * 0.35;
@@ -78,6 +79,7 @@ export function buildMaterials(renderer, quality, atlas) {
         // cỏ công viên: chỗ xanh chỗ úa, gốc cây trơ đất
         if (gl > 2.5 && gl < 3.5) { gtx.rgb = mix(vec3(dot(gtx.rgb, vec3(0.35, 0.5, 0.15))), gtx.rgb, 0.62) * mix(vec3(1.0, 1.02, 0.9), vec3(1.5, 1.22, 0.86), smoothstep(0.35, 0.8, gn3.g * 0.6 + gn2.r * 0.4)); gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(1.0, 0.72, 0.5), gocc.g * smoothstep(0.4, 0.75, gn2.b) * 0.8); }
         gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gl, 2.5) * 0.55);
+        gtx.rgb = litter(gtx.rgb, vWPos, gocc.g, gn2.g * 0.6 + gn3.r * 0.4, isAsph > 0.5 ? 0.55 : 1.0, length(vWPos - cameraPosition));
         diffuseColor.rgb *= gtx.rgb;
         // ----- ướt: chỗ có mái che thì khô, chỗ trũng thì đọng vũng, nước rút dần từ chỗ cao -----
         vec2 wt = wetness(vWPos, gocc, hard, isAsph, uNoise); float gwet = wt.x, gpud = wt.y;
@@ -99,23 +101,23 @@ export function buildMaterials(renderer, quality, atlas) {
       Object.assign(sh.uniforms, skyU, { uNoise: { value: noise } });
       const det = !!opts.detail && !opts.instanced; // chất liệu chi tiết (detail.js): chỉ cho lưới đứng yên
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vWPos; varying vec3 vWN; uniform float uTime; uniform vec3 uWind;${det ? ' varying vec3 vOPos; varying vec3 vON;' : ''}${opts.instanced ? '\nattribute vec3 aTint; attribute vec3 aTint2;' : ''}`)
-        .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb *= vColor.rgb;${opts.instanced ? '\nvColor.rgb = mix(vColor.rgb, vColor.rgb * aTint, step(0.75, color.a)); vColor.rgb = mix(vColor.rgb, vColor.rgb * aTint2, step(0.25, color.a) * (1.0 - step(0.75, color.a)));' : ''}\nvColor.a = 1.0;`)
+        .replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vWPos; varying vec3 vWN; uniform float uTime; uniform vec3 uWind;${opts.instanced ? '' : LEAF_PARS}${det ? ' varying vec3 vOPos; varying vec3 vON;' : ''}${opts.instanced ? '\nattribute vec3 aTint; attribute vec3 aTint2;' : ''}`)
+        .replace('#include <color_vertex>', `#include <color_vertex>\nvColor.rgb *= vColor.rgb;${opts.instanced ? '\nvColor.rgb = mix(vColor.rgb, vColor.rgb * aTint, step(0.75, color.a)); vColor.rgb = mix(vColor.rgb, vColor.rgb * aTint2, step(0.25, color.a) * (1.0 - step(0.75, color.a)));' : leafColor(!!opts.leaf)}\nvColor.a = 1.0;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${det ? '\nvOPos = position; vON = normal;' : ''}
           { float sw = aFx.y; if (sw > 0.0) { vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz; float wz = uWind.z;
             // ba lớp gió: cả cây ngả theo đợt gió, cành đung đưa, lá run; gió giông thì cả tán nghiêng hẳn đi
             float gust = 0.5 + 0.5 * sin(uTime * (0.55 + wz * 0.35) - dot(wp.xz, uWind.xy) * 0.045) * sin(uTime * 0.31 + wp.x * 0.013);
             float lean = wz * wz * 0.16 * gust, br = sin(uTime * (1.1 + wz * 0.7) + wp.x * 0.31 + wp.z * 0.27) * (0.04 + 0.07 * wz), fl = sin(uTime * (3.2 + wz * 3.0) + wp.x * 2.3 + wp.y * 1.7 + wp.z * 1.9) * (0.012 + 0.026 * wz * (0.4 + gust));
-            transformed.xz += sw * (uWind.xy * (lean + br) + vec2(-uWind.y, uWind.x) * br * 0.5 + vec2(fl, -fl)); transformed.y += sw * fl * 0.6; } }`)
+            transformed.xz += sw * (uWind.xy * (lean + br) + vec2(-uWind.y, uWind.x) * br * 0.5 + vec2(fl, -fl)); transformed.y += sw * fl * 0.6; } }${opts.instanced ? '' : leafShrink(!!opts.leaf)}`)
         .replace('#include <project_vertex>', `#include <project_vertex>\nvFx = aFx; vWPos = (modelMatrix * ${opts.instanced ? 'instanceMatrix * ' : ''}vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * ${opts.instanced ? 'mat3(instanceMatrix) * ' : ''}objectNormal);`);
       sh.fragmentShader = litFragment(sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec4 vFx; varying vec3 vWPos; varying vec3 vWN;\n${SKY_GLSL}${FIELD_GLSL}${det ? '\nvarying vec3 vOPos; varying vec3 vON; uniform sampler2D uNoise;\n' + DETAIL_GLSL : ''}`)
+        .replace('#include <common>', `#include <common>\nvarying vec4 vFx; varying vec3 vWPos; varying vec3 vWN;\n${SKY_GLSL}${FIELD_GLSL}${det ? '\nvarying vec3 vOPos; varying vec3 vON; uniform sampler2D uNoise;\n' + DETAIL_GLSL : ''}${opts.lake ? '\nuniform float uLake;' : ''}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${opts.cut ? `
           if (uCut.w > 0.0) { vec3 ab = uCut.xyz - cameraPosition; float ct = dot(vWPos - cameraPosition, ab) / dot(ab, ab);
             if (ct > 0.04 && ct < 0.88) { float cd = length(vWPos - (cameraPosition + ab * ct));
               if (1.0 - smoothstep(uCut.w * 0.5, uCut.w, cd) > hash12(gl_FragCoord.xy) * 0.94 + 0.03) discard; } }` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${det ? '\n{ float mid = floor(vFx.w * 15.9375 + 0.5); if (mid > 0.5) diffuseColor.rgb = detailColor(mid, diffuseColor.rgb, vOPos, normalize(vON), uNoise); }' : ''}`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vFx.x * (${opts.alwaysGlow ? '1.0' : 'uLit'}) * 3.2;${opts.flood ? `\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.56) * uLit * ${opts.flood.toFixed(2)} * (1.0 - 0.45 * smoothstep(2.0, 30.0, vWPos.y)) * (0.75 + 0.25 * abs(normalize(vWN).y));` : ''}${opts.leaf ? `
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${opts.leaf ? '' : `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * (${opts.alwaysGlow ? '1.0' : 'uLit'}) * 3.2;`}${opts.flood ? `\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.56) * uLit * ${opts.lake ? 'uLake * ' : ''}${opts.flood.toFixed(2)} * (1.0 - 0.45 * smoothstep(2.0, 30.0, vWPos.y)) * (0.75 + 0.25 * abs(normalize(vWN).y));` : ''}${opts.leaf ? `
           { // nắng xuyên lá: ngược nắng thì lá sáng vàng xanh, trong lòng tán thì tối
             vec3 lv = normalize(vWPos - cameraPosition); float back = pow(max(dot(lv, uSunDir), 0.0), 3.0), wrapd = max(dot(normalize(vWN), -uSunDir) * 0.5 + 0.5, 0.0);
             totalEmissiveRadiance += diffuseColor.rgb * vec3(1.25, 1.35, 0.45) * uSunCol * (0.035 * wrapd + 0.16 * back) * vFx.z; }` : ''}`)
@@ -134,8 +136,12 @@ export function buildMaterials(renderer, quality, atlas) {
   M.propSolid = M.makeProp({ map: atlas }); // cho xe của người chơi: không bao giờ bị đục lỗ
   // công trình biểu tượng: có chất liệu chi tiết, ban đêm được đèn pha hắt sáng như ngoài đời
   M.landmark = M.makeProp({ side: THREE.DoubleSide, detail: true, flood: 0.34, cut: true });
+  M.landmarkLake = M.makeProp({ side: THREE.DoubleSide, detail: true, flood: 0.34, cut: true, lake: true }); // quanh Hồ Gươm: khuya thì tắt đèn trang trí (world/hours.js)
   // tán lá: thẻ lá trong suốt cắt theo alpha, hai mặt, đung đưa theo gió
   M.leaf = M.makeProp({ map: leafTexture(quality.name === 'low' ? 512 : 1024), alphaTest: 0.4, side: THREE.DoubleSide, cut: true, leaf: true });
+  // bóng đổ của lá: lá đã rụng thì bóng cũng thưa
+  const leafDepth = (leaf) => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, skyU); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; attribute vec4 aFx; ${LEAF_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${leafShrink(leaf)}`); }; return m; };
+  M.leafShadow = leafDepth(true); M.coreShadow = leafDepth(false);
 
   // ----- mặt nước -----
   const wn = waterNormals(256);

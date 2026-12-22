@@ -31,7 +31,7 @@ const CLIMATE = [[9, 0, 0.3], [11, 0, 0.4], [15, 0, 0.45], [13, 0, 0.3], [14, 1,
 export class Weather {
   constructor(scene, sky, quality, { mode = 'natural', scene: pin = null, calm = false } = {}) {
     this.sky = sky; this.calm = calm; this.v = { ...STATES.clear }; this.from = { ...this.v }; this.to = 'clear'; this.t = 0; this.ease = 1; this.left = 200 + Math.random() * 160; this.queue = [];
-    this.wet = 0; this.puddle = 0; this.coat = 0; this.flash = 0; this.strikeT = 6; this.onThunder = null; this.onState = null; this.source = ''; this.windA = 0.6;
+    this.wet = 0; this.puddle = 0; this.coat = 0; this.flash = 0; this.strikeT = 6; this.onThunder = null; this.onState = null; this.source = ''; this.windA = 0.6; this.month = 9.55; // tháng của game (main.js đặt theo engine/season.js)
     sky.wxLive = true; this.build(scene, quality); this.setMode(mode, true);
     if (pin) this.pin(pin); else this.jump(this.fairState(true)); // buổi chiều đầu tiên luôn trong
   }
@@ -39,7 +39,11 @@ export class Weather {
   pin(name) { const wetAfter = name === 'after_rain'; this.pinned = true; this.jump(wetAfter ? 'after' : name === 'rain' ? 'pour' : STATES[name] ? name : 'clear'); if (wetAfter) { this.wet = 0.92; this.puddle = 0.8; this.coat = 0.2; } else if (this.v.rain > 0.05) { this.wet = 1; this.puddle = clamp(0.35 + this.v.rain, 0, 1); this.coat = 1; } this.left = Infinity; this.apply(0); }
   jump(s) { this.to = s; this.v = { ...STATES[s] }; this.from = { ...this.v }; this.t = 1; this.ease = 1; this.apply(0); }
   go(s, ease, hold) { this.from = { ...this.v }; this.to = s; this.t = 0; this.ease = ease; this.left = ease + hold; if (this.onState) this.onState(s); }
-  fairState(first) { const h = this.sky.hours, r = Math.random(); if (first && h > 15 && h < 19) return 'clear'; if (h > 4.6 && h < 7.4) return r < 0.7 ? 'mist' : 'haze'; return r < 0.42 ? 'clear' : r < 0.78 ? 'haze' : 'cloudy'; }
+  get climate() { return CLIMATE[Math.floor(this.month) % 12]; }
+  fairState(first) {
+    const h = this.sky.hours, r = Math.random(), m = this.month, [, shower, fog] = this.climate; if (first && h > 15 && h < 19) return 'clear'; if (h > 4.6 && h < 7.6) return r < 0.2 + fog * 1.3 ? 'mist' : r < 0.85 ? 'haze' : 'clear';
+    const grey = shower ? (m > 8.5 ? 0.12 : 0.2) : m > 10 ? 0.35 : 0.62; return r < grey ? 'cloudy' : r < grey + (1 - grey) * 0.42 ? 'haze' : 'clear'; // đông và đầu xuân trời hay xám, thu trời cao
+  }
   storm() { this.pinned = false; this.queue = STORM.slice(); this.left = 0; }
 
   setMode(mode, first) {
@@ -64,7 +68,7 @@ export class Weather {
     if (this.queue.length) { const [s, a, b, e] = this.queue.shift(); this.go(s, e, a + Math.random() * (b - a)); return; }
     if (this.mode === 'real') { this.left = 900; this.fetchReal(); return; }
     if (this.mode === 'natural' && this.to !== 'after' && this.v.rain < 0.05) { // giông hay kéo tới từ trưa đến tối
-      const h = this.sky.hours, r = Math.random(), p = h > 13 && h < 21 ? 0.6 : 0.3; if (r < p) { this.queue = STORM.slice(); return this.next(); } if (r < p + 0.14) { this.queue = DRIZZLE.slice(); return this.next(); } }
+      const h = this.sky.hours, r = Math.random(), [days, shower] = this.climate, p = shower ? (h > 13 && h < 21 ? 0.6 : 0.3) * Math.min(1.15, days / 12) : 0; if (r < p) { this.queue = STORM.slice(); return this.next(); } if (r < p + (shower ? 0.12 : days / 28)) { this.queue = DRIZZLE.slice(); return this.next(); } }
     this.go(this.mode === 'fair' ? 'clear' : this.fairState(), 40, 220 + Math.random() * 260);
   }
 

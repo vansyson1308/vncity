@@ -80,8 +80,8 @@ export class Chunks {
   // lưới chi tiết bản gần (cây đủ tán, biển hiệu, ban công...) gắn vào ô đã có nền
   addDetail(c, m) {
     const mk = (pack, mat) => { const mesh = new THREE.Mesh(propGeometry(pack), mat); mesh.position.set(c.X0, 0, c.Z0); mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.castShadow = true; this.group.add(mesh); c.meshes.push(mesh); return mesh; };
-    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; c.near.userData.occ = 2; }
-    if (m.leaf && m.leaf.idx.length) { c.leaf = mk(m.leaf, this.mats.leaf); c.leaf.userData.occ = 1; }
+    if (m.near.idx.length) { c.near = mk(m.near, this.mats.prop); c.near.receiveShadow = true; c.near.userData.occ = 2; c.near.customDepthMaterial = this.mats.coreShadow; }
+    if (m.leaf && m.leaf.idx.length) { c.leaf = mk(m.leaf, this.mats.leaf); c.leaf.userData.occ = 1; c.leaf.customDepthMaterial = this.mats.leafShadow; }
     c.detail = true; c.detailPending = false; c.lod = -1; this.occDirty = true;
   }
   attachDetail(m) { const c = this.loaded.get(m.cx * 1000 + m.cz); if (!c || c.detail) return; this.addDetail(c, m); this.applyLod(c, this.last.x, this.last.z); }

@@ -1,6 +1,7 @@
 // Đồ vật đường phố Hà Nội dựng thủ tục bằng G (chạy trong worker): cây, cột đèn, cột điện, ghế nhựa...
 import { hash } from '../core/util.js';
 import { MAT } from '../core/geo.js';
+import { SPECIES as SP } from './species.js';
 
 // Tô tối phần dưới của một khối vừa dựng (giả bóng đổ trong tán cây): nhân màu theo pháp tuyến y.
 export function shadeByNormal(g, from, lo = 0.55, hi = 1.05) {
@@ -15,7 +16,10 @@ export const TREES = {
   banglang: { h: [4.5, 6], r: [2.0, 2.8], trunk: 0.17, col: [0.142, 0.214, 0.074], blobs: 4, squash: 0.8, flower: [0.36, 0.18, 0.42], bark: [0.25, 0.2, 0.15] }, // bằng lăng tím
   phuong: { h: [6, 8], r: [3.2, 4.4], trunk: 0.26, col: [0.160, 0.246, 0.068], blobs: 5, squash: 0.5, flower: [0.5, 0.055, 0.022], bark: [0.2, 0.17, 0.135] },    // phượng đỏ
   lieu: { h: [4.5, 6], r: [2.2, 2.8], trunk: 0.18, col: [0.215, 0.300, 0.084], blobs: 5, squash: 1.5, droop: true, bark: [0.11, 0.085, 0.06] }, // liễu rủ ven hồ
-  hoasua: { h: [6.5, 9], r: [2.4, 3.2], trunk: 0.22, col: [0.104, 0.180, 0.066], blobs: 5, squash: 1.0, bark: [0.19, 0.17, 0.145] },         // hoa sữa: tán cao thành tầng
+  hoasua: { h: [6.5, 9], r: [2.4, 3.2], trunk: 0.22, col: [0.104, 0.180, 0.066], blobs: 5, squash: 1.0, flower: [0.5, 0.54, 0.33], bark: [0.19, 0.17, 0.145] },         // hoa sữa: tán cao thành tầng
+  sua: { h: [6.5, 9], r: [2.4, 3.2], trunk: 0.2, col: [0.150, 0.226, 0.075], blobs: 5, squash: 0.85, flower: [0.72, 0.72, 0.64], bark: [0.2, 0.18, 0.15] },      // sưa: hoa trắng tháng Ba
+  ban: { h: [4.5, 6], r: [2.0, 2.7], trunk: 0.15, col: [0.140, 0.214, 0.080], blobs: 4, squash: 0.8, flower: [0.62, 0.36, 0.6], bark: [0.2, 0.17, 0.14] },         // ban: hoa phớt tím
+  locvung: { h: [4.5, 6.5], r: [2.8, 3.8], trunk: 0.3, col: [0.130, 0.205, 0.060], blobs: 5, squash: 0.6, flower: [0.55, 0.05, 0.05], bark: [0.17, 0.14, 0.11] }, // lộc vừng ven Hồ Gươm
 };
 const KINDS = Object.keys(TREES);
 export const treeKind = (i) => KINDS[i % KINDS.length];
@@ -25,7 +29,8 @@ export const treeKind = (i) => KINDS[i % KINDS.length];
 // và được GẬP theo đường chéo thành hình mái (hai tam giác lệch nhau 40-60 độ): nhìn từ hướng nào cũng còn ít nhất nửa thẻ
 // quay mặt về mắt, hết cảnh cả thẻ nằm nghiêng thành vệt sọc. Pháp tuyến chiếu sáng vẫn hướng ra ngoài tán cho bóng đổ mềm.
 // hang: thẻ treo đứng (sợi liễu rủ), mép trên của ô texture luôn ở trên.
-function leafCards(lf, cx, cy, cz, r, squash, n, seed, cell, col, swayBase, hang = false) {
+function leafCards(lf, cx, cy, cz, r, squash, n, seed, cell, col, swayBase, hang = false, sp = 0, bloom = false) {
+  lf.f[3] = bloom ? 1 : 0; // thẻ hoa: chỉ hiện vào mùa (engine/season.js)
   const u0 = (cell % 2) * 0.5, v0 = cell < 2 ? 0.5 : 0, sy = hang ? Math.min(1.5, squash) : 1;
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, ph = Math.acos(1 - 1.7 * t), th = i * 2.39996 + hash(seed, i) * 0.8;
@@ -50,7 +55,7 @@ function leafCards(lf, cx, cy, cz, r, squash, n, seed, cell, col, swayBase, hang
     const vx = my * uz - mz * uy, vy = mz * ux - mx * uz, vz = mx * uy - my * ux;
     // lá ngoài rìa đón nắng, lá trong lòng và dưới bụng tán tối; mỗi túm ngả vàng hay ngả xanh một chút. gloss = độ xuyên sáng
     const sh = (0.42 + 0.62 * (dy * 0.5 + 0.5)) * (0.5 + 0.62 * (k - 0.4) / 0.6) + 0.12 + (hash(seed, 100 + i) - 0.5) * 0.24, hu = (hash(seed, 200 + i) - 0.45) * 0.3;
-    lf.rgb(col[0] * sh * (1 + hu), col[1] * sh, col[2] * sh * (1 - hu)).sway(swayBase).gloss(0.35 + 0.65 * Math.max(0, (k - 0.56) / 0.44));
+    lf.rgb(col[0] * sh * (1 + hu), col[1] * sh, col[2] * sh * (1 - hu), sp / 31).glow(hash(seed, 220 + i)).sway(swayBase).gloss(0.35 + 0.65 * Math.max(0, (k - 0.56) / 0.44));
     let nx = dx, ny = dy * 0.6 + 0.4, nz = dz; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
     const fu = hash(seed, 120 + i) < 0.5, ua = fu ? u0 + 0.5 : u0, ub = fu ? u0 : u0 + 0.5;
     // gập: hai góc B, D lùi vào trong theo −m; sống mái là đường chéo A–C
@@ -61,7 +66,7 @@ function leafCards(lf, cx, cy, cz, r, squash, n, seed, cell, col, swayBase, hang
     const D = lf.v(px - ux * s + vx * s + fx, py + (-uy + vy) * s * sy + fy, pz - uz * s + vz * s + fz, nx, ny, nz, ua, v0 + 0.5);
     lf.tri(A, B, C); lf.tri(A, C, D);
   }
-  lf.sway(0).gloss(0);
+  lf.sway(0).gloss(0).glow(0); lf.f[3] = 0;
 }
 
 // Cây ở (x,z). lod 0: thân, cành, lõi tán tối và các thẻ lá (ghi vào lf); lod 1: một khối tán, thân bốn cạnh.
@@ -73,10 +78,10 @@ export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null) {
   if (lf) { lf.push(); lf.m = g.m.slice(); }
   const bk = T.bark || [0.11, 0.085, 0.06], bark = () => g.rgb(bk[0], bk[1], bk[2]).mat(MAT.wood); // vỏ cây: thớ dọc, khe nứt
   bark().sway(0).gloss(0).glow(0);
-  const tint = 0.82 + hash(seed, 9) * 0.36, c = T.col;
+  const tint = 0.82 + hash(seed, 9) * 0.36, c = T.col, sp = SP[kind] || 0;
   if (lod > 0) {
     g.tube([0, 0, 0], [lean, crownY, lz], tr, 4, tr * 0.6);
-    g.mat().rgb(c[0] * tint * 0.8, c[1] * tint * 0.8, c[2] * tint * 0.8).sway(0.6);
+    g.mat().rgb(c[0] * tint * 0.8, c[1] * tint * 0.8, c[2] * tint * 0.8, sp / 31).sway(0.6);
     // hai khối tán lệch nhau: nhìn xa vẫn ra dáng cây chứ không phải quả bóng
     const from = g.count; g.ball(lean, crownY + R * T.squash * 0.45, lz, R * 0.8, 6, 3, T.squash, 0.34, seed);
     for (let i = 0; i < 1; i++) { const a = r2 * 6.283, q = R * (0.42 + hash(seed, 30 + i) * 0.16); g.ball(lean + Math.cos(a) * q, crownY + R * T.squash * (0.05 + hash(seed, 40 + i) * 0.3), lz + Math.sin(a) * q, R * (0.5 + hash(seed, 50 + i) * 0.14), 5, 3, T.squash, 0.34, seed + i + 1); }
@@ -101,12 +106,12 @@ export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null) {
     g.mat();
     if (lf) {
       // lõi tán tối để nhìn xuyên qua kẽ lá không thấy trời
-      g.rgb(cr * 0.42, cg * 0.42, cb * 0.42).sway(sw);
+      g.rgb(cr * 0.42, cg * 0.42, cb * 0.42, (sp + 16) / 31).sway(sw);
       g.ball(bx, by - (T.droop ? br * 0.4 : 0), bz, br * 0.62, 6, 3, sq, 0.2, seed + i);
-      if (T.droop) leafCards(lf, bx, by - br * 0.9, bz, br * 1.05, 1.5, 9, seed * 7 + i, 2, [cr, cg, cb], 1, true);
+      if (T.droop) leafCards(lf, bx, by - br * 0.9, bz, br * 1.05, 1.5, 9, seed * 7 + i, 2, [cr, cg, cb], 1, true, sp);
       else {
-        leafCards(lf, bx, by, bz, br * 1.08, sq, 20, seed * 7 + i, kind === 'hoasua' || kind === 'banglang' ? 1 : 0, [cr, cg, cb], sw);
-        if (T.flower && hash(seed, 70 + i) < 0.6) leafCards(lf, bx, by + br * 0.12, bz, br * 1.12, sq, 9, seed * 13 + i, 3, [T.flower[0] * 1.35, T.flower[1] * 1.35, T.flower[2] * 1.35], sw);
+        leafCards(lf, bx, by, bz, br * 1.08, sq, 20, seed * 7 + i, kind === 'hoasua' || kind === 'banglang' || kind === 'sua' ? 1 : 0, [cr, cg, cb], sw, false, sp);
+        if (T.flower && hash(seed, 70 + i) < 0.6) leafCards(lf, bx, by + br * 0.12, bz, br * 1.12, sq, 9, seed * 13 + i, 3, [T.flower[0] * 1.35, T.flower[1] * 1.35, T.flower[2] * 1.35], sw, false, sp, true);
       }
     } else {
       let fr = cr, fg = cg, fb = cb;

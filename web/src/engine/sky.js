@@ -6,6 +6,7 @@ import { clamp, lerp, smooth } from '../core/util.js';
 
 // Uniform dùng chung cho mọi vật liệu.
 export const skyU = {
+  uLake: { value: 1 }, // đèn trang trí quanh Hồ Gươm (world/hours.js)
   uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGroundCol: { value: new THREE.Color() },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(-0.4, 0.7, 0.5).normalize() },
   uNight: { value: 0 }, uTime: { value: 0 }, uClouds: { value: 0.45 }, uWet: { value: 0 }, uLit: { value: 0 },
@@ -63,6 +64,7 @@ export class Sky {
     this.scene = scene; this.camera = camera;
     this.hours = 17.2; this.speed = 1 / 60; // một phút game mỗi giây thật
     this.exposure = 1; this.night = 0; this.elevation = 0;
+    this.rise = 5.75; this.setAt = 18.25; this.top = 62; // giờ mọc, giờ lặn, độ cao giữa trưa: đổi theo mùa (engine/season.js)
     this.wx = { over: 0, dark: 0, haze: 0.25, mist: 0 }; // do engine/weather.js điều khiển
     scene.fog = new THREE.FogExp2(0xc6d2da, 0.0016);
     this.fogDensity = quality.fog;
@@ -121,12 +123,12 @@ export class Sky {
     this.apply();
   }
 
-  // Góc cao và phương vị mặt trời: mọc 5:45 ở hướng đông, lặn 18:15 ở hướng tây, đỉnh 62°.
+  // Góc cao và phương vị mặt trời: mọc ở hướng đông, lặn ở hướng tây, giờ giấc theo mùa.
   sunAngles(h) {
-    const f = (h - 5.75) / 12.5;
-    if (f >= 0 && f <= 1) return { el: Math.sin(Math.PI * f) * 62, az: 82 + 196 * f };
-    const g = f < 0 ? f + 24 / 12.5 - 1 : f - 1; // phần đêm 0..0.92
-    return { el: -Math.sin(Math.PI * clamp(g / 0.92, 0, 1)) * 40, az: 278 + 164 * (g / 0.92) };
+    const day = this.setAt - this.rise, f = (h - this.rise) / day;
+    if (f >= 0 && f <= 1) return { el: Math.sin(Math.PI * f) * this.top, az: 82 + 196 * f };
+    const g = (((h - this.setAt) % 24) + 24) % 24 / (24 - day); // phần đêm 0..1
+    return { el: -Math.sin(Math.PI * clamp(g, 0, 1)) * 40, az: 278 + 164 * g };
   }
 
   apply() {

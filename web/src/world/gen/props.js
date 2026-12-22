@@ -6,6 +6,14 @@ import { tree, streetLamp, parkLamp } from '../../models/street.js';
 import { decorate } from './decor.js';
 import { WHITE_UV } from '../signs.js';
 
+// Những phố có loài cây ai cũng biết: [loài, tỉ lệ], phần còn lại theo khu. Nguồn từng phố: docs/19, mục Bốn mùa.
+const BANG = [['bang', 0.55]], HOASUA = [['hoasua', 0.75]];
+const STREET_TREES = {
+  'Phố Phan Đình Phùng': (x) => (x < -1066 ? [['sau', 0.88], ['sua', 0.08]] : [['xacu', 0.7], ['sau', 0.15], ['sua', 0.08]]), 'Phố Trần Phú': [['sau', 0.85]], 'Đường Hoàng Diệu': [['xacu', 0.7], ['sau', 0.15], ['ban', 0.06]], 'Đường Bắc Sơn': [['ban', 0.9]],
+  'Phố Quán Thánh': HOASUA, 'Phố Quang Trung': HOASUA, 'Phố Nguyễn Du': HOASUA, 'Đường Thụy Khuê': HOASUA, 'Đường Hoàng Hoa Thám': [['sua', 0.35], ['xacu', 0.4]], 'Đường Thanh Niên': [['phuong', 0.35], ['banglang', 0.25], ['lieu', 0.15], ['ban', 0.1]],
+  'Phố Đinh Tiên Hoàng': [['locvung', 0.3], ['phuong', 0.2], ['banglang', 0.15], ['lieu', 0.15]], 'Phố Lê Thái Tổ': [['locvung', 0.25], ['xacu', 0.2], ['banglang', 0.15]],
+  'Phố Tràng Thi': BANG, 'Phố Hàng Cân': BANG, 'Phố Cửa Nam': BANG, 'Phố Phùng Hưng': BANG, 'Phố Nguyễn Thái Học': BANG, 'Phố Cao Bá Quát': BANG,
+};
 export function genProps(ctx, cx, cz, bld) {
   const W = ctx.world, B = W.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS;
   const near = new G(), far = new G(), leaf = new G(), extra = {};
@@ -25,7 +33,8 @@ export function genProps(ctx, cx, cz, bld) {
     tree(far, x - X0, z - Z0, seed, kind, 1, CURB);
   };
   const kindFor = (x, z, seed) => {
-    const zn = zoneAt(x, z), r = hash(seed, 5);
+    const zn = zoneAt(x, z), r = hash(seed, 5), rd = ctx.nearestRoad(x, z, 26), st = rd && rd.r.name >= 0 ? STREET_TREES[W.names[rd.r.name]] : null;
+    if (st) { let k = hash(seed, 6); for (const [kind, p] of typeof st === 'function' ? st(x) : st) if ((k -= p) < 0) return kind; }
     const nearLake = ctx.isWater(x + 9, z) || ctx.isWater(x - 9, z) || ctx.isWater(x, z + 9) || ctx.isWater(x, z - 9);
     if (nearLake) return r < 0.4 ? 'lieu' : r < 0.6 ? 'phuong' : r < 0.8 ? 'xacu' : 'banglang';
     if (zn === ZONE.french || zn === ZONE.badinh) return r < 0.5 ? 'sau' : r < 0.8 ? 'xacu' : r < 0.9 ? 'hoasua' : 'banglang';

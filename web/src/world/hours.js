@@ -1,0 +1,115 @@
+// Phố theo giờ: cùng một con phố, tối thứ Sáu là phố đi bộ, nửa đêm là chợ đầu mối, sáng sớm là hàng hoa.
+// Lớp này giữ lịch (thứ, giờ, mùa), đóng mở lòng đường (r.closed: dòng xe, cuốc xe, người đi bộ đều đọc cờ này), bày đồ, thắp đèn, mời người ra đứng.
+// Không sinh lại ô phố: mọi thứ là lưới instance dựng một lần, hiện quanh người chơi. Lịch và độ chắc của từng mục: docs/19, mục Phố theo giờ.
+import * as THREE from 'three';
+import { G } from '../core/geo.js';
+import { clamp, hash } from '../core/util.js';
+import { K } from './data.js';
+import { propGeometry } from './materials.js';
+import { FESTIVAL } from '../models/festival.js';
+import { skyU } from '../engine/sky.js';
+
+const LAKE = ['Phố Đinh Tiên Hoàng', 'Phố Lê Thạch', 'Phố Đinh Lễ', 'Phố Nguyễn Xí', 'Phố Hàng Khay', 'Phố Lê Thái Tổ', 'Phố Hàng Dầu', 'Phố Hồ Hoàn Kiếm'];
+const FLOWER_ST = ['Phố Phan Đình Phùng', 'Đường Hoàng Diệu', 'Đường Thanh Niên', 'Đường Thụy Khuê'];
+// lịch: (thứ 0..6 tính từ thứ Hai, giờ, tháng) → có đang họp không
+export const PLAN = {
+  ho: { on: (d, h) => { const w = d * 24 + h; return w >= 115 && w < 168; }, close: (n, r) => LAKE.includes(n) || (n === 'Phố Lê Lai' && r.bb[0] < 380) || (n === 'Phố Tràng Tiền' && r.bb[2] < 330) || (n === 'Phố Lò Sũ' && r.bb[2] < 260) }, // 19 giờ thứ Sáu tới hết Chủ nhật
+  cho_dem: { on: (d, h) => d >= 4 && h >= 18, close: (n) => ['Phố Hàng Đào', 'Phố Hàng Ngang', 'Phố Hàng Đường', 'Phố Đồng Xuân'].includes(n) },
+  ta_hien: { on: (d, h) => d >= 4 && h >= 19, close: (n) => ['Phố Tạ Hiện', 'Phố Lương Ngọc Quyến', 'Phố Mã Mây', 'Phố Đào Duy Từ', 'Phố Hàng Buồm', 'Phố Hàng Giầy'].includes(n) },
+  hoa_tet: { on: (d, h, m) => m >= 0.6 && m < 1.2 && h >= 8 && h < 22, close: (n) => n === 'Phố Hàng Lược' },
+  long_bien: { on: (d, h) => h >= 23 || h < 5.5 },
+  xe_hoa: { on: (d, h) => h >= 5 && h < 11 },
+};
+// màu hoa theo tháng: [đỏ, lục, lam]; loa kèn tháng Tư, sen tháng Sáu, cúc hoạ mi tháng Mười một
+const FLOWERS = [[[0.7, 0.05, 0.08], [0.75, 0.3, 0.4]], [[0.7, 0.05, 0.08], [0.8, 0.5, 0.1]], [[0.75, 0.3, 0.4], [0.55, 0.3, 0.6]], [[0.86, 0.86, 0.78]], [[0.8, 0.3, 0.45], [0.86, 0.86, 0.78]], [[0.8, 0.22, 0.4]], [[0.8, 0.22, 0.4], [0.8, 0.6, 0.1]], [[0.8, 0.55, 0.08], [0.75, 0.3, 0.4]], [[0.8, 0.55, 0.08], [0.55, 0.3, 0.6]], [[0.75, 0.3, 0.4], [0.8, 0.55, 0.08]], [[0.9, 0.9, 0.86]], [[0.7, 0.05, 0.08], [0.9, 0.9, 0.86]]];
+const CANOPY = [[0.55, 0.05, 0.05], [0.05, 0.16, 0.42], [0.05, 0.28, 0.16], [0.55, 0.36, 0.04]];
+
+export class Hours {
+  constructor(scene, world, nav, mats, quality, { season, traffic, crowd, statue }) {
+    this.world = world; this.nav = nav; this.season = season; this.traffic = traffic; this.crowd = crowd; this.R = quality.name === 'high' ? 130 : quality.name === 'medium' ? 95 : 60;
+    this.on = {}; this.items = []; this.lamps = new Float32Array(0); this.last = { x: 1e9, z: 1e9 }; this.t = 0; this.onChange = null; this.onLamps = null; this.first = true; this.glow = 1;
+    const cap = { fence: 90, sign: 24, stall: 60, flowerbike: 12, peach: 70, kumquat: 70, balloons: 8, busker: 5, tohe: 5, chalk: 6, crates: 70 }, mat = mats.makeProp({ instanced: true }); this.mesh = {};
+    for (const k in FESTIVAL) { const g = new G(); FESTIVAL[k](g); const n = Math.ceil(cap[k] * (this.R / 130) + 4), geo = propGeometry(g.pack()); for (const a of ['aTint', 'aTint2']) geo.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = quality.shadow > 0; m.receiveShadow = true; m.name = 'gio:' + k; scene.add(m); this.mesh[k] = m; }
+    this.roads = {}; for (const k in PLAN) { const f = PLAN[k].close; this.roads[k] = f ? world.roads.filter((r) => r.name >= 0 && !r.skip && f(world.names[r.name], r)) : []; }
+    this.plan = { ho: this.lakeside(statue), cho_dem: this.market(), hoa_tet: this.tet(), long_bien: this.wholesale(), xe_hoa: this.flowers(), ta_hien: [] };
+  }
+  // điểm cách đầu con đường s mét, lệch ngang lat (dương: bên phải); hướng dọc đường
+  pt(r, s, lat) { let i = 0; while (i < r.cum.length - 2 && r.cum[i + 1] < s) i++; const L = r.cum[i + 1] - r.cum[i] || 1, t = clamp((s - r.cum[i]) / L, 0, 1), p = r.p, dx = (p[i * 2 + 2] - p[i * 2]) / L, dz = (p[i * 2 + 3] - p[i * 2 + 1]) / L; return { x: p[i * 2] + dx * t * L - dz * lat, z: p[i * 2 + 1] + dz * t * L + dx * lat, dx, dz }; }
+  named(list) { return this.world.roads.filter((r) => r.name >= 0 && !r.skip && r.veh && !r.elev && list.includes(this.world.names[r.name])); }
+  // cast: người đứng, ngồi cùng món đồ, toạ độ riêng của món đồ [x, z, hướng, dáng, vai, nét riêng]
+  item(k, x, z, yaw, o = {}) { return { k, x, z, yaw, id: `${k}:${x.toFixed(1)},${z.toFixed(1)}`, tint: null, cast: null, lamp: null, col: 0, ...o }; }
+
+  lakeside(statue) { // mấy đám vui quanh hồ, cách nhau chừng năm chục mét, bày giữa lòng đường đã cấm xe
+    const out = [], KID = { kid: true, scale: 0.7, hat: false, grey: 0, belly: 0 };
+    for (const r of this.roads.ho) { if (!r.veh || r.w < 6.5 || r.len < 24) continue; for (let s = 12; s < r.len - 12; s += 8) { const p = this.pt(r, s, 0); if (out.some((o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < 2700)) continue;
+      const h = hash(Math.round(p.x * 3), Math.round(p.z)), away = statue ? Math.hypot(p.x - statue.x, p.z - statue.z) > 75 : true; let k = h < 0.24 ? 'busker' : h < 0.46 ? 'tohe' : h < 0.72 ? 'chalk' : 'balloons'; if (k === 'busker' && !away) k = 'balloons';
+      const yaw = Math.atan2(p.dx, p.dz) + (h * 10 % 1 < 0.5 ? 0 : Math.PI), cast = [];
+      if (k === 'busker') { cast.push([0, 0.1, 0, 'talk', 0, { kid: false, old: false, scale: 0.95 }]); for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.36, q = hash(i + r.i, 5); cast.push([Math.sin(a) * (3.4 + q * 0.7), Math.cos(a) * (3.4 + q * 0.7), a + Math.PI, q < 0.3 ? 'phone' : 'stand', 0, i % 4 === 3 ? KID : null]); } }
+      else if (k === 'tohe') { cast.push([0, -0.62, 0, 'sitwork', 2, { fem: 0, hair: false }], [-0.45, 0.95, Math.PI - 0.4, 'stand', 0, KID], [0.4, 1.0, Math.PI + 0.35, 'stand', 0, KID], [0.05, 1.75, Math.PI, 'phone', 0, null]); }
+      else if (k === 'chalk') cast.push([-0.55, 0.85, Math.PI, 'sit', 0, { ...KID, scale: 0.78 }], [0.5, 0.85, Math.PI, 'sit', 0, { ...KID, scale: 0.76 }], [-0.4, -0.85, 0, 'sit', 0, { ...KID, scale: 0.77 }], [0.65, -0.85, 0, 'sit', 0, { ...KID, scale: 0.79 }], [1.8, 0.5, -1.7, 'lean', 0, null]);
+      else cast.push([0.05, -0.12, 0, 'talk', 0, { kid: false, hat: true }], [0.75, 0.95, -2.5, 'stand', 0, KID]);
+      out.push(this.item(k, p.x, p.z, yaw, { cast, col: k === 'chalk' ? 0 : 0.5, lamp: k === 'busker' || k === 'tohe' ? [7, 2] : null })); } }
+    return out;
+  }
+  market() { // chợ đêm: một dãy sạp giữa đường, sạp quay trái, sạp quay phải
+    const out = []; let n = 0; for (const r of this.roads.cho_dem) for (let s = 6; s < r.len - 5; s += 3.6) { const side = n++ & 1 ? 1 : -1, p = this.pt(r, s, side * 0.35), h = hash(n, 41), yaw = Math.atan2(-p.dz * side, p.dx * side), cast = [[(h - 0.5) * 0.9, -0.95, 0, h < 0.5 ? 'talk' : 'stand', 3, null]];
+      if (h > 0.35) cast.push([(hash(n, 42) - 0.5) * 1.3, 1.25, Math.PI, h > 0.7 ? 'phone' : 'stand', 0, null]); out.push(this.item('stall', p.x, p.z, yaw, { tint: CANOPY[(h * 4) | 0], cast, col: 1.05, colz: 0.6, lamp: n % 2 ? [6.5, 3] : null })); }
+    return out;
+  }
+  tet() { // chợ hoa Hàng Lược: đào một bên, quất một bên
+    const out = []; let n = 0; for (const r of this.roads.hoa_tet) for (let s = 5; s < r.len - 4; s += 1.9) for (const side of [-1, 1]) { n++; const h = hash(n, 51), p = this.pt(r, s, side * (r.w / 2 - 0.75 - h * 0.35)); const yaw = Math.atan2(-p.dz * -side, p.dx * -side);
+      out.push(this.item((Math.floor(s / 14) + (side > 0 ? 1 : 0)) & 1 ? 'kumquat' : 'peach', p.x, p.z, h * 6.28, { tint: h < 0.75 ? [0.78, 0.13, 0.22] : [0.85, 0.42, 0.5], size: 0.85 + h * 0.4, col: 0.24, cast: n % 7 === 3 ? [[0.75, 0, null, h < 0.5 ? 'talk' : 'stand', 3, null, yaw]] : null, lamp: n % 9 === 0 ? [7, 2] : null })); }
+    return out;
+  }
+  wholesale() { // chợ đầu mối Long Biên: sọt quả dọc các lối trong chợ
+    const out = []; let n = 0; for (const r of this.world.roads) { if (!r.veh || r.elev || r.bridge || r.kind < K.residential || Math.hypot((r.bb[0] + r.bb[2]) / 2 + 260, (r.bb[1] + r.bb[3]) / 2 + 1515) > 105) continue;
+      for (let s = 4; s < r.len - 4; s += 3.4) { n++; const h = hash(n, 61), side = h < 0.5 ? 1 : -1; if (hash(n, 62) < 0.3) continue; const p = this.pt(r, s, side * (r.w / 2 + 0.3)); out.push(this.item('crates', p.x, p.z, Math.atan2(-p.dz * -side, p.dx * -side) + (h - 0.5) * 0.4, { free: true, col: 0.7, cast: h > 0.25 && h < 0.75 ? [[(h - 0.5) * 2, 1.0, Math.PI, 'work', h < 0.5 ? 3 : 0, { kid: false }]] : null, lamp: n % 4 === 0 ? [8, 1] : null })); } }
+    return out;
+  }
+  flowers() { // xe đạp hoa đỗ sát vỉa hè buổi sớm
+    const out = []; for (const r of this.named(FLOWER_ST)) { if (r.len < 20) continue; const p = this.pt(r, r.len * 0.5, r.w / 2 + 0.45); if (out.some((o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < 14000)) continue; const h = hash(r.i, 71); out.push(this.item('flowerbike', p.x, p.z, Math.atan2(p.dx, p.dz) - Math.PI / 2, { free: true, flower: h, col: 0.35, cast: [[-0.55, 0.95, 0.3, h < 0.5 ? 'stand' : 'work', 1, { hat: true }]] })); }
+    return out;
+  }
+  fences() { // rào ở mọi chỗ phố đóng gặp phố mở, chừa lối giữa cho người đi bộ
+    const out = [], T = this.traffic; for (const e of T.edges) { if (!e.r.closed) continue; for (const end of [0, 1]) { const node = T.nodes.get(end ? e.n1 : e.n0) || []; if (!node.some((q) => !q.r.closed)) continue; const d = Math.min(3.6, e.len * 0.4), s = end ? e.len - d : d, c = this.pt(e.r, s, 0); if (out.some((o) => o.k === 'sign' && Math.hypot(o.x - c.x, o.z - c.z) < 5)) continue;
+      const yaw = Math.atan2(c.dx, c.dz), half = Math.max(1, Math.floor((e.w - 1.5) / 4.3)); for (const side of [-1, 1]) for (let i = 0; i < half; i++) { const q = this.pt(e.r, s, side * (0.75 + 1.05 + i * 2.16)); out.push(this.item('fence', q.x, q.z, yaw, { col: 1.05, colz: 0.05 })); } const q = this.pt(e.r, s, e.w / 2 + 0.5); out.push(this.item('sign', q.x, q.z, yaw + (end ? 0 : Math.PI))); } }
+    return out;
+  }
+
+  at(k, h = this.season.sky.hours) { return PLAN[k].on(this.season.dow, h, this.season.month); }
+  // đang ở trong phố cấm xe?
+  walkOnly(x, z) { if (!this.closed) return false; const h = this.nav.nearestRoad(x, z, 9, (r) => r.veh && r.kind <= K.residential); return !!h && !!h.r.closed && h.d < h.r.w / 2 + 1.5; }
+
+  refreshPlan() {
+    let changed = false; const said = []; for (const k in PLAN) { const v = this.at(k); if (v !== !!this.on[k]) { changed = true; this.on[k] = v; said.push([k, v]); } }
+    if (!changed && !this.first) return; this.first = false;
+    for (const k in PLAN) for (const r of this.roads[k]) r.closed = false; this.closed = 0; for (const k in PLAN) if (this.on[k]) for (const r of this.roads[k]) { r.closed = true; this.closed++; }
+    this.items = this.fences(); for (const k in PLAN) if (this.on[k]) this.items.push(...this.plan[k]);
+    const L = [], W = []; for (const o of this.items) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw); if (o.lamp) L.push(o.x, 2.2, o.z, o.lamp[0], o.lamp[1], 0);
+      if (o.col && !o.free) { const a = o.col, b = o.colz ?? o.col, q = (u, v) => [o.x + u * c + v * s, o.z - u * s + v * c], P = [q(-a, -b), q(a, -b), q(a, b), q(-a, b)]; for (let i = 0; i < 4; i++) if (o.k !== 'fence' || i === 0) W.push(...P[i], ...P[(i + 1) % 4], 1.05); } }
+    this.nav.removeChunk('gio'); if (W.length) this.nav.addChunk('gio', new Float32Array(W), new Float32Array(0));
+    this.lamps = new Float32Array(L); if (this.onLamps) this.onLamps(); this.last.x = 1e9; this.traffic.nearT = 0; this.crowd.nearT = 0;
+    this.crowd.cast = this.cast(); this.crowd.folkT = 0; for (const [k, v] of said) if (this.onChange) this.onChange(k, v);
+  }
+  cast() {
+    const out = []; for (const o of this.items) { if (!o.cast) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw); o.cast.forEach(([x, z, a, clip, role, look, abs], i) => out.push({ id: `${o.id}#${i}`, x: o.x + x * c + z * s, z: o.z - x * s + z * c, yaw: abs ?? o.yaw + a, clip, role, look, stall: o.k })); }
+    return out;
+  }
+
+  update(dt, px, pz) {
+    const sky = this.season.sky, h = sky.hours, d = this.season.dow; this.t -= dt; if (this.t <= 0) { this.t = 1; this.refreshPlan(); }
+    // đèn trang trí quanh hồ: 22 giờ ngày thường, 23 giờ tối thứ Bảy, Chủ nhật (phỏng đoán theo quy định chung về đèn trang trí, xem docs/19)
+    const off = d >= 5 ? 23 : 22, want = h > 12 && h < off ? 1 : 0; this.glow += (want - this.glow) * Math.min(1, dt * 1.4); if (this.snap) { this.glow = want; this.snap = false; } skyU.uLake.value = this.glow;
+    const wet = this.crowd.rain > 0.2; if (wet !== this.wet) { this.wet = wet; this.last.x = 1e9; }
+    if (Math.hypot(px - this.last.x, pz - this.last.z) > 9) { this.last.x = px; this.last.z = pz; this.fill(px, pz); }
+  }
+  fill(px, pz) {
+    const n = {}, R2 = this.R * this.R, m4 = this._m || (this._m = new THREE.Matrix4()), q = this._q || (this._q = new THREE.Quaternion()), up = this._u || (this._u = new THREE.Vector3(0, 1, 0)), P = this._p || (this._p = new THREE.Vector3()), S = this._s || (this._s = new THREE.Vector3()), F = FLOWERS[Math.floor(this.season.month) % 12]; for (const k in this.mesh) n[k] = 0;
+    const wet = this.crowd.rain > 0.2; // mưa thì mấy đám vui thu dọn, sạp có bạt vẫn đứng
+    const near = this.items.filter((o) => !(wet && (o.k === 'busker' || o.k === 'tohe' || o.k === 'chalk' || o.k === 'balloons')) && (o.dd = (o.x - px) ** 2 + (o.z - pz) ** 2) < R2).sort((a, b) => a.dd - b.dd);
+    for (const o of near) { const m = this.mesh[o.k], i = n[o.k]; if (i >= m.instanceMatrix.count) continue; if (o.free) { const pt = { x: o.x, z: o.z }; if (this.nav.collide(pt, 0.45) || this.nav.isWater(o.x, o.z)) continue; }
+      n[o.k]++; P.set(o.x, o.y ?? (o.y = this.nav.groundY(o.x, o.z)), o.z); q.setFromAxisAngle(up, o.yaw); S.setScalar(o.size || 1); m4.compose(P, q, S).toArray(m.instanceMatrix.array, i * 16);
+      const t = o.flower !== undefined ? F[Math.floor(o.flower * F.length)] : o.tint; if (t) { const a = m.geometry.attributes.aTint.array; a[i * 3] = t[0]; a[i * 3 + 1] = t[1]; a[i * 3 + 2] = t[2]; } }
+    for (const k in this.mesh) { const m = this.mesh[k]; m.count = n[k]; m.visible = n[k] > 0; if (n[k]) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aTint.needsUpdate = true; } }
+  }
+}
