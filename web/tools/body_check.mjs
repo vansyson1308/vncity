@@ -76,8 +76,8 @@ const city = (h, { month = 9.6, cold = 0, rain = 0, coat = 0, dow = 4, day = 0, 
   }
 }
 { // giờ ăn trưa: vào quán thì ngồi, hết ghế thì đi tiếp, không đứng chụm giữa hè
-  const g = city(12.1), c = g.c; let dong = 0, ngoi = 0; for (let k = 0; k < 1500; k++) { g.step(1 / 15); if (k % 15 || k < 300) continue; const S = c.people.filter((a) => !a.mov && !SITTING.has(a.c)); ngoi = Math.max(ngoi, c.people.filter((a) => a.den).length); for (const a of S) dong = Math.max(dong, S.filter((b) => (b.x - a.x) ** 2 + (b.z - a.z) ** 2 < 4).length); }
-  ok(dong <= 6 && ngoi > 0, `12h trưa: đông nhất ${dong} người đứng trong 2 m, có lúc ${ngoi} khách đi đường ngồi xuống ghế quán`);
+  const g = city(12.1), c = g.c; let dong = 0, ngoi = 0, lech = 0, quay = 0; const yen = new Map(); for (let k = 0; k < 1500; k++) { g.step(1 / 15); if (k % 15 || k < 300) continue; const S = c.people.filter((a) => !a.mov && !SITTING.has(a.c)); for (const a of c.people) { if (!a.den || a.re) { yen.delete(a); continue; } const n = (yen.get(a) || 0) + 1; yen.set(a, n); if (n > 3) { lech = Math.max(lech, Math.hypot(a.x - a.spot.x, a.z - a.spot.z)); quay = Math.max(quay, Math.abs(Math.sin((a.yaw - a.spot.yaw) / 2)) * 2); } } ngoi = Math.max(ngoi, c.people.filter((a) => a.den).length); for (const a of S) dong = Math.max(dong, S.filter((b) => (b.x - a.x) ** 2 + (b.z - a.z) ** 2 < 4).length); }
+  ok(lech < 0.06 && quay < 0.1, `đã ngồi thì đúng ghế (lệch ${(lech * 100).toFixed(1)} cm) và quay mặt vào bàn (lệch ${((quay * 180) / Math.PI).toFixed(0)} độ)`); ok(dong <= 6 && ngoi > 0, `12h trưa: đông nhất ${dong} người đứng trong 2 m, có lúc ${ngoi} khách đi đường ngồi xuống ghế quán`);
 }
 { // 7. lưới thưa cho người ở xa: cùng cỡ, cùng chỗ khớp với lưới gần, và thật sự bớt tam giác
   const G = [bodyGeometry(lod, rig), bodyGeometry(thua, rig)], tri = G.map((L) => L.reduce((s, g) => s + g.geo.index.count / 3, 0)); let off = 0; for (const g of G[0]) { const o = G[1].find((x) => x.name === g.name); g.geo.computeBoundingBox(); o.geo.computeBoundingBox(); off = Math.max(off, g.geo.boundingBox.min.distanceTo(o.geo.boundingBox.min), g.geo.boundingBox.max.distanceTo(o.geo.boundingBox.max)); }
