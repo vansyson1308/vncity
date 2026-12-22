@@ -43,6 +43,8 @@ export class Shell {
 
   frame(dt, sugs) {
     const t0 = performance.now(), { hud, input: I, player, cam, fares, passport, G, crowd, audio } = this.g, menu = this.focus.scope(); I.speed = Math.abs(player.speed); this.deeds.update(dt);
+    // bắt đầu bằng tay cầm: trình duyệt không coi đó là một lần chạm nên chưa cho phát tiếng, nhắc một lần
+    if (!this.heard && I.device === 'pad' && audio.enabled && (this.quietT = (this.quietT || 0) + dt) > 3) { this.heard = true; if (audio.ctx && audio.ctx.state !== 'running') hud.toast(T('snd_back'), 5, '', '🔈'); }
     // tay cầm trong bảng: cần phải cuộn trang, kéo bản đồ
     const o = I.pad.out; if (menu && o.on) { if (this.map.open_) this.map.drive(dt, o.sx, o.scroll, o.zoom); else if (o.scroll) { const s = menu.classList.contains('modal') ? menu.firstElementChild : menu; s.scrollTop += o.scroll * dt * 900; } } this.map.tick();
     // phụ đề: tự bật khi tắt tiếng

@@ -13,7 +13,7 @@ const cl = (v, a, b) => (b < a ? (a + b) / 2 : v < a ? a : v > b ? b : v), XS = 
 function over(x, y, w, h, B) { const l = x - w / 2, r = x + w / 2, t = y - h; let s = 0; for (const b of B) { const ox = Math.min(r, b.r) - Math.max(l, b.l), oy = Math.min(y, b.b) - Math.max(t, b.t); if (ox > 0 && oy > 0) s += ox * oy; } return s; }
 export function dodge(x, y, w, h, B, F) {
   const xa = F.l + w / 2, xb = F.r - w / 2, ya = F.t + h, yb = F.b; x = cl(x, xa, xb); y = cl(y, ya, yb); let s0 = over(x, y, w, h, B); if (!s0) return [x, y]; XS.length = YS.length = 0; XS.push(x, xa, xb); YS.push(y, ya, yb); for (const b of B) { XS.push(cl(b.l - w / 2, xa, xb), cl(b.r + w / 2, xa, xb)); YS.push(cl(b.t, ya, yb), cl(b.b + h, ya, yb)); }
-  let nx = x, ny = y, bd = 1e9; for (const ax of XS) for (const ay of YS) { const d = Math.abs(ax - x) + Math.abs(ay - y); if (s0 === 0 && d >= bd) continue; const s = over(ax, ay, w, h, B); if (s < s0 - 0.5 || (s <= s0 + 0.5 && d < bd)) { s0 = s < 0.5 ? 0 : s; bd = d; nx = ax; ny = ay; } } return [nx, ny];
+  let nx = x, ny = y, bd = 1e9; for (const ax of XS) for (const ay of YS) { const d = Math.abs(ax - x) + Math.abs(ay - y); if (s0 === 0 && d >= bd) continue; const s = over(ax, ay, w, h, B); if (s < s0 - 0.5 || (s <= s0 + 0.5 && d < bd)) { s0 = s < 0.5 ? 0 : s; bd = d; nx = ax; ny = ay; } } return [nx, ny, s0];
 }
 const word = (t) => (Array.isArray(t) ? t[lang() === 'en' ? 1 : 0] : t), kindOf = (o) => o.kind || (o.id && o.tier ? o.id : word(o.text).split(' ').slice(0, 2).join(' '));
 
@@ -42,11 +42,11 @@ export class Deeds {
   // mỗi khung: chọn, vẽ nhãn. Trả về việc đang mời (hoặc null)
   update(dt) {
     const { sim, story, hud, input, G, player } = this.g; this.calm = story.busy ? 0 : (this.calm || 0) + dt; let o = null; if (story.busy) { sim.offer = null; G.story = null; G.teaAt = null; } else o = sim.prompt(this.view(), this.gather()); this.now = o;
-    if (!o) { this.k = 0; this.key = null; const tip = !story.busy && G.tea && G.t < (G.teaTip || (G.teaTip = G.t + 9)); hud.prompt(tip ? 'move' : null, tip ? T('tea_up') : ''); if (tip) this.moor(null, dt, 'tip'); else this.shown = null; return null; }
-    const key = offerKey(o); if (key !== this.key) { this.key = key; this.t = 0; this.k = 0; this.shown = null; this.arm = !input.holding; } this.t += dt; if (!input.holding) this.arm = true;
-    if (o.hold && input.device !== 'touch' && input.press1) { if (this.go1) this.k += dt / o.hold; } else if (o.hold) { if (input.holding && this.arm) this.k += dt / o.hold; else this.k = Math.max(0, this.k - dt * 2.5); }
+    if (!o) { this.k = 0; this.key = null; this.go1 = false; const tip = !story.busy && G.tea && G.t < (G.teaTip || (G.teaTip = G.t + 9)); hud.prompt(tip ? 'move' : null, tip ? T('tea_up') : ''); if (tip) this.moor(null, dt, 'tip'); else this.shown = null; return null; }
+    const key = offerKey(o); if (key !== this.key) { this.key = key; this.t = 0; this.k = 0; this.shown = null; this.cram = false; this.go1 = false; this.arm = !input.holding; } this.t += dt; const held = input.holding && input.enabled && !G.photo; if (!held) this.arm = true; // vừa đổi việc mà tay còn đè nút: phải nhả ra đã
+    if (o.hold && input.press1) { if (this.go1) this.k += dt / o.hold; } else if (o.hold) { if (held && this.arm) this.k += dt / o.hold; else this.k = Math.max(0, this.k - dt * 2.5); }
     if (o.hold && this.k >= 1) { this.k = 0; this.arm = false; this.go1 = false; input.buzz(0.4, 60); this.done(o); }
-    const n = this.prefs.deft(kindOf(o)), tight = hud.small() && hud.cardOpen, full = !tight && (n < GROW || (this.t > SLOW && o.tier !== -2) || player.mode === 'sit'), other = full && !(hud.toastT > 0 && hud.small()) ? sim.picker.other() : null; // tight: màn nhỏ mà thẻ địa danh đang mở thì chỉ đủ chỗ cho cái nút
+    const n = this.prefs.deft(kindOf(o)), tight = hud.small() && (hud.cardOpen || this.cram), full = !tight && (n < GROW || (this.t > SLOW && o.tier !== -2) || player.mode === 'sit'), other = full && !(hud.toastT > 0 && hud.small()) ? sim.picker.other() : null; // tight: màn nhỏ mà thẻ địa danh đang mở thì chỉ đủ chỗ cho cái nút
     hud.deed(o, word(o.text), full, other ? word(other.text) : null, this.k); this.moor(spot(o), dt, key); return o;
   }
   // nút chính vừa bấm: làm việc đang mời. Việc phải giữ thì chỉ bắt đầu đếm. Không có việc gì thì trả về false
@@ -58,7 +58,7 @@ export class Deeds {
   // chạm thẳng vào người, vào vật trên màn hình
   tap(x, y) { const S = this.g.sim, P = S.picker; if (!P || this.g.story.busy) return false; const c = this.g.camera; let best = null, bd = 78; for (const o of P.order) { const p = spot(o); if (!p || !project(c, p.x, p.y ?? this.g.player.y + 1.2, p.z, innerWidth, innerHeight, this.o)) continue; const dx = this.o[0] - x, dy = this.o[1] - y, d = Math.hypot(dx, dy > 0 ? dy : dy * 0.45); if (d < bd) { bd = d; best = o; } } if (!best) return false; S.offer = P.take(best, this.view()); this.now = S.offer; if (best.hold) { this.t = 0; return true; } this.g.input.buzz(0.15, 14); this.done(best); return true; }
   measure() { // chỗ các ô khác đang đứng: đo thưa, mỗi nửa giây
-    this.boxed = true;    const B = this.boxes; B.length = 0; const cs = getComputedStyle(document.documentElement), px = (v) => parseFloat(cs.getPropertyValue(v)) || 0; Object.assign(this.F, { l: 10 + px('--sl'), r: innerWidth - 10 - px('--sr'), t: 10 + px('--st'), b: innerHeight - 10 - px('--sb') });
+    this.boxed = true; const B = this.boxes; B.length = 0; const cs = getComputedStyle(document.documentElement), px = (v) => parseFloat(cs.getPropertyValue(v)) || 0; Object.assign(this.F, { l: 10 + px('--sl'), r: innerWidth - 10 - px('--sr'), t: 10 + px('--st'), b: innerHeight - 10 - px('--sb') });
     for (const id of ['topleft', 'topright', 'minimap', 't-bike', 't-use', 't-run', 't-horn', 't-brake', 'wallet', 'clock', 'compass', 'toast', 'caps', 'card', 'fare', 'speedo', 'wait', 'street']) { const e = $(id); if (!e || e.classList.contains('hidden') || !e.offsetWidth || (id[1] === '-' && e.classList.contains('an'))) continue; const r = e.getBoundingClientRect(); if (r.width) B.push({ l: r.left - 6, r: r.right + 6, t: r.top - 6, b: r.bottom + 6 }); }
     const r = this.el.getBoundingClientRect(); this.w = r.width; this.h = r.height;
   }
@@ -66,7 +66,7 @@ export class Deeds {
   moor(at, dt, key) {
     const E = this.el, c = this.g.camera; if ((this.boxT -= dt) <= 0 || this.shown !== key) { if (this.shown !== key) this.fresh = true; this.shown = key; this.boxT = 0.4; this.measure(); }
     let on = false; if (at) { c.updateMatrixWorld(); on = project(c, at.x, at.y ?? this.g.player.y + 1.35, at.z, innerWidth, innerHeight, this.o) && this.o[0] > -60 && this.o[0] < innerWidth + 60; } if (on !== this.on) { this.on = on; this.fresh = true; E.classList.toggle('neo', on); } if (!on) { this.o[0] = innerWidth / 2; this.o[1] = innerHeight * 0.84; }
-    const C = this.at || (this.at = [1e9, 0, 0, 0]); if (Math.abs(C[0] - this.o[0]) + Math.abs(C[1] - this.o[1]) > 0.7 || this.boxed) { this.boxed = false; C[0] = this.o[0]; C[1] = this.o[1]; [C[2], C[3]] = dodge(this.o[0], this.o[1] - 10, this.w, this.h, this.boxes, this.F); }
+    const C = this.at || (this.at = [1e9, 0, 0, 0]); if (Math.abs(C[0] - this.o[0]) + Math.abs(C[1] - this.o[1]) > 0.7 || this.boxed) { this.boxed = false; C[0] = this.o[0]; C[1] = this.o[1]; const q = dodge(this.o[0], this.o[1] - 10, this.w, this.h, this.boxes, this.F); C[2] = q[0]; C[3] = q[1]; if (q[2] > 40 && this.g.hud.small()) this.cram = true; } // màn bé, chữ to, ô khác chiếm hết chỗ: nhãn thu còn cái nút tới khi đổi việc
     const tx = C[2], ty = C[3], k = this.fresh ? 1 : 1 - Math.exp(-dt * 16); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; const X = Math.round(this.x), Y = Math.round(this.y);
     if (this.fresh || Math.abs(X - this.X) + Math.abs(Y - this.Y) > 1) { this.X = X; this.Y = Y; E.style.transform = `translate(${X}px, ${Y}px) translate(-50%, -100%)`; } this.fresh = false;
     const far = Math.hypot(tx - this.o[0], ty + 10 - this.o[1]) > 16; if (far !== this.far) { this.far = far; E.classList.toggle('lech', far); } // bị đẩy đi xa vật: bỏ cái đuôi chỉ xuống

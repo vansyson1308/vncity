@@ -8,6 +8,8 @@ Tài liệu cho người viết mã. Hệ nào cũng nằm trong `web/src/sim/`,
 
 Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), offers(sim) }`. `sim.by.<name>` để hệ khác gọi. `offers` trả về việc làm được bằng phím E: `[{ d, pri, text, act(sim) }]`; hỏi mỗi khung nên phải rẻ. Thứ tự ưu tiên ngoài cùng vẫn là truyện, cuốc xe, món ăn đóng dấu, rồi tới `offers`, rồi quán trà cũ.
 
+Lời mời có thể kèm `at: { x, y, z }` (nhãn bay ngay tại vật, y tính bằng mét thế giới; người thì trên đầu, đồ thì sát mặt trên), `hold: giây` (phải giữ nút, có vòng đầy dần), `id` (khoá ổn định, để nhãn không nháy khi chữ đổi), `kind` (loại việc, để giao diện nhớ người chơi đã quen tay). `pri` nên trong 0..5. Trong cùng một bậc, việc nào nằm đúng hướng nhìn và gần hơn thì được mời; người chơi đổi bằng Q, vuốt nhãn, hoặc chạm thẳng vào vật. Chọn ở `sim/offer.js`, vẽ ở `ui/deeds.js`. Hệ thoại có thể cho `sim.by.talk.book()` → `[{ pid, name, x, z, h, level, note }]` để bản đồ lớn chỉ chỗ người quen hay ở.
+
 `sim.g`: scene, camera, world, nav, mats, quality, sky, season, weather, hours, chunks, fields, player, cam, input, traffic, crowd, train, passport, fares, hud, audio, sites, params, R, story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt.
 
 ## Thời gian: `sim.clock`
