@@ -15,7 +15,7 @@ import { ChuyenPho } from './tales/chay.js';
 import { Nhip } from './tales/nhip.js';
 import { Nguoi } from './tales/nguoi.js';
 import { DoVat } from './tales/do-vat.js';
-import { timSan, raNgoai } from './tales/san.js';
+import { doSan, raNgoai } from './tales/san.js';
 import { CANH, SAU, VIEC, dungTuan } from './tales/canh.js';
 import { MANG } from './tales/mon.js';
 import { TINH_CO } from './tales/tinh-co.js';
@@ -27,7 +27,7 @@ const moiTinh = () => ({ vai: {}, tin: {}, vat: [], hen: [], no: {}, choi: 0 });
 
 export class Tales {
   constructor() { this.name = 'tales'; this.sim = null; this.tk = 0; this.xoa(); this.L = moiTinh(); }
-  xoa() { this.v = null; this.moi = null; this.tc = null; this.cho = 'a'; this.du = null; this.hien = new Set(); this.sanCo = new Map(); this.meo = null; this.t2 = 0; this.t5 = 0; this.t7 = 0; this.traT = 0; this.camTC = null; this.tcVat = {}; this.den0 = 0; this.eT = 0; this.lead = null; this.nhacT = 0; this.vuaToi = 3; this.of = []; this.qua = null; this.ngoiCho = false; this.loiT = 0; this.cuoc = 0; }
+  xoa() { this.v = null; this.moi = null; this.tc = null; this.cho = 'a'; this.du = null; this.hien = new Set(); this.sanCo = new Map(); this.meo = null; this.t2 = 0; this.t5 = 0; this.t7 = 0; this.traT = 0; this.camTC = null; this.tcVat = {}; this.den0 = 0; this.eT = 0; this.lead = null; this.nhacT = 0; this.vuaToi = 3; this.of = []; this.dangDo = null; this.qua = null; this.ngoiCho = false; this.loiT = 0; this.cuoc = 0; }
   start(sim) {
     this.sim = sim; const g = sim.g; for (const k in AI) if (k !== 'minh') WHO[`p_${k}`] = AI[k]; this.run = new ChuyenPho(DS); this.nguoi = new Nguoi(sim); this.vat = new DoVat(g); this.nhip = new Nhip(); this.e = this.tayNam();
     const cd = g.chunks.onLamps; this.den = new Float32Array(0); this.denCu = ''; this.dsDen = null; this.thapDen = () => { if (this.dsDen) cd([...this.dsDen, this.den]); }; g.chunks.onLamps = (l) => { this.dsDen = l; cd([...l, this.den]); };
@@ -51,8 +51,12 @@ export class Tales {
   }
   thay(x, z, max = 42) { const c = this.sim.g.camera, f = this._f || (this._f = new THREE.Vector3()); const dx = x - c.position.x, dz = z - c.position.z, d = Math.hypot(dx, dz); if (d > max) return false; if (d < 3) return true; c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1; return (dx * f.x + dz * f.z) / (d * l) > 0.45 && this.sim.g.nav.raycast(c.position.x, c.position.z, dx / d, dz / d, d, c.position.y) > d - 2.5; }
   // khung vỉa hè của một chỗ; chỉ tính khi các ô phố quanh đó đã dựng xong
-  san(x, z) { const k = `${x},${z}`, co = this.sanCo.get(k); if (co) return co; const g = this.sim.g; if (g.chunks.missingNear(x, z, 20)[0] > 0) return null; const ghe = []; for (const c of g.chunks.loaded.values()) if (Math.abs(c.x - x) < 200 && Math.abs(c.z - z) < 200) for (const v of c.venues || []) for (const s of v.seats) if (Math.abs(s.x - x) < 18 && Math.abs(s.z - z) < 18) ghe.push(s); const tranh = [...this.sanCo.values()].filter((f) => Math.hypot(f.x - x, f.z - z) < 30); const F = timSan(g.nav, x, z, { ghe, tranh }); if (F) { this.sanCo.set(k, F); let gan = 1e9; for (const c of g.chunks.loaded.values()) for (let i = 0, L = c.lamps || []; i < L.length; i += 6) gan = Math.min(gan, Math.hypot(L[i] - F.x, L[i + 2] - F.z) - L[i + 3]); F.toi = gan > -2; } return F; }
-  sanDan(x, z) { if (!this.sanCo.has(`${x},${z}`)) { if (this.doSan) { this.t7 = 0.12; return null; } this.doSan = true; } return this.san(x, z); }
+  san(x, z) { const k = `${x},${z}`, co = this.sanCo.get(k); if (co) return co; const it = this.batDo(x, z); if (!it) return null; let r = it.next(); while (!r.done) r = it.next(); return this.ghiSan(k, r.value); }
+  batDo(x, z) { const g = this.sim.g; if (g.chunks.missingNear(x, z, 20)[0] > 0) return null; const ghe = []; for (const c of g.chunks.loaded.values()) if (Math.abs(c.x - x) < 200 && Math.abs(c.z - z) < 200) for (const v of c.venues || []) for (const s of v.seats) if (Math.abs(s.x - x) < 18 && Math.abs(s.z - z) < 18) ghe.push(s); const tranh = [...this.sanCo.values()].filter((f) => Math.hypot(f.x - x, f.z - z) < 30); return doSan(g.nav, x, z, { ghe, tranh }); }
+  ghiSan(k, F) { if (!F) return null; this.sanCo.set(k, F); let gan = 1e9; for (const c of this.sim.g.chunks.loaded.values()) for (let i = 0, L = c.lamps || []; i < L.length; i += 6) gan = Math.min(gan, Math.hypot(L[i] - F.x, L[i + 2] - F.z) - L[i + 3]); F.toi = gan > -2; return F; } // toi: không có vệt đèn nào rọi tới
+  // lúc dàn cảnh thì dò mỗi khung hai điểm, xong mới bày; đang chờ trả về null
+  sanDan(x, z) { const k = `${x},${z}`; if (this.sanCo.has(k)) return this.sanCo.get(k); if (!this.dangDo) { const it = this.batDo(x, z); if (it) this.dangDo = { k, it }; } return null; }
+  doTiep() { const D = this.dangDo; for (let i = 0; i < 2; i++) { const r = D.it.next(); if (r.done) { this.dangDo = null; this.ghiSan(D.k, r.value); this.t7 = 0; return; } } }
   choNay(T, o) { const p = T.cho_dien[o]; return p ? this.san(p[1], p[2]) : null; }
 
   // ----- vào chuyện, đi từng bước -----
@@ -78,7 +82,7 @@ export class Tales {
   ngheChinh() { const B = this.run.B; for (const l of (B && B.say) || []) if (l[0] !== 'minh' && this.nguoi.get(l[0])) return l[0]; return null; }
   cuChi(a) { const lanh = a.vai === 'tuan' && thaiDo(this.run.S.xong) === 'lanh'; a.re = { t: 5, look: this.sim.g.player.pos, turn: lanh || NGOI.has(a.clip) ? 0 : 1, clip: lanh || NGOI.has(a.clip) ? undefined : 'talk' }; for (const b of this.nguoi.o.values()) if (b !== a && !b.ve && kc(a, b) < 6) b.re = { t: 4, look: a, turn: 0 }; }
   ketThuc(v) {
-    const { sim } = this, { g, bus, memory: M } = sim, T = this.run.by[v.id], p = T.cho_dien[this.cho] || T.cho_dien.a, giup = (T.giup || []).includes(v.het); const bo = this.v && !this.v.noi && kc(g.player.pos, { x: p[1], z: p[2] }) > 40; this.du = { id: v.id, b: this.b0 || T.bat, cho: this.cho, t: 0 }; this.v = null; this.camTC = null; this.t7 = 0;
+    const { sim } = this, { g, bus, memory: M } = sim, T = this.run.by[v.id], p = T.cho_dien[this.cho] || T.cho_dien.a, giup = (T.giup || []).includes(v.het); const bo = this.v && !this.v.noi && kc(g.player.pos, { x: p[1], z: p[2] }) > 40; this.du = { id: v.id, b: this.b0 || T.bat, cho: this.cho, t: 0 }; this.v = null; this.camTC = null; this.t7 = 0; if (this.meo) this.meo.di = false;
     const ai = [...this.nguoi.o.values()].filter((a) => !a.ve && a.b && CANH[v.id] && Object.values(CANH[v.id]).some((c) => c.nguoi && a.vai in c.nguoi)), dau = ai[0], ev = bus.emit('chuyen', { who: 'minh', to: dau && dau.pid, k: 'ket', viec: v.id, ket: v.het, x: p[1], z: p[2], vi_sao: [T.ket[v.het], T.ket[v.het]], from: this.ev || null });
     for (const a of ai) { M.meet(a.pid, 0.6); M.of(a.pid).giu = 1; M.learn(a.pid, 'chuyen', { w: 0.9, x: `${v.id}:${v.het}` }); if (giup) M.like(a.pid, 0.25); else if (v.het === 'lanh') M.like(a.pid, -0.15); }
     if (giup && dau) bus.emit('giup', { who: 'minh', to: dau.pid, x: dau.x, z: dau.z, viec: v.id, vi_sao: T.nhan, from: ev }); if (v.id === 'tra_tien' && v.het !== 'chua_tra') bus.emit('tra_do', { who: 'minh', to: this.nguoi.vai.thao, x: p[1], z: p[2], gi: 'hai trăm nghìn', vi_sao: T.nhan, from: ev });
@@ -104,7 +108,7 @@ export class Tales {
   nguoiO(T, C, b, cho, tuan) { // bước b thì ai đứng ở chỗ nào
     const o = {}; for (const k in C) { if (k === 'co') continue; for (const r in C[k].nguoi) { let L = C[k].nguoi[r]; if (L === 'tuan') L = dungTuan(tuan); const ds = Array.isArray(L[4]) ? L[4] : null; if ((C.co && C.co[r] && !C.co[r].includes(b)) || (ds && !ds.includes(b))) continue; const cu = o[r], diem = (ds ? 4 : 0) + (k === cho ? 2 : 0) + (cu ? 0 : 1); if (!cu || diem > cu.diem) o[r] = { k, L, diem: ds ? 4 : k === cho ? 2 : 1 }; } } return o; }
   dan() {
-    const { sim } = this, { g } = sim, p = g.player.pos, run = this.run, W = new Map(), D = [], chu2 = new Map(), tuan = thaiDo(run.S.xong), giu = new Set(), c = this.ctx(); let meo = null; this.doSan = false; const y = (x, z) => g.nav.groundY(x, z);
+    const { sim } = this, { g } = sim, p = g.player.pos, run = this.run, W = new Map(), D = [], chu2 = new Map(), tuan = thaiDo(run.S.xong), giu = new Set(), c = this.ctx(); let meo = null; const y = (x, z) => g.nav.groundY(x, z);
     const hienDuoc = (k, F, chac) => { if (this.hien.has(k)) return true; const d = Math.hypot(F.x - p.x, F.z - p.z); if (chac || this.vuaToi > 0 || d > 40 || !this.thay(F.x, F.z, 40)) { this.hien.add(k); return true; } return false; };
     const den = [], toi = c.h > 17.9 || c.h < 5.8, thap = (F) => { if (!toi || !F.toi) return; const [x, z] = raNgoai(F, -2.3, 0.35); D.push({ mon: 'den_san', x, y: y(x, z), z, yaw: 0 }); den.push(x, 1.75, z, 6.5, 1, 0); };
     const bay = (F, k, ds, b, ngay) => { thap(F); for (const [mon, x, z, yw, th] of ds) { if (th && ((th.khi && !th.khi.includes(b)) || (th.tru && th.tru.includes(b)) || (th.tu !== undefined && ngay !== undefined && ngay < th.tu) || (th.den !== undefined && ngay !== undefined && ngay >= th.den))) continue; const [wx, wz] = raNgoai(F, x, z); D.push({ mon, x: wx, y: y(wx, wz), z: wz, yaw: F.yaw + yw, them: th || null }); } };
@@ -128,7 +132,7 @@ export class Tales {
     if (busy && busy !== 'pho') this.nhip.bao('truyen'); if (g.G.photo) this.nhip.bao('anh');
     if ((this.t5 -= dt) <= 0) { const d = 0.35 - this.t5; this.t5 = 0.35; if (this.run.T && !busy) { const v = this.run.nhip(d, this.ctx()); if (v) this.xu(v); else if (this.v && this.v.viec) this.lam(d); } this.loiSau(); if (this.moi) { const P = this.run.by[this.moi.id].cho_dien.a; if (Math.hypot(P[1] - p.x, P[2] - p.z) > 130 || (!this.moi.ep && !this.run.by[this.moi.id].tay && !this.run.duoc(this.run.by[this.moi.id], this.ctx()))) this.moi = null; } }
     if (this.v && this.v.den) this.diDuong(dt); if (this.tc && !busy) this.chayTinhCo(dt);
-    if ((this.t7 -= dt) <= 0) { this.t7 = 0.7; this.dan(); } if ((this.t2 -= dt) <= 0) { this.t2 = 2; if (!busy) this.daoDien(); }
+    if (this.dangDo) this.doTiep(); if ((this.t7 -= dt) <= 0) { this.t7 = 0.7; this.dan(); } if ((this.t2 -= dt) <= 0) { this.t2 = 2; if (!busy) this.daoDien(); }
     this.nguoi.update(dt, p.x, p.z); this.meoSong(dt); this.mangTay(); if (this.eT > 0) this.eT -= dt; this.traDa(dt); if (this.qua) this.quaMat(dt);
     if (this.bong) { const q = this.bong, s = Math.sin(g.player.yaw), k = Math.cos(g.player.yaw); q.g.x = p.x - s * 0.75; q.g.z = p.z - k * 0.75; q.g.yaw = g.player.yaw; }
   }
@@ -156,12 +160,12 @@ export class Tales {
   }
   offers() {
     const o = this.of; o.length = 0; const { g, clock } = this.sim, st = g.story, p = g.player.pos, v = this.v; if (st.busy || st.ride || st.soi || g.G.photo) return o; if (this.run.T) { if (v && v.viec && this.ganViec()) { const K = VIEC[v.kieu] || {}, n = Math.min(6, Math.floor((this.run.vt / v.viec) * 6.01)), nut = K.nut || K.het; o.push({ d: 0, pri: 6, text: `${at(nut)}  ·  ${at(v.lam)} ${'▰'.repeat(n)}${'▱'.repeat(6 - n)}`, act: () => this.bamViec() }); } return o; }
-    if (this.moi && Math.abs(g.player.speed) < 3) { const a = this.leadA(); if (a) { const d = kc(a, p); if (d < 3.6) o.push({ d, pri: 5, text: `${at(['Nói chuyện với', 'Talk to'])} ${this.ten(a.vai)}`, act: () => this.mo(this.moi.id) }); } }
+    if (this.moi && Math.abs(g.player.speed) < 3) { const a = this.leadA(), T = this.run.by[this.moi.id], B = T.buoc[T.bat]; if (a) { const d = kc(a, p); if (d < 3.6) o.push({ d, pri: 5, text: B.viec ? at((VIEC[B.kieu] || VIEC.nghe).moi || ['Dừng lại xem', 'Stop and watch']) : `${at(['Nói chuyện với', 'Talk to'])} ${this.ten(a.vai)}`, act: () => this.mo(this.moi.id) }); } }
     if (this.tc && clock.play - this.tcE > 0.4) { const { m, u } = this.tc; for (const q of m.moi(this.e, u)) if (q.d < q.r) o.push({ d: q.d, pri: 4, text: at(q.chu), act: () => { this.tcE = clock.play; q.act(); this.t7 = 0; } }); if (!o.length && m.goiY && m.id === 'xe_khong_no') { const t = m.goiY(this.e, u); if (t) o.push({ d: 1, pri: 4, text: at(t), act: () => { if (this.eT <= 0) { this.eT = 0.5; if (this.e.d(u.a) < 3.6) u.day += 0.7; g.audio.thud(0.12); } } }); } } return o;
   }
   ten(vai) { const n = at([AI[vai][1], AI[vai][2]]); return lang() === 'en' ? n.replace(/^(The|A) /, (s) => s.toLowerCase()).replace(/^(Delivery|Schoolboy|Tea|Tinsmith|Noodle|Neighbour|Corn|Student|Tourist|Flute|Zither|Grocer|Barista|Old man|Groom|Surveyor)/, (s) => 'the ' + s.toLowerCase()) : vai === 'tuan' ? n : n[0].toLowerCase() + n.slice(1); }
   // người gần nhất trong số những người có lời ở bước mở đầu
-  leadA() { const T = this.run.by[this.moi.id], B = T.buoc[T.bat], p = this.sim.g.player.pos; let b = null, bd = 1e9; for (const l of B.say || []) if (l[0] !== 'minh') { const a = this.nguoi.get(l[0]); if (a && !a.ve) { const d = kc(a, p); if (d < bd) { bd = d; b = a; } } } return b; }
+  leadA() { const T = this.run.by[this.moi.id], B = T.buoc[T.bat], p = this.sim.g.player.pos; let b = null, bd = 1e9; const ai = B.say ? B.say.map((l) => l[0]) : Object.keys(CANH[T.id].a.nguoi); for (const v of ai) if (v !== 'minh') { const a = this.nguoi.get(v); if (a && !a.ve) { const d = kc(a, p); if (d < bd) { bd = d; b = a; } } } return b; }
   // mốc trên la bàn, cùng dạng với story.pins()
   pins() {
     const o = [], T = this.run.T, mk = (x, z, icon, n) => o.push({ x, z, icon, name: { vi: n[0], en: n[1] }, kind: 'story', color: '#ff8a5c', big: true, d: 0 }), p = this.sim.g.player.pos; if (T && this.v && this.v.den) { const P = T.cho_dien[this.v.den], F = this.sanCo.get(`${P[1]},${P[2]}`), q = this.v.theo && (this.v.theo === 'meo' ? this.meo : this.nguoi.get(this.v.theo)); if (q && kc(q, p) > 6) mk(q.x, q.z, this.v.theo === 'meo' ? '🐈' : '👣', this.v.nhac); else mk(F ? F.x : P[1], F ? F.z : P[2], this.v.mang ? '👐' : '📍', this.v.nhac); return o; } if (T) return o;
@@ -192,7 +196,7 @@ export class Tales {
   // ----- nguyên nhân: mưa, mây, tiền -----
   nghe() {
     const { g, clock: c } = this.sim, H = this.th, W = g.weather, r = W.v.rain, now = c.play; if (r > 0.22) H.co = 1; if (H.co && r < 0.1) { H.co = 0; H.tanh = now; } if (W.to !== H.wx) { if (W.to === 'after') H.tanh = Math.max(H.tanh, now - (H.wx === null ? 60 : 0)); H.wx = W.to; } if (r > 0.06 && H.mua <= 0.06) H.toi = now; H.mua = r; const ov = W.v.over; if (ov > 0.42 && H.over <= 0.42) H.may = now; H.over = ov;
-    const P = g.passport, tea = g.G.tea; if (tea && !tea.ba && tea !== this.tea0) { this.nhip.bao('ngoi'); let ban = null, d = 3.6; for (const f of g.crowd.folk) if (f.role === 1) { const q = Math.hypot(f.x - tea.x, f.z - tea.z); if (q < d) { d = q; ban = f; } } if (ban && P.money < this.tien0) this.vuaMua(ban); } this.tea0 = tea; this.tien0 = P.money;
+    const P = g.passport, tea = g.G.tea; if (tea && !tea.ba && tea !== this.tea0) { this.nhip.bao('ngoi'); let ban = null, d = 3.6; for (const f of g.crowd.folk) if (f.role === 1 || f.role === 3) { const q = Math.hypot(f.x - tea.x, f.z - tea.z); if (q < d) { d = q; ban = f; } } if (ban && P.money < this.tien0) this.vuaMua(ban); } this.tea0 = tea; this.tien0 = P.money;
   }
   vuaMua(ban) {
     const now = this.sim.clock.play; this.muaHang = { t: now, ban, xong: 0 }; if (this.L.no.thoi_thieu) { delete this.L.no.thoi_thieu; this.muaHang.xong = 1; if (this.tien(-10000)) this.sim.g.hud.toast(at(['Thối thiếu mười nghìn. Cũng do vội.', 'Short-changed by ten thousand. Someone was in a rush.']), 6, '', '👛'); return; }

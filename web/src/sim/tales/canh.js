@@ -57,5 +57,5 @@ export const SAU = {
 export const VIEC = {
   giu: { nut: ['Ghì chặt', 'Hold it tight'], them: 5, tieng: 'thud', tay: 1 }, be: { nut: ['Nhấc một nhịp', 'Heave'], them: 6, tieng: 'thud', tay: 1, nang: 1 }, nuong: { nut: ['Lật ngô', 'Turn the corn'], them: 5, tieng: 'click', tay: 1 },
   sua: { nut: ['Vặn ốc', 'Turn the screw'], them: 6, tieng: 'click', tay: 1 }, ve: { nut: ['Tô một nét', 'Paint a stroke'], them: 7, tieng: 'click', tay: 1 }, doc: { nut: ['Đọc số tiếp theo', 'Read the next number'], them: 2.9, tieng: 'click' },
-  ngoi: { het: ['Ngồi cho hết', 'Sit it out'], ngoi: 1 }, dung: { het: ['Đứng chờ', 'Wait it out'] }, tu_do: { het: ['Đợi xem sao', 'Wait and see'] }, nghe: { het: ['Nghe tới hết bài', 'Hear it to the end'] },
+  ngoi: { het: ['Ngồi cho hết', 'Sit it out'], ngoi: 1 }, dung: { het: ['Đứng chờ', 'Wait it out'] }, tu_do: { het: ['Đợi xem sao', 'Wait and see'] }, nghe: { moi: ['Đứng lại nghe', 'Stop and listen'], het: ['Nghe tới hết bài', 'Hear it to the end'] },
 };

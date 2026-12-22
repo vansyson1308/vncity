@@ -63,7 +63,7 @@ export const TINH_CO = [
   dong(e, u) { if (u.a.mate) e.thoiTheo(u.a); tha(u.a); } },
 
 { id: 'tra_thua', nhan: ['Quán đông, người bán thối nhầm', 'A busy stall, and the change was wrong'],
-  tim(e) { const m = e.mua(); if (!m || m.xong || e.now() - m.t > 25 || e.now() - m.t < 3 || !m.ban) return null; let n = 0; for (const f of e.folk()) if (xa(f, m.ban) < 7) n++; if (n < 4 || e.r(m.ban.pid, 7) > 0.6) return null; m.xong = 1; return ung(e, m.ban, e.now() - m.t, { ban: m.ban, d: 1, thay: true }); },
+  tim(e) { const m = e.mua(); if (!m || m.xong || e.now() - m.t > 25 || e.now() - m.t < 3 || !m.ban) return null; let n = 0; for (const f of e.folk()) if (xa(f, m.ban) < 7) n++; if (n < 3 || e.r(m.ban.pid, 7) > 0.6) return null; m.xong = 1; return ung(e, m.ban, e.now() - m.t, { ban: m.ban, d: 1, thay: true }); },
   mo(e, u) { u.t = 0; e.tien(10000); e.bao(['Ví dư ra mười nghìn. Cô hàng nước thối nhầm.', 'Ten thousand extra in the wallet. She gave too much change.']); return true; },
   buoc(dt, e, u) { u.t += dt; if (u.tra) return (u.t2 += dt) > 5 ? 'giup' : null; return u.t > 90 || e.d(u.ban) > 30 ? 'giu_tien' : null; },
   moi: (e, u) => (u.tra ? [] : [{ d: e.d(u.ban), r: 3.4, chu: ['Trả lại mười nghìn', 'Give back the ten thousand'], act: () => { if (!e.tien(-10000)) return; u.tra = 1; u.t2 = 0; e.noi(u.ban, NOI.hang, ['Đấy, tôi bảo mà. Sáng nay tính cứ thấy thiếu.', 'See? I knew the numbers were off this morning.']); e.traDo(u.ban, 'mười nghìn'); } }]),
