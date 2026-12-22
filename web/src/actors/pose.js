@@ -90,7 +90,7 @@ const U = {
   lean: (p, t, o) => { const b = 0.006 * wave(t); p.bow(-0.03).hand(1, -0.1, 1.17 + b + o[1], 0.22 + o[2], 0.9, 0.7, 0.6, 0.1).hand(-1, -0.12, 1.13 + b + o[1], 0.25 + o[2], 0.9, 0.7, 0.6, 0.1); },
   baba: (p, t, o) => { p.nod(0.3).hand(1, 0.15, 1.12 + o[1], 0.33 + o[2], 0.7).hand(-1, 0.15, 1.12 + o[1], 0.33 + o[2], 0.7); }, // cầm tờ báo
   tea: (p, t, o) => { const k = hump(t, 0.55, 0.68, 0.76, 0.9); p.hold(-1, -0.7 * k).nod(-0.1 * k); p.hand(-1, 0.12 - 0.07 * k, 1.0 + 0.46 * k + o[1], 0.33 - 0.12 * k + o[2], 0.7, 0.5, 0.6, -0.1).hand(1, 0.15, 0.98 + o[1], 0.24 + o[2], 0.9); },
-  giat: (p, t, o) => { const k = ease(clamp(t / 0.16, 0, 1)) * (1 - 0.75 * ease(clamp((t - 0.35) / 0.65, 0, 1))); p.bow(-0.1 * k).nod(-0.08 * k).turn(B.L_Clavicle, Z, 0.16 * k).turn(B.R_Clavicle, Z, -0.16 * k); p.hand(1, 0.24 - 0.1 * k, 0.9 + 0.32 * k + o[1], 0.03 + 0.24 * k + o[2], 0.9 * k).hand(-1, 0.24 - 0.1 * k, 0.9 + 0.36 * k + o[1], 0.03 + 0.24 * k + o[2], 0.9 * k); },
+  giat: (p, t, o) => { const k = ease(clamp(t / 0.16, 0, 1)) * (1 - 0.75 * ease(clamp((t - 0.35) / 0.65, 0, 1))); p.bow(-0.2 * k).nod(-0.06 * k).turn(B.L_Clavicle, Z, 0.26 * k).turn(B.R_Clavicle, Z, -0.26 * k); p.hand(1, 0.24 - 0.1 * k, 0.9 + 0.44 * k + o[1], 0.03 + 0.19 * k + o[2], 0.9 * k).hand(-1, 0.24 - 0.1 * k, 0.9 + 0.5 * k + o[1], 0.03 + 0.19 * k + o[2], 0.9 * k); },
 };
 const off = (p, R, c = 0) => [0, p.J[B.Neck * 3 + 1] - R.stand.J[B.Neck * 3 + 1], p.J[B.Neck * 3 + 2] - R.stand.J[B.Neck * 3 + 2], c]; // vai đã dời đi đâu so với lúc đứng
 const on = (base, u, c) => (p, t, R) => { base(p, t, R); u(p, t, off(p, R, c)); };

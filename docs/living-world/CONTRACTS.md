@@ -40,7 +40,7 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 | `chedau` che đầu | có | chạy mưa: tự chọn `chay_chedau` | không |
 | `quat` ngồi quạt, `ngoi_baba` đọc báo | không | không | có |
 | `nhat` cúi nhặt (một lần), `chupanh`, `duongsinh`, `vuonvai`, `chong` chống nạnh, `lean` khoanh tay, `xom` ngồi xổm, `dung` đứng nghỉ một chân | có | không | không |
-| `quet`, `be` bê thùng, `ganh`, `xach`, `chaptay` tay sau lưng, `o` cầm ô, `dat_t`/`dat_p` dắt trẻ bên trái/phải | có | có | không |
+| `quet`, `be` bê thùng, `ganh`, `xach`, `chaptay` tay sau lưng, `gay` chống gậy, `o` cầm ô, `dat_t`/`dat_p` dắt trẻ bên trái/phải | có | có | không |
 
 - Không có bản hợp thì người ấy làm tiếp việc đang làm, không ai bật khỏi ghế vì một cái tên.
 - Đồ cầm tay tự hiện theo đoạn: `phone` ra điện thoại, `quet` ra chổi, `be` ra thùng, `rot` ra ấm, `quat` ra quạt nan.
@@ -48,6 +48,7 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 - `a.hold` việc tay đang bận (`'ganh' 'be' 'xach' 'quet' 'chaptay' 'gay'`), đổi được lúc đang chạy: bốc vác nhấc thùng thì đặt `a.hold = 'be'`, xong đặt `null`. `a.left` đồ xách tay trái khi `hold = 'xach'` (`lan tui cap bong`).
 - `a.nhom` những người đi cùng (người dẫn đầu giữ danh sách), `a.mate` người dẫn đầu của mình, `a.dat` đang nắm tay trẻ, `a.ban` người ngồi cạnh để nói chuyện.
 - `crowd.actor(c)`: có `c.of` hoặc `c.stall` thì ăn mặc như dân phố, không có thì là nhân vật truyện, giữ đúng dáng tác giả đặt.
+- Người cách máy quá 34 m vẽ bằng lưới thưa (`models/human_far.glb`), cùng tư thế và quần áo. Ai cần biết: `a.thua`.
 - Danh sách đầy đủ: `CLIPS` trong `actors/pose.js`. Món đồ: `GEAR` trong `actors/gear.js`. Nghề nào mặc gì: `actors/looks.js`. Kiểm: `node tools/body_check.mjs`. Soi bằng mắt: `node tools/people.mjs <thư mục> "ten=s=clips&names=vay,chi"`.
 
 ## Sự kiện: `sim.bus`
