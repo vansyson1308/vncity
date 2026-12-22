@@ -1,6 +1,7 @@
 // Tiện ích cho mô hình người: nướng một tư thế thành lưới tĩnh (người lái xe trong dòng xe)
-// và nướng hoạt hình thành texture ma trận xương (đám đông người đi bộ vẽ bằng instancing, skinning trên GPU).
+// và đọc bộ xương, lưới của đám đông (cử chỉ dựng ở pose.js, vẽ ở bodies.js).
 import * as THREE from 'three';
+import { BONES, B, Pose, evenSteps } from './pose.js';
 
 const _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _q = new THREE.Quaternion();
 const s2l = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -63,71 +64,55 @@ export function appendBaked(g, b) {
   g.c = c0;
 }
 
-// Nướng hoạt hình: mỗi hàng của texture là một khung hình, mỗi xương chiếm 4 điểm ảnh RGBA32F (ma trận 4×4).
-// clips: [tên hàng, số khung, tên hoạt hình gốc, tư thế thêm]. Mỗi đoạn có thêm một hàng cuối trùng khung đầu để shader nội suy mượt giữa hai hàng.
-// Tư thế ngồi: cả người được hạ xuống cho bàn chân chạm đất (đo theo xương bàn chân), không phải chỉnh tay từng tư thế.
-// Ma trận đã gộp sẵn bind → không gian mô hình nên shader chỉ việc nhân với vị trí gốc.
-export function bakeAnimation(gltf, clips, fps = 24) {
-  const H = prepare(gltf), mesh0 = H.meshes[0], nb = mesh0.skeleton.bones.length;
-  const ranges = {}; let rows = 0;
-  for (const [name, frames] of clips) { ranges[name] = [rows, frames]; rows += frames + 1; }
-  const data = new Float32Array(rows * nb * 16), heads = new Float32Array(rows * 3), m = new THREE.Matrix4(), bm = new THREE.Matrix4();
-  let row = 0;
-  const footY = () => { let y = 1e9; for (const n of ['Bip01_L_Foot', 'Bip01_R_Foot', 'Bip01_L_Toe0', 'Bip01_R_Toe0']) if (H.bones[n]) { H.bones[n].getWorldPosition(_v); y = Math.min(y, _v.y); } return y; };
-  applyPose(H, gltf, 'idle', 0); const foot0 = footY(), drop = new THREE.Matrix4(), drops = {};
-  for (const [name, frames, src = name, extra = null] of clips) {
-    const clip = gltf.animations.find((a) => a.name === src), dur = clip ? clip.duration : 1; let dy = 0;
-    for (let f = 0; f <= frames; f++) {
-      applyPose(H, gltf, src, frames > 1 ? ((f % frames) / frames) * dur : 0, extra);
-      if (extra && f === 0) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); drops[name] = dy; }
-      const sk = mesh0.skeleton;
-      for (let b = 0; b < nb; b++) {
-        bm.fromArray(sk.boneMatrices, b * 16);
-        m.copy(mesh0.matrixWorld).multiply(mesh0.bindMatrixInverse).multiply(bm).multiply(mesh0.bindMatrix);
-        if (extra) m.premultiply(drop); m.toArray(data, (row * nb + b) * 16);
-      }
-      if (H.bones.Bip01_Head) { H.bones.Bip01_Head.getWorldPosition(_v); heads[row * 3] = _v.x; heads[row * 3 + 1] = _v.y + dy; heads[row * 3 + 2] = _v.z; }
-      row++;
-    }
-    void fps;
-  }
-  const tex = new THREE.DataTexture(data, nb * 4, rows, THREE.RGBAFormat, THREE.FloatType);
-  tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  // gộp các mảnh lưới theo vật liệu (thân, đầu, tóc) để mỗi vật liệu một lệnh vẽ
-  const byMat = new Map();
-  for (const sm of H.meshes) { const k = sm.material.name || sm.material.uuid; let e = byMat.get(k); if (!e) byMat.set(k, (e = { material: sm.material, parts: [] })); e.parts.push(sm.geometry); }
-  const groups = [];
-  for (const e of byMat.values()) {
-    let nv = 0, ni = 0; for (const g of e.parts) { nv += g.attributes.position.count; ni += g.index.count; }
-    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), si = new Uint8Array(nv * 4), sw = new Float32Array(nv * 4), idx = new Uint16Array(ni); let vo = 0, io = 0;
-    for (const g of e.parts) {
-      const a = g.attributes, n = a.position.count;
-      for (let i = 0; i < n; i++) {
-        pos[(vo + i) * 3] = a.position.getX(i); pos[(vo + i) * 3 + 1] = a.position.getY(i); pos[(vo + i) * 3 + 2] = a.position.getZ(i);
-        nrm[(vo + i) * 3] = a.normal.getX(i); nrm[(vo + i) * 3 + 1] = a.normal.getY(i); nrm[(vo + i) * 3 + 2] = a.normal.getZ(i);
-        uv[(vo + i) * 2] = a.uv.getX(i); uv[(vo + i) * 2 + 1] = a.uv.getY(i);
-        for (let k = 0; k < 4; k++) { si[(vo + i) * 4 + k] = a.skinIndex.getComponent(i, k); sw[(vo + i) * 4 + k] = a.skinWeight.getComponent(i, k); }
-      }
-      for (let i = 0; i < g.index.count; i++) idx[io + i] = g.index.array[i] + vo;
-      vo += n; io += g.index.count;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setAttribute('aSkinI', new THREE.BufferAttribute(si, 4)); geo.setAttribute('aSkinW', new THREE.BufferAttribute(sw, 4)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1e5);
-    groups.push({ geo, map: e.material.map, name: e.material.name });
-  }
-  // đơn vị của lưới gốc: đỉnh thấp nhất (gót chân) ở -1
-  let lo = 0; for (const g of groups) { const a = g.geo.attributes.position.array; for (let i = 2; i < a.length; i += 3) lo = Math.min(lo, a[i]); }
-  return { tex, ranges, bones: nb, rows, heads, groups, drops, unit: -lo || 1 };
+// ----- đám đông: bộ xương gọn và lưới gộp -----
+// Mô hình gốc có hơn 80 xương (từng đốt ngón tay, từng cơ mặt). Đám đông chỉ giữ 22: ngón tay đông cứng ở dáng nắm hờ rồi đi theo bàn tay, cơ mặt đi theo đầu.
+const boneOf = (name) => { const n = name.replace(/^Bip01_?/, ''); if (n in B) return B[n]; if (/^[LR]_Finger/.test(n)) return B[`${n[0]}_Hand`]; return n === '' || n === 'Footsteps' ? 0 : B.Head; };
+const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Quaternion();
+// Đọc dáng từ hoạt hình gốc, quy về hệ người (mét, y lên, mặt nhìn theo z). Dáng gốc (chưa uốn) cũng được dựng thẳng trong hệ ấy: gót ở y = 0.
+// Trả về { stand, walk, jog, rest: chỗ khớp của dáng gốc, sitDrop, toRest(v), grip: ma trận ngón tay → bàn tay }
+export function rigOf(gltf, jogGltf = null) {
+  const H = prepare(gltf), m0 = H.meshes[0], sk = m0.skeleton, at = {}; sk.bones.forEach((b, i) => { at[b.name] = i; });
+  // hệ gốc của lưới: x sang trái, z lên, y ra sau; cỡ lấy từ ma trận khung chậu
+  H.root.updateMatrixWorld(true); const k = Math.cbrt(_m.multiplyMatrices(sk.bones[at.Bip01_Pelvis].matrixWorld, sk.boneInverses[at.Bip01_Pelvis]).determinant()); let lo = 0; for (const m of H.meshes) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) lo = Math.min(lo, a.getZ(i)); }
+  const lift = -lo * k, S = new THREE.Matrix4().set(k, 0, 0, 0, 0, 0, k, lift, 0, -k, 0, 0, 0, 0, 0, 1), Si = S.clone().invert(), names = BONES.slice(0, 22).map((n) => `Bip01_${n}`);
+  const rest = names.map((n) => new THREE.Vector3().setFromMatrixPosition(_m.multiplyMatrices(S, _m.copy(sk.boneInverses[at[n]]).invert()))), hip = rest[0].y; rest.push(new THREE.Vector3(), new THREE.Vector3()); // hai điểm cầm đồ: đồ dựng quanh gốc toạ độ
+  const grab = (K, into = new Pose()) => { const s2 = K.meshes[0].skeleton, a2 = K.at || (K.at = Object.fromEntries(s2.bones.map((b, i) => [b.name, i]))); names.forEach((n, i) => { const x = _m.multiplyMatrices(s2.bones[a2[n]].matrixWorld, s2.boneInverses[a2[n]]).multiply(K.Si); x.decompose(_p, _r, _s); into.Q.set([_r.x, _r.y, _r.z, _r.w], i * 4); _p.copy(rest[i]).applyMatrix4(x); into.J.set([_p.x, _p.y, _p.z], i * 3); }); return into; };
+  H.Si = Si; const take = (K, clip, n) => { const c = K.gltf.animations.find((a) => a.name === clip), L = []; for (let i = 0; i < n; i++) { applyPose(K, K.gltf, clip, (i / n) * c.duration); L.push(grab(K)); } return L; }; H.gltf = gltf;
+  const [idle] = take(H, 'idle', 1), grip = {}; // ngón tay ở dáng đứng, tính theo bàn tay
+  sk.bones.forEach((b, i) => { if (/_Finger/.test(b.name)) { const h = at[`Bip01_${b.name[6]}_Hand`], X = new THREE.Matrix4().multiplyMatrices(sk.bones[h].matrixWorld, sk.boneInverses[h]).multiply(Si).invert(); grip[i] = X.multiply(new THREE.Matrix4().multiplyMatrices(b.matrixWorld, sk.boneInverses[i])).multiply(Si); } });
+  const foot = () => { let y = 1e9; for (const n of ['L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0']) { H.bones[`Bip01_${n}`].getWorldPosition(_v); y = Math.min(y, _v.y); } return y; }, f0 = foot(); // Minh ngồi ghế (player.js) hạ người bao nhiêu
+  applyPose(H, gltf, 'idle', 0, [['Bip01_L_Thigh', 1.62], ['Bip01_R_Thigh', 1.539], ['Bip01_L_Calf', -1.72], ['Bip01_R_Calf', -1.7888]]); const sitDrop = f0 - foot(), walk = take(H, 'walk', 24); let jog = null;
+  if (jogGltf) { const K = prepare(jogGltf); K.gltf = jogGltf; K.Si = Si; const nm = jogGltf.animations.some((a) => a.name === 'jog') ? 'jog' : 'run'; jog = take(K, nm, 20); K.mixer.stopAllAction(); K.mixer.uncacheRoot(K.root); }
+  H.mixer.stopAllAction(); H.mixer.uncacheRoot(H.root);
+  // chân chạm đất: nâng hạ cả người cho bàn chân thấp nhất trùng với lúc đứng, và bỏ phần trôi ngang của hoạt hình gốc
+  const ground = Math.min(idle.J[B.L_Foot * 3 + 1], idle.J[B.R_Foot * 3 + 1]), low = Math.min(...walk.map((p) => Math.min(p.J[B.L_Foot * 3 + 1], p.J[B.R_Foot * 3 + 1]))); for (const p of walk) p.move(0, ground - low, 0);
+  return { stand: idle, walk: evenSteps(walk), jog: jog && evenSteps(jog), seat: idle.J[1] + sitDrop, sitDrop, rest, hip, S, grip, at, H };
 }
 
-// Vật liệu Lambert có skinning từ texture hoạt hình, theo từng instance (aAnim.x = hàng khung hình).
-export const SKIN_PARS = /* glsl */`
-  attribute vec4 aSkinI; attribute vec4 aSkinW; attribute vec4 aAnim; attribute vec4 aLook; uniform highp sampler2D uAnimTex;
-  mat4 hnBone(float b, float f) { int x = int(b + 0.5) * 4, y = int(f + 0.5); return mat4(texelFetch(uAnimTex, ivec2(x, y), 0), texelFetch(uAnimTex, ivec2(x + 1, y), 0), texelFetch(uAnimTex, ivec2(x + 2, y), 0), texelFetch(uAnimTex, ivec2(x + 3, y), 0)); }
-  mat4 hnSkin1(float f) { return aSkinW.x * hnBone(aSkinI.x, f) + aSkinW.y * hnBone(aSkinI.y, f) + aSkinW.z * hnBone(aSkinI.z, f) + aSkinW.w * hnBone(aSkinI.w, f); }
-  mat4 hnSkin() { float f = floor(aAnim.x), k = aAnim.x - f; mat4 a = hnSkin1(f); if (k < 0.02) return a; return a * (1.0 - k) + hnSkin1(f + 1.0) * k; }
-  // vóc dáng: nặn ngay trên lưới gốc trước khi uốn xương. y: dáng nữ (vai hẹp, eo nhỏ, hông nở), w: bụng
-  vec3 hnBody(vec3 p, float unit) { float h = p.z / unit, f = aLook.y, b = aLook.w; float sh = exp(-pow((h - 0.36) / 0.16, 2.0)), wa = exp(-pow((h - 0.12) / 0.11, 2.0)), hi = exp(-pow((h + 0.04) / 0.12, 2.0));
-    p.x *= 1.0 + f * (-0.13 * sh - 0.1 * wa + 0.07 * hi) + b * 0.12 * wa; p.y *= 1.0 + f * (-0.08 * wa + 0.08 * hi) + b * (0.42 * wa + 0.15 * hi); return p; }`;
+// Gộp các mảnh lưới theo vật liệu (thân, đầu, tóc), mỗi vật liệu một lệnh vẽ. Đỉnh ở dáng gốc, hệ người, kèm vùng cơ thể (aReg) để shader mặc quần áo:
+//   x: độ cao (-1 gót, 0 hông, 0,69 cổ) · y: dọc cánh tay (0 thân, 0,5 khuỷu, 1 cổ tay, trên 1 bàn tay) · z: dọc chân (0 háng, 1 cổ chân, trên 1 bàn chân)
+export function bodyGeometry(gltf, R) {
+  const H = R.H.gltf === gltf ? R.H : prepare(gltf), byMat = new Map(), J = R.rest, seg = (v, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; return ((v.x - a.x) * dx + (v.y - a.y) * dy + (v.z - a.z) * dz) / (dx * dx + dy * dy + dz * dz); };
+  for (const m of H.meshes) { const k = m.material.name || m.material.uuid; let e = byMat.get(k); if (!e) byMat.set(k, (e = { material: m.material, parts: [] })); e.parts.push(m); }
+  const out = [], v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), nm = new THREE.Matrix3().setFromMatrix4(R.S), g3 = new THREE.Matrix3(), t = new THREE.Vector3();
+  for (const e of byMat.values()) {
+    let nv = 0, ni = 0; for (const m of e.parts) { nv += m.geometry.attributes.position.count; ni += m.geometry.index.count; }
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), si = new Uint8Array(nv * 4), sw = new Float32Array(nv * 4), reg = new Float32Array(nv * 3), idx = new Uint16Array(ni); let vo = 0, io = 0;
+    for (const m of e.parts) {
+      const a = m.geometry.attributes, bones = m.skeleton.bones;
+      for (let i = 0; i < a.position.count; i++, vo++) {
+        v.fromBufferAttribute(a.position, i).applyMatrix4(R.S); n.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); const W = new Map(); let gw = 0; const g = new THREE.Vector3(), gn = new THREE.Vector3();
+        for (let c = 0; c < 4; c++) { const w = a.skinWeight.getComponent(i, c); if (w <= 0) continue; const bi = a.skinIndex.getComponent(i, c), nb = boneOf(bones[bi].name); W.set(nb, (W.get(nb) || 0) + w); gw += w; const f = R.grip[bi]; if (f) { g.addScaledVector(q.copy(v).applyMatrix4(f), w); gn.addScaledVector(t.copy(n).applyMatrix3(g3.setFromMatrix4(f)), w); } else { g.addScaledVector(v, w); gn.addScaledVector(n, w); } }
+        g.multiplyScalar(1 / gw); gn.normalize(); const L = [...W].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = L.reduce((s, x) => s + x[1], 0); // xương nặng ký đứng trước: shader dừng sớm khi hết trọng số
+        pos.set([g.x, g.y, g.z], vo * 3); nrm.set([gn.x, gn.y, gn.z], vo * 3); uv[vo * 2] = a.uv.getX(i); uv[vo * 2 + 1] = a.uv.getY(i); L.forEach(([b, w], c) => { si[vo * 4 + c] = b; sw[vo * 4 + c] = w / sum; });
+        const b0 = L[0][0], s = v.x > 0 ? 'L_' : 'R_'; reg[vo * 3] = (v.y - R.hip) / R.hip;
+        if (b0 >= B.L_UpperArm && b0 < B.L_Thigh && b0 !== B.R_Clavicle) { const u = J[B[s + 'UpperArm']], f = J[B[s + 'Forearm']], h = J[B[s + 'Hand']]; const k1 = seg(v, u, f), k2 = seg(v, f, h); reg[vo * 3 + 1] = k1 < 1 ? Math.max(0.01, k1 * 0.5) : Math.min(1.5, 0.5 + k2 * 0.5); }
+        if (b0 >= B.L_Thigh) { const u = J[B[s + 'Thigh']], f = J[B[s + 'Foot']]; reg[vo * 3 + 2] = b0 % 4 === 0 || b0 % 4 === 1 ? 1.2 : Math.max(0.01, Math.min(1.1, seg(v, u, f))); }
+      }
+      const I = m.geometry.index, base = vo - a.position.count; for (let i = 0; i < I.count; i++) idx[io++] = I.array[i] + base;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aSkinI', new THREE.BufferAttribute(si, 4)); geo.setAttribute('aSkinW', new THREE.BufferAttribute(sw, 4)); geo.setAttribute('aReg', new THREE.BufferAttribute(reg, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1e5); out.push({ geo, map: e.material.map, name: e.material.name });
+  }
+  return out;
+}
