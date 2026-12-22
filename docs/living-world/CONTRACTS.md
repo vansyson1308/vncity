@@ -24,6 +24,10 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 - Người ở ghế mà đang bận nơi khác: thêm pid vào `crowd.away`.
 - Nhớ: `sim.memory.meet(pid)`, `.like(pid, ±)`, `.learn(pid, loại, { w, src, x })`, `.recall(pid, loại)`, `.level(pid)` 0 lạ, 1 biết mặt, 2 quen, 3 thân. `src` là `thay` nếu tự thấy, hoặc pid của người kể. Người chỉ được biết điều họ đã thấy, nghe, hoặc được kể.
 - Nói: `sim.say(a, [vi, en], giây)`.
+- Phản ứng còn nhận: `to: {x, z}` bước tới chỗ ấy (đi bằng chân, chuyến đi đứng chờ), `pri` 0 trò chuyện, 1 chào, 2 giật mình trước sự kiện (mặc định), 3 truyện: đang diễn việc quan trọng hơn thì trả `null`. Đoạn chưa có trong kho tư thế thì tự lùi về đoạn gần nghĩa.
+- Lòng người, `sim.by.mind`: `.mood(pid)` -1..1, `.why(pid)` cớ nặng nhất `{ type, who, vi, en }`, `.like(pid)` thiện cảm với mình kể cả phần nghe kể, `.heard(pid)` tin đã nghe `[{ k, hop, tu, la, tone, line, mine }]`, `.tie(p, q)` hai người quen nhau thế nào, `.murmur()` mấy cặp đang rì rầm quanh mình (cho tiếng), `.onReact((a, re, e) => ...)` ai vừa làm gì (`re.ten`: cau, cuoi, giat, gat, vay..., `re.mat` nét mặt), `.peek(pid)` xem trong đầu một người.
+- `a.mua`: 0 còn chần chừ trước mưa, 1 đã chạy, để trống là bình thường. Ghi bởi `sim/mind-mua.js`.
+- Tin đồn: tính lại từ nhân chứng, tối đa ba bậc quen, tin xấu một bậc. Việc nào cần thành tin thì phát trên bus như thường, ai nhìn thấy là nhân chứng.
 
 ## Sự kiện: `sim.bus`
 

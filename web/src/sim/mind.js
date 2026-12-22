@@ -15,6 +15,7 @@ import { Social } from './social.js';
 for (const [k, v] of Object.entries({ toi_gan: { r: 0, v: 0, a: 0, nho: 0 }, can_nhan: { r: 7, tai: 1, v: -0.02, a: 0.08, nho: 0 } })) if (!EV[k]) EV[k] = v; // toi_gan: mình lại gần ai đó · can_nhan: có người buông lời cằn nhằn
 export const ROS = { low: 6, medium: 10, high: 14 }, RAYS = 3, RANGE = 26, NOTICE = 0.16; // số người để ý theo chất lượng · tia mỗi khung · trong bao nhiêu mét · chú ý tới mức nào thì phản ứng
 const SIT = new Set(['sit', 'tea', 'sitphone', 'sitwork']), BUSY = new Set(['work', 'sitwork']);
+const KHO = { wave: 'vay', startle: 'giatminh', point: 'chi', cover: 'chedau', chat: 'khoatay', cross: 'chong', pickup: 'nhat' }; // tên trong kho tư thế của tổ thân thể (actors/pose.js), có thì dùng
 // đoạn hoạt hình chưa có thì lùi về đoạn gần nghĩa nhất; người đang ngồi thì không được bật dậy. null: giữ nguyên dáng đang có
 const BACK = { wave: 'talk', cover: 'phone', point: 'talk', pickup: 'work', chat: 'talk', cross: 'lean', startle: null, nod: null }, BACKSIT = { wave: 'tea', phone: 'sitphone', chat: 'tea', point: 'tea', work: 'sitwork' };
 
@@ -41,7 +42,11 @@ export class Mind {
 
   vip(a) { return this.sim.g.crowd.vip.includes(a); }
   sits(a) { return a.sat || SIT.has(a.clip); }
-  clip(a, k) { const R = this.sim.g.crowd.bake ? this.sim.g.crowd.bake.ranges : null; if (!R) return k; if (this.sits(a)) { const s = `sit${k}`; return R[s] ? s : SIT.has(k) ? k : BACKSIT[k]; } return R[k] ? k : BACK[k] || undefined; }
+  clip(a, k) {
+    const R = this.sim.g.crowd.bake ? this.sim.g.crowd.bake.ranges : null; if (!R) return k; const v = KHO[k] || k;
+    if (this.sits(a)) return R[`sit${k}`] ? `sit${k}` : R[`ngoi_${v}`] ? `ngoi_${v}` : SIT.has(k) ? k : BACKSIT[k];
+    return R[k] ? k : R[v] ? v : BACK[k] || undefined;
+  }
   of(a) { let M = this.M.get(a.pid); if (!M) { M = { pid: a.pid, a, b: a.b, att: 0, attT: 0, next: this.sim.clock.play + hash(a.b.s, 180) * 0.25, q: [], seq: [], cur: null, cool: 0, look: 0, use: 0 }; this.M.set(a.pid, M); if (this.M.size > 160) this.sweep(); } if (M.a !== a) { M.a = a; M.seq.length = 0; M.cur = null; } M.use = this.sim.clock.play; return M; }
   sweep() { const now = this.sim.clock.play; for (const [k, M] of this.M) if (now - M.use > 30) this.M.delete(k); }
   heart(a) { let m = this.moods.get(a.pid); if (!m) { this.moods.set(a.pid, (m = blank())); if (this.moods.size > 200) this.moods.delete(this.moods.keys().next().value); } a.mood = m; return m; }
