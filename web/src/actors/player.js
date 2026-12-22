@@ -24,6 +24,8 @@ export function stripRootMotion(clips) {
 }
 export function tintMasked(g, tint) { for (let i = 0; i < g.count; i++) { const k = g.col[i * 4 + 3]; if (k > 0) { g.col[i * 4] *= lerp(1, tint[0], k); g.col[i * 4 + 1] *= lerp(1, tint[1], k); g.col[i * 4 + 2] *= lerp(1, tint[2], k); } } return g; }
 
+// ngồi ghế thấp, tay phải cầm cốc trà (cùng tư thế 'tea' của crowd.js)
+const SIT_POSE = [['Bip01_L_Thigh', 1.62], ['Bip01_R_Thigh', 1.54], ['Bip01_L_Calf', -1.72], ['Bip01_R_Calf', -1.79], ['Bip01_L_UpperArm', -0.6], ['Bip01_L_Forearm', -0.5], ['Bip01_R_UpperArm', -0.75], ['Bip01_R_Forearm', -1.65], ['Bip01_Spine', 0.12]];
 const _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _v = new THREE.Vector3();
 
 export class Player {
@@ -73,6 +75,7 @@ export class Player {
   }
 
   toggleBike() {
+    if (this.mode === 'sit') this.stand();
     if (this.mode === 'bike') {
       if (Math.abs(this.speed) > 3) return 'fast';
       this.mode = 'walk'; this.bikePos.x = this.pos.x; this.bikePos.z = this.pos.z; this.bikePos.y = this.y; this.bikePos.yaw = this.yaw; this.speed = 0;
@@ -88,9 +91,14 @@ export class Player {
   }
 
   update(dt, input, camYaw) {
-    if (this.mode === 'bike') this.updateBike(dt, input, camYaw); else this.updateWalk(dt, input, camYaw);
+    if (this.mode === 'sit') { this.speed = 0; if (Math.hypot(input.move.x, input.move.y) > 0.4) this.stand(); }
+    else if (this.mode === 'bike') this.updateBike(dt, input, camYaw); else this.updateWalk(dt, input, camYaw);
     this.sync(dt);
   }
+
+  // ngồi xuống một chiếc ghế nhựa ở (x, z), mặt quay về yaw; bấm hướng đi là đứng dậy
+  sit(x, z, yaw, stool) { this.back = [this.pos.x, this.pos.z]; this.mode = 'sit'; this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.stoolMesh = stool; stool.visible = true; stool.position.set(x, this.nav.groundY(x, z, this.y), z); }
+  stand() { if (this.mode !== 'sit') return; this.mode = 'walk'; this.stoolMesh.visible = false; const p = this._col; [p.x, p.z] = this.back; this.nav.collide(p, 0.3, false, this.y); this.pos.x = p.x; this.pos.z = p.z; this.onStand && this.onStand(); }
 
   // Đi bộ: tăng, giảm tốc với gia tốc có hạn của người thật (3,5 và 5,5 m/s²), không đổi vận tốc tức thời.
   updateWalk(dt, input, camYaw) {
@@ -109,7 +117,7 @@ export class Player {
     this.y = damp(this.y, this.nav.groundY(p.x, p.z, this.y), 14, dt);
     this.lean = 0; this.pitch = 0; this.accel = 0;
     // nhịp bước chân cho âm thanh
-    if (this.speed > 0.4) { this.stepPhase += dt * (this.speed < 2 ? this.speed / 1.01 / 0.6 : this.speed / 2.4 / 0.385); if (this.stepPhase >= 1) { this.stepPhase -= 1; this.onStep && this.onStep(this.speed); } }
+    if (this.speed > 0.4) { this.stepPhase += dt * (this.speed < 2 ? this.speed / 1.01 / 0.6 : this.speed / 2.4 / 0.385); if (this.stepPhase >= 1) { this.stepPhase -= 1; this.stepSide = !this.stepSide; this.onStep && this.onStep(this.speed); } }
   }
 
   // Xe máy: lực thật theo đơn vị SI (actors/physics.js). W vặn ga vừa, Shift mở hết ga, S phanh vừa (đứng yên thì lùi bằng chân),
@@ -177,12 +185,14 @@ export class Player {
     A.idle.setEffectiveWeight(w.idle); A.walk.setEffectiveWeight(w.walk); A.jog.setEffectiveWeight(w.jog); A.run.setEffectiveWeight(w.run);
     A.walk.timeScale = clamp(s / CLIP_SPEED.walk, 0.7, 1.7); A.jog.timeScale = clamp(s / CLIP_SPEED.jog, 0.8, 1.6); A.run.timeScale = clamp(s / CLIP_SPEED.run, 0.9, 1.9);
     this.mixer.update(dt);
+    { const h = this.bones.Bip01_Head; if (h) h.scale.setScalar(this.headless ? 0.001 : 1); } // nhìn bằng mắt mình: giấu đầu, vẫn thấy tay lái, chân bước, bóng mình
     if (riding) {
       this.model.position.set(0, -0.09, -0.3);
       for (const [name, a] of RIDE_POSE) { const b = this.bones[name]; if (b) b.quaternion.multiply(_q.setFromAxisAngle(_z, a)); }
       this.bike.position.copy(r.position); this.bike.rotation.set(0, this.yaw - Math.PI / 2, 0); this.bike.rotateZ(this.pitch || 0); this.bike.rotateX(this.lean + wob);
     } else {
-      this.model.position.set(0, 0, 0);
+      const sit = this.mode === 'sit'; this.model.position.set(0, sit ? this.sitDrop || -0.5 : 0, 0);
+      if (sit) for (const [name, a] of SIT_POSE) { const b = this.bones[name]; if (b) b.quaternion.multiply(_q.setFromAxisAngle(_z, a)); }
       this.bike.position.set(this.bikePos.x, this.nav.groundY(this.bikePos.x, this.bikePos.z, this.bikePos.y ?? 0), this.bikePos.z); this.bike.rotation.set(0.17, this.bikePos.yaw - Math.PI / 2, 0);
     }
     if (this.guest) { // khách lên, xuống xe: bước ngang từ bên phải (phía vỉa hè) vào yên sau

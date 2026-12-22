@@ -33,13 +33,13 @@ export class Weather {
     this.sky = sky; this.calm = calm; this.v = { ...STATES.clear }; this.from = { ...this.v }; this.to = 'clear'; this.t = 0; this.ease = 1; this.left = 200 + Math.random() * 160; this.queue = [];
     this.wet = 0; this.puddle = 0; this.coat = 0; this.flash = 0; this.strikeT = 6; this.onThunder = null; this.onState = null; this.source = ''; this.windA = 0.6;
     sky.wxLive = true; this.build(scene, quality); this.setMode(mode, true);
-    if (pin) this.pin(pin); else this.jump(this.fairState());
+    if (pin) this.pin(pin); else this.jump(this.fairState(true)); // buổi chiều đầu tiên luôn trong
   }
   // ghim một cảnh thời tiết (tham số wx, chụp ảnh, kiểm thử): after_rain = vừa tạnh, đường còn ướt
   pin(name) { const wetAfter = name === 'after_rain'; this.pinned = true; this.jump(wetAfter ? 'after' : name === 'rain' ? 'pour' : STATES[name] ? name : 'clear'); if (wetAfter) { this.wet = 0.92; this.puddle = 0.8; this.coat = 0.2; } else if (this.v.rain > 0.05) { this.wet = 1; this.puddle = clamp(0.35 + this.v.rain, 0, 1); this.coat = 1; } this.left = Infinity; this.apply(0); }
   jump(s) { this.to = s; this.v = { ...STATES[s] }; this.from = { ...this.v }; this.t = 1; this.ease = 1; this.apply(0); }
   go(s, ease, hold) { this.from = { ...this.v }; this.to = s; this.t = 0; this.ease = ease; this.left = ease + hold; if (this.onState) this.onState(s); }
-  fairState() { const h = this.sky.hours, r = Math.random(); if (h > 4.6 && h < 7.4) return r < 0.7 ? 'mist' : 'haze'; return r < 0.42 ? 'clear' : r < 0.78 ? 'haze' : 'cloudy'; }
+  fairState(first) { const h = this.sky.hours, r = Math.random(); if (first && h > 15 && h < 19) return 'clear'; if (h > 4.6 && h < 7.4) return r < 0.7 ? 'mist' : 'haze'; return r < 0.42 ? 'clear' : r < 0.78 ? 'haze' : 'cloudy'; }
   storm() { this.pinned = false; this.queue = STORM.slice(); this.left = 0; }
 
   setMode(mode, first) {

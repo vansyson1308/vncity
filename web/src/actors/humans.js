@@ -74,12 +74,12 @@ export function bakeAnimation(gltf, clips, fps = 24) {
   const data = new Float32Array(rows * nb * 16), heads = new Float32Array(rows * 3), m = new THREE.Matrix4(), bm = new THREE.Matrix4();
   let row = 0;
   const footY = () => { let y = 1e9; for (const n of ['Bip01_L_Foot', 'Bip01_R_Foot', 'Bip01_L_Toe0', 'Bip01_R_Toe0']) if (H.bones[n]) { H.bones[n].getWorldPosition(_v); y = Math.min(y, _v.y); } return y; };
-  applyPose(H, gltf, 'idle', 0); const foot0 = footY(), drop = new THREE.Matrix4();
+  applyPose(H, gltf, 'idle', 0); const foot0 = footY(), drop = new THREE.Matrix4(), drops = {};
   for (const [name, frames, src = name, extra = null] of clips) {
     const clip = gltf.animations.find((a) => a.name === src), dur = clip ? clip.duration : 1; let dy = 0;
     for (let f = 0; f <= frames; f++) {
       applyPose(H, gltf, src, frames > 1 ? ((f % frames) / frames) * dur : 0, extra);
-      if (extra && f === 0) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); }
+      if (extra && f === 0) { dy = foot0 - footY(); drop.makeTranslation(0, dy, 0); drops[name] = dy; }
       const sk = mesh0.skeleton;
       for (let b = 0; b < nb; b++) {
         bm.fromArray(sk.boneMatrices, b * 16);
@@ -119,7 +119,7 @@ export function bakeAnimation(gltf, clips, fps = 24) {
   }
   // đơn vị của lưới gốc: đỉnh thấp nhất (gót chân) ở -1
   let lo = 0; for (const g of groups) { const a = g.geo.attributes.position.array; for (let i = 2; i < a.length; i += 3) lo = Math.min(lo, a[i]); }
-  return { tex, ranges, bones: nb, rows, heads, groups, unit: -lo || 1 };
+  return { tex, ranges, bones: nb, rows, heads, groups, drops, unit: -lo || 1 };
 }
 
 // Vật liệu Lambert có skinning từ texture hoạt hình, theo từng instance (aAnim.x = hàng khung hình).

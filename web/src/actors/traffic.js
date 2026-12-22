@@ -180,6 +180,7 @@ export class Traffic {
           }
         }
       }
+      if (this.train && this.train.blocks(a.x, a.z, a.y, tx, tz)) { target = 0; blocked = true; a.wait = 0; } // tàu qua: cả phố đứng đợi
       // người chơi: né khi đi bộ, giữ khoảng cách khi cùng chạy xe
       if (Math.abs(player.y - a.y) < 2) {
         const dx = px - a.x, dz = pz - a.z, f = dx * tx + dz * tz, s = dx * rx + dz * rz, wsum = a.r + pr + 0.35;

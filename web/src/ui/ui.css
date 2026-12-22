@@ -21,7 +21,12 @@ button { font: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color:
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #hud > *, #hud button { pointer-events: auto; }
-#hud.photo > *:not(#bubble) { display: none !important; }
+#hud.photo > *:not(#bubble):not(#photobar):not(#toast) { display: none !important; }
+#photobar { display: none; position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); align-items: center; gap: 12px; } #hud.photo #photobar { display: flex; } #ph-hint { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); white-space: nowrap; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.9); opacity: .85; }
+/* ẩn giao diện: chỉ còn thế giới; lời mời hành động, lời nói và nút cảm ứng vẫn hiện khi cần, nút cài đặt mờ ở góc để quay lại */
+#hud.pure #topleft, #hud.pure #compass, #hud.pure #minimap, #hud.pure #street, #hud.pure #speedo, #hud.pure #fare, #hud.pure #topright > :not(#b-set) { display: none !important; } #hud.pure #b-set { opacity: .28; } #hud.pure #b-set:hover, #hud.pure #b-set:focus { opacity: 1; } #hud.pure #touchbtns { opacity: .45; }
+#photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 10px; }
+.pol { background: #fffdf7; padding: 8px 8px 10px; border-radius: 3px; box-shadow: 0 3px 12px rgba(60,40,10,.28); font-size: 12.5px; line-height: 1.35; } .pol:nth-child(3n) { transform: rotate(.7deg); } .pol:nth-child(3n+1) { transform: rotate(-.6deg); } .pol img, .pol .blank { display: flex; width: 100%; aspect-ratio: 3/2; object-fit: cover; align-items: center; justify-content: center; font-size: 34px; background: #ddd3bd; margin-bottom: 7px; } .pol b { color: var(--ink); display: block; font-size: 13.5px; } .pol.no { opacity: .72; } .pol.no .blank { filter: grayscale(1); opacity: .5; } .pol.no span { font-style: italic; }
 .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(247,241,227,.94); color: var(--dark); padding: 6px 12px; border-radius: 999px; font-size: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 #topleft { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; flex-wrap: wrap; max-width: 46vw; }
 #topright { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; }

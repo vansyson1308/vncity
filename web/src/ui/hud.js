@@ -17,7 +17,7 @@ export class Hud {
     const tb = (id, name) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); input.press(name); });
     tb('t-horn', 'horn'); tb('t-use', 'interact'); tb('t-bike', 'mount');
     $('t-run').addEventListener('pointerdown', () => { input.runToggle = !input.runToggle; $('t-run').classList.toggle('on', input.runToggle); });
-    tb('b-map', 'map'); tb('b-photo', 'photo'); tb('b-time', 'time'); tb('b-book', 'book'); $('b-set').addEventListener('click', () => input.press('settings'));
+    tb('b-map', 'map'); tb('b-photo', 'photo'); tb('b-time', 'time'); tb('b-book', 'book'); tb('ph-shoot', 'interact'); tb('ph-close', 'back'); $('ph-in').addEventListener('click', () => { input.zoom -= 2; }); $('ph-out').addEventListener('click', () => { input.zoom += 2; }); $('b-set').addEventListener('click', () => input.press('settings'));
   }
   show() { $('hud').classList.remove('hidden'); }
   open(id) { this.close(); $(id).classList.remove('hidden'); this.modal = id; this.input.enabled = false; if (document.pointerLockElement) document.exitPointerLock(); }
@@ -97,11 +97,21 @@ export class Hud {
       for (const it of items) { const ok = passport.visited.has(it.id), s = document.createElement('div'); s.className = 'st' + (ok ? ' ok' : ''); const i = document.createElement('i'); i.textContent = it.icon; const sp2 = document.createElement('span'); sp2.textContent = ok ? (it.name[L] || it.name.vi) : '? ? ?'; s.append(i, sp2); grid.appendChild(s); }
       d.appendChild(grid); el.appendChild(d);
     }
-    this.open('book');
+    $('k-albumn').textContent = Object.keys(passport.flags.moments || {}).length; this.open('book');
   }
-  openSettings(quality, audio, weather, perf) {
+  // cuốn sổ khoảnh khắc: ảnh người chơi tự chụp; trang trống ghi lời mách
+  openAlbum(moments, list) {
+    const k = lang() === 'en' ? 1 : 0, el = $('photos'); el.innerHTML = '';
+    for (const m of [...list].sort((a, b) => (moments.found[b.id] !== undefined) - (moments.found[a.id] !== undefined))) {
+      const ok = moments.found[m.id] !== undefined, src = ok && moments.thumb(m.id), d = document.createElement('div'); d.className = 'pol' + (ok ? '' : ' no');
+      if (src) { const i = document.createElement('img'); i.src = src; i.alt = m.name[k]; d.appendChild(i); } else { const i = document.createElement('div'); i.className = 'blank'; i.textContent = ok ? m.icon : '?'; d.appendChild(i); }
+      const b = document.createElement('b'); b.textContent = ok ? m.name[k] : '···'; const s = document.createElement('span'); s.textContent = ok ? m.note[k] : m.hint[k]; d.append(b, s); el.appendChild(d);
+    }
+    this.open('album');
+  }
+  openSettings(quality, audio, weather, perf, view = {}) {
     const mark = (id, attr, val) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle('on', b.dataset[attr] === String(val)));
-    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather);
+    mark('s-quality', 'q', quality); mark('s-sound', 'v', audio.enabled ? 1 : 0); mark('s-music', 'v', audio.music ? 1 : 0); mark('s-lang', 'l', lang()); mark('s-weather', 'w', weather); mark('s-view', 'v', view.first ? 1 : 0); mark('s-motion', 'v', view.calm ? 0 : 1); mark('s-hud', 'v', view.pure ? 1 : 0);
     $('s-perf').textContent = perf; this.open('settings');
   }
 }
