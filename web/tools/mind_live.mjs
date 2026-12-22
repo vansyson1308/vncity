@@ -5,7 +5,7 @@ import { Buffer } from 'node:buffer';
 import { launch } from './postcards.mjs';
 const [out = 'shots', ...only] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const S = {
-  coi: 'h=9&at=100,-380&yaw=0.3', riram: 'h=16&at=100,-380&yaw=0.3', mua: 'h=15&at=100,-380&yaw=0.3', xem: 'h=16&at=100,-380&yaw=0.3', quen: 'h=9&at=100,-380&yaw=0.3', gap: 'h=16.5&at=100,-380&yaw=0.3',
+  coi: 'h=9&at=100,-380&yaw=0.3', riram: 'h=19&at=-28,-700&yaw=0.3', mua: 'h=15&at=100,-380&yaw=0.3', xem: 'h=16&at=100,-380&yaw=0.3', quen: 'h=9&at=100,-380&yaw=0.3', gap: 'h=16.5&at=100,-380&yaw=0.3',
 };
 const names = Object.keys(S).filter((k) => !only.length || only.includes(k)); let bad = 0; const { browser, url, close } = await launch();
 for (const name of names) {

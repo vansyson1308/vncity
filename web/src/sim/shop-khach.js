@@ -4,25 +4,29 @@
 import { hash } from '../core/util.js';
 import { noi } from './shop-lines.js';
 
+const motSuat = (q) => q.kind !== 'trada' && q.kind !== 'bia'; // hàng ăn, cà phê: một người một suất; trà đá với bia thì lát nữa gọi thêm
+
 export class Khach {
-  constructor(shop) { this.s = shop; this.m = new Map(); this.t = 0; this.re = []; this.n = 0; }
+  constructor(shop) { this.s = shop; this.m = new Map(); this.t = 0; this.re = []; this.n = 0; this.luc = new Map(); } // luc: ai gọi món lần cuối lúc nào, để đứng lên nhặt cái ghế rồi ngồi lại, hay mình đi một vòng quay về, thì không gọi lại suất nữa
   ban(q) { const k = this.m.get(q); return k ? k.hang.reduce((n, o) => n + o.t, 0) : 0; } // còn bao nhiêu giây nữa chủ mới rảnh tay
   update(dt, x, z) {
     const sim = this.s.sim, C = sim.g.crowd; if (sim.g.story.busy) return;
     if ((this.t -= dt) <= 0) {
       this.t = 0.4; let n = 0; const giu = new Set(); for (const e of this.s.gan) { if (n >= 2 || e.d > 22) break; if (!e.S.mo || !e.q.K.ngoi || e.q.kind === 'cattoc') continue; n++; giu.add(e.q); this.xem(e, C); this.moi(e, C); } for (const q of this.m.keys()) if (!giu.has(q)) this.m.delete(q); this.theo(C);
     }
-    for (const [q, k] of this.m) { const o = k.hang[0]; if (!o) continue; if (!o.dang) { const a = this.s.chuQuan(q); if (a && a.re && a.re.clip && a.re.t > 0.2) continue; o.dang = true; if (a) sim.react(a, { t: o.t, clip: this.s.tayLam(a), look: o.a, v: 0 }, o.e); } o.t -= dt; if (o.t <= 0) { k.hang.shift(); const c = k.co.get(o.a.pid); if (c) this.hen(c); sim.react(o.a, { t: 2.5, clip: 'tea', look: o.a.re ? undefined : null }, o.e); } }
+    for (const [q, k] of this.m) { const o = k.hang[0]; if (!o) continue; if (!o.dang) { const a = this.s.chuQuan(q); if (a && a.re && a.re.clip && a.re.t > 0.2) continue; o.dang = true; if (a) sim.react(a, { t: o.t, clip: this.s.tayLam(a), look: o.a, v: 0 }, o.e); } o.t -= dt; if (o.t <= 0) { k.hang.shift(); const c = k.co.get(o.a.pid); if (c) this.hen(c, q); sim.react(o.a, { t: 2.5, clip: 'tea', look: o.a.re ? undefined : null }, o.e); } }
   }
   xem(e, C) {
     const q = e.q, sim = this.s.sim, k = this.m.get(q) || { co: new Map(), hang: [], moi: true }, gio = new Set(), P = sim.g.player.pos; this.m.set(q, k);
     for (const a of C.all) { if (!a.b || a.pid === e.S.pid || (a.x - q.x) ** 2 + (a.z - q.z) ** 2 > 20) continue; const ngoi = a.seat || a.sat || (a.spot && a.trip && a.trip.wait > 0 && a.trip.dir < 0); if (!ngoi || !q.v.seats.some((s) => a.spot && !a.seat ? s === a.spot : s.role !== 1 && s.role !== 3 && (s.x - a.x) ** 2 + (s.z - a.z) ** 2 < 0.2)) continue; gio.add(a.pid);
-      if (!k.co.has(a.pid)) { k.co.set(a.pid, { a, st: 'cho', t: sim.clock.play + (k.moi ? 12 + 90 * hash(a.b.s, 451) : 1.5 + 3 * hash(a.b.s, 450)) }); continue; } const c = k.co.get(a.pid); c.a = a;
-      if (c.st === 'cho' && sim.clock.play > c.t) { c.st = 'goi'; const ret = q.kind === 'trada' && sim.clock.cold > 0.45, het = q.kind === 'trada' && !ret && this.s.con1(q, 'da') < 1, cau = noi(ret ? 'goi_ret' : q.kind === 'trada' ? 'goi' : q.kind === 'bia' && c.n ? 'goi_bia_nua' : `goi_${q.kind}`, a.b, {}, sim.clock.day); if (cau[0] && !het && Math.hypot(P.x - a.x, P.z - a.z) < 14) sim.say(a, cau, 2.6); const ev = sim.bus.emit('mua_hang', { x: a.x, z: a.z, who: a.pid, to: e.S.pid, mag: 0.3 }); if (k.hang.length < 4) k.hang.push({ a, t: q.kind === 'trada' || q.kind === 'bia' ? 3.5 : 6, e: ev }); } }
-    for (const [pid, c] of k.co) if (!gio.has(pid)) { k.co.delete(pid); k.hang = k.hang.filter((o) => o.a.pid !== pid); if ((c.st !== 'cho' || c.n) && C.people.includes(c.a) && Math.hypot(P.x - c.a.x, P.z - c.a.z) < 14) { sim.say(c.a, noi('tra', c.a.b, {}, sim.clock.day), 2.2); const f = this.s.chuQuan(q, e.S); if (f && !f.re) sim.react(f, { t: 1.8, look: c.a }, null); } }
+      if (!k.co.has(a.pid)) { const l = this.luc.get(a.pid); k.co.set(a.pid, { a, st: motSuat(q) && l !== undefined && sim.clock.play - l < 900 ? 'an' : 'cho', t: sim.clock.play + (k.moi ? 12 + 90 * hash(a.b.s, 451) : 1.5 + 3 * hash(a.b.s, 450)) }); continue; } const c = k.co.get(a.pid); c.a = a; c.di = 0;
+      if (c.st === 'cho' && sim.clock.play > c.t) { c.st = 'goi'; c.no = true; if (this.luc.size > 400) this.luc.clear(); this.luc.set(a.pid, sim.clock.play); const ret = q.kind === 'trada' && sim.clock.cold > 0.45, het = q.kind === 'trada' && !ret && this.s.con1(q, 'da') < 1, cau = noi(ret ? 'goi_ret' : q.kind === 'trada' ? 'goi' : q.kind === 'bia' && c.n ? 'goi_bia_nua' : `goi_${q.kind}`, a.b, {}, sim.clock.day); if (cau[0] && !het && Math.hypot(P.x - a.x, P.z - a.z) < 14) sim.say(a, cau, 2.6); const ev = sim.bus.emit('mua_hang', { x: a.x, z: a.z, who: a.pid, to: e.S.pid, mag: 0.3 }); if (k.hang.length < 4) k.hang.push({ a, t: q.kind === 'trada' || q.kind === 'bia' ? 3.5 : 6, e: ev }); } }
+    /* rời ghế chưa chắc là về: có khi chỉ đứng lên nhặt đồ, chạy mưa. Đi khỏi quán quá sáu mét, hoặc khuất hẳn, mới là trả tiền ra về */
+    for (const [pid, c] of k.co) { if (gio.has(pid)) continue; const a = C.people.find((p) => p.pid === pid), t = sim.clock.play; c.di = c.di || t; const d = a ? Math.hypot(a.x - q.x, a.z - q.z) : 99; if (a && d < 6 && t - c.di < 40) continue;
+      k.co.delete(pid); k.hang = k.hang.filter((o) => o.a.pid !== pid); if (c.no && a && Math.hypot(P.x - a.x, P.z - a.z) < 14) { sim.say(a, noi('tra', a.b, {}, sim.clock.day), 2.2); const f = this.s.chuQuan(q, e.S); if (f && !f.re) sim.react(f, { t: 1.8, look: a }, null); } }
     k.moi = false;
   }
-  hen(c) { c.n = (c.n || 0) + 1; c.st = 'cho'; c.t = this.s.sim.clock.play + 80 + 120 * hash(c.a.b.s ^ c.n, 452); } // uống hết cốc này thì lát nữa gọi thêm
+  hen(c, q) { c.n = (c.n || 0) + 1; if (motSuat(q)) { c.st = 'an'; return; } c.st = 'cho'; c.t = this.s.sim.clock.play + 80 + 120 * hash(c.a.b.s ^ c.n, 452); } // uống hết cốc này thì lát nữa gọi thêm
   // còn chỗ, có người qua đường đang đi gần: rẽ vào
   moi(e, C) {
     const q = e.q, sim = this.s.sim, L = sim.life, k = this.m.get(q), t = sim.clock.play; if (k.hen === undefined) k.hen = t + 4; if (t < k.hen || this.re.some((o) => o.q === q && !o.ngoi)) return; k.hen = t + 9;
