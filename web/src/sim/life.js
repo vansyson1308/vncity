@@ -25,6 +25,7 @@ export class Life {
   cell(cx, cz) {
     const k = cx * 1000 + cz, c = this.chunks && this.chunks.get(k); let q = this.cells.get(k);
     if (!q) { if (!c || !c.doors) return null; const b = this.world.bounds, x = b.x0 + (cx + 0.5) * CS, z = b.z0 + (cz + 0.5) * CS, nd = c.doors.length / 5; q = { k, cx, cz, x, z, doors: c.doors, venues: c.venues, n: nd < 2 || isSolemn(x, z) ? 0 : Math.round(POP[zoneAt(x, z)] * clamp(nd / 14, 0.25, 1)), day: -1, trips: [] }; this.cells.set(k, q); if (this.cells.size > 160) { const old = this.cells.keys().next().value; if (old !== k) this.cells.delete(old); } }
+    if (c && c.venues && q.venues !== c.venues) { q.venues = c.venues; q.doors = c.doors || q.doors; } // ô phố vừa dựng lại: quán và ghế là những vật mới, đánh dấu ghế bận phải trúng đúng chúng
     if (q.day !== this.clock.day) { q.day = this.clock.day; q.trips = []; for (let i = 0; i < q.n; i++) { const b = bio(`d:${cx}:${cz}:${i}`); for (const t of plan(b, q.day, this.clock.dow)) q.trips.push({ b, ...t }); } }
     return q;
   }
@@ -58,7 +59,7 @@ export class Life {
     if (this.nhip && (this.ln = (this.ln || 0) + 1) % 2) { const T = this.nhip.lure(px, pz); if (T) return T; } // chỗ đang có giờ đông: bãi tập, cổng trường, chợ, hàng ăn (sim/rhythm.js)
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), h = this.clock.h;
     const at = cx * 1000 + cz; if (warm && this.qAt !== at) { this.q.length = 0; this.queueT = -1; } // vừa vào game hay vừa nhảy sang phố khác: hàng cũ là của chỗ cũ, xếp lại ngay
-    if (!this.q.length && this.clock.play > this.queueT) { this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
+    if (!this.q.length && this.clock.play > this.queueT) { for (const [k, q] of this.cells) { const c = this.chunks && this.chunks.get(k); if (c && c.venues && q.venues !== c.venues) { q.venues = c.venues; q.doors = c.doors || q.doors; } } this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
       this.queueT = this.clock.play + (warm ? 0 : 2.5); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const q = this.cell(cx + dx, cz + dz); if (q) for (const t of q.trips) if (h >= t.h0 && h < t.h1 && !this.active.has(t.b.id) && !this.ledger.has(t.b.id) && this.done.get(t.b.id) !== q.day * 100 + t.i) this.q.push({ t, q, r: Math.abs(dx) + Math.abs(dz) + hash(t.b.s, 99) * 1.5 - this.mem.level(t.b.id) * 3 }); }
       this.q.sort((a, b) => b.r - a.r);
     }
@@ -93,7 +94,7 @@ export class Life {
   // điểm trên lộ trình tại quãng s: [x, z, tx, tz, chặng, quãng trên đường]
   pointAt(trip, s, out = []) { let i = 0, u = s; while (i < trip.legs.length - 1 && u > Math.abs(trip.legs[i].s1 - trip.legs[i].s0)) { u -= Math.abs(trip.legs[i].s1 - trip.legs[i].s0); i++; } const l = trip.legs[i], q = l.s0 + l.dir * Math.min(u, Math.abs(l.s1 - l.s0)); this.walk.at(l.path, q, out); out[4] = i; out[5] = q; return out; }
   // ----- sổ tay: khuất mắt vẫn đi tiếp -----
-  release(a) { this.active.delete(a.pid); if (!a.trip || a.trip.over) return; this.ledger.set(a.pid, { trip: a.trip, s: a.trip.s, dir: a.trip.dir, wait: a.trip.wait || 0, play: this.clock.play, t: this.clock.t, mood: a.mood || null }); if (this.ledger.size > 260) this.ledger.delete(this.ledger.keys().next().value); }
+  release(a) { this.active.delete(a.pid); if (!a.trip || a.trip.over || /:m\d*$/.test(a.pid)) return; /* bạn đi cùng khuất mắt là thôi, lần sau theo người kia ra lại */ this.ledger.set(a.pid, { trip: a.trip, s: a.trip.s, dir: a.trip.dir, wait: a.trip.wait || 0, play: this.clock.play, t: this.clock.t, mood: a.mood || null }); if (this.ledger.size > 260) this.ledger.delete(this.ledger.keys().next().value); }
   onPaper(e) { const T = e.trip; if (T.h1 < 90 && (this.clock.day !== T.day || this.clock.h > T.h1 + 0.4)) return null; let u = (this.clock.play - e.play) * T.v - e.wait * T.v, s = e.s, dir = e.dir; if (this.clock.t - e.t > 90) return null; if (u <= 0) return { s, dir, wait: -u / T.v }; s += u * dir; for (let k = 0; k < 40; k++) { if (s > T.len) { if (T.one) return null; s = 2 * T.len - s; dir = -1; } else if (s < 0) { if (T.one || T.day !== this.clock.day) return null; s = -s; dir = 1; } else break; } return { s, dir, wait: 0 }; }
   // tới nơi. Trả về false nếu chuyến đi kết thúc (khuất vào nhà, đi khỏi khu); true nếu ở lại rồi quay về
   arrive(a) { const T = a.trip; if (T.dir > 0 && T.to.cua && !T.one) { T.over = true; return false; } if (T.one || (T.dir < 0 && this.clock.h > T.h1)) { T.over = true; this.done.set(T.id, T.id[0] === 'q' ? this.clock.day : T.day * 100 + T.i); if (this.done.size > 900) this.done.delete(this.done.keys().next().value); return false; } T.dir = -T.dir; T.wait = T.dir < 0 ? (T.vong ? 5 : T.to.venue && !a.spot ? 8 : /* hết ghế thì về */ Math.max(14, (T.h1 - this.clock.h) * Math.min(this.clock.rate, 3600) - T.len / T.v)) : 6; return true; }

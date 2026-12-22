@@ -22,7 +22,7 @@ export class Social {
   pair(now) {
     if (this.C.length >= this.max) return; const p = this.sim.g.player.pos, L = this.sim.g.crowd.all.filter((a) => !a.gone && a.b && (a.x - p.x) ** 2 + (a.z - p.z) ** 2 < 780 && this.sitting(a) && !this.busy(a));
     for (let i = 0; i < L.length && this.C.length < this.max; i++) { const a = L[i]; let best = null, bd = 3.2; for (const b of L) { if (b === a || this.busy(b)) continue; const d = (b.x - a.x) ** 2 + (b.z - a.z) ** 2; if (d < bd && !((a.b.foreign && !a.b.vo) !== (b.b.foreign && !b.b.vo) && d > 1.4)) { bd = d; best = b; } } if (!best || this.busy(a)) continue; const k = key(a.pid, best.pid); if ((this.rest.get(k) || 0) > now) continue;
-      if (hash(a.b.s ^ best.b.s, 153) > 0.45 + 0.35 * (a.b.tinh.coi + best.b.tinh.coi)) { this.rest.set(k, now + 60); continue; } // hai người ít lời thì cứ ngồi yên
+      if (hash(a.b.s ^ best.b.s, 153) > 0.45 + 0.35 * (a.b.tinh.coi + best.b.tinh.coi)) { this.rest.set(k, now + 60); if (this.rest.size > 200) this.rest.delete(this.rest.keys().next().value); continue; } // hai người ít lời thì cứ ngồi yên
       const e = this.sim.bus.emit('ri_ram', { x: a.x, z: a.z, who: a.pid, to: best.pid }); this.open(a, best, 'ghe', 25 + 55 * hash(a.b.s ^ (now | 0), 154), e); this.stats.ghe++; return; }
   }
   // ----- gặp nhau trên đường -----

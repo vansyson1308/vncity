@@ -14,7 +14,7 @@ const wrap = (t) => Math.atan2(Math.sin(t), Math.cos(t));
 const sit = (a) => /^(sit|tea)/.test(a.clip || '');
 
 export class Talk {
-  constructor() { this.name = 'talk'; this.sim = null; this.cur = null; this.ring = []; this.says = []; this.gap = 4; this.muted = new Map(); this.t = 0; this.pair = null; this.pairT = 12; this.rain = 0; this.pin = null; this.off = { id: null, t: 0 }; this.raoT = 20; }
+  constructor() { this.name = 'talk'; this.sim = null; this.cur = null; this.ring = []; this.says = []; this.gap = 4; this.muted = new Map(); this.t = 0; this.pair = null; this.pairT = 12; this.pin = null; this.off = { id: null, t: 0 }; this.raoT = 20; }
   start(sim) {
     this.sim = sim; const g = sim.g, P = g.passport, me = g.player.pos;
     this.chat = new Chat({ clock: sim.clock, mem: sim.memory, life: sim.life, me: () => ({ x: me.x, z: me.z }), face: () => (g.player.mode === 'walk' || g.cam ? g.cam.yaw + Math.PI : g.player.yaw),
@@ -76,13 +76,15 @@ export class Talk {
   // vừa bắt chuyện: người đứng ngay sau lưng mình thì xê ống kính một chút cho thấy mặt, rồi trả lại tay người chơi
   nudged(dt, q) { const { player: p, cam, input } = this.sim.g; if (Math.hypot(input.move.x, input.move.y) > 0.1) return false; p.yaw += wrap(q.face - p.yaw) * Math.min(1, dt * 7); if (q.xoay) { const s = q.xoay * Math.min(1, dt * 5); cam.yaw += s; q.xoay -= s; } return true; }
   quiet() { const { story, G, fares } = this.sim.g; return !!(this.cur || story.busy || G.photo || G.story || fares.state === 'ride' || story.ride); }
+  nghi(a) { this.muted.set(a.pid, this.sim.clock.play); if (this.muted.size > 120) this.muted.delete(this.muted.keys().next().value); }
   mute(a) { const t = this.muted.get(a.pid); return t !== undefined && this.sim.clock.play - t < MUTE; }
   // một người buông một câu; trả về true nếu có câu hợp cảnh
-  bark(a, act, extra, sec = 3.2, gap = GAP) { if (!a.b || a.gone || this.mute(a) || this.quiet()) return false; const l = this.chat.bark(a, act, extra); if (!l) return false; this.muted.set(a.pid, this.sim.clock.play); if (this.muted.size > 120) this.muted.delete(this.muted.keys().next().value); this.say(a, l, sec); this.gap = gap; return true; }
+  bark(a, act, extra, sec = 3.2, gap = GAP) { if (!a.b || a.gone || this.mute(a) || this.quiet()) return false; const l = this.chat.bark(a, act, extra); if (!l) return false; this.nghi(a); this.say(a, l, sec); this.gap = gap; return true; }
   // hai giây xem quanh mình một lần: ai quen thì chào trước, có hai người đang nói thì nghe, hàng thì thỉnh thoảng mời
   quanh() {
     const { sim } = this, g = sim.g, me = g.player.pos, c = sim.clock; if (this.quiet()) { this.pair = null; return; }
-    const L = sim.people(me.x, me.z, 11, (a) => !g.crowd.vip.includes(a)); if (!L.length) return; const mua = c.rain > 0.15; if (mua && !this.rain) { this.rain = 1; for (const [a] of L) if (!a.seat && this.bark(a, 'tranh_mua')) break; } else if (!mua && c.rain < 0.05) this.rain = 0;
+    const L = sim.people(me.x, me.z, 11, (a) => !g.crowd.vip.includes(a)); if (!L.length) return; if (c.rain > 0.4 && !this.tro && c.play > (this.muaT || 0)) { this.muaT = c.play + 45; this.tro = { act: 'bark_dang', n: 1, t: c.play + 20, het: c.play + 60 }; }
+    { const q = this.tro; if (q && c.play > q.het) this.tro = null; else if (q && c.play > q.t && this.gap <= 0) for (const [a] of L) { if (q.act === 'tranh_mua' && (a.seat || a.sat || a.umbAt < g.crowd.coat)) continue; /* đã ngồi trong quán, đã giương ô thì chạy đi đâu */ if (!this.bark(a, q.act)) continue; q.t = c.play + 8; if (--q.n <= 0) this.tro = null; return; } }
     if (this.gap > 0) return; const v = Math.abs(g.player.speed || 0);
     for (const [a, d] of L) { if (d > 6.5 || v > 4) break; const E = this.chat.entry(a.pid); if (!E || E.goi === c.day || E.d === c.day || this.chat.fam(a.pid) < 1) continue; E.goi = c.day; if (this.bark(a, 'bark_chao', { canh: E.biet ? ['ten'] : [] }, 3.4)) { sim.react(a, { t: 2.2, look: { x: me.x, z: me.z } }); return; } }
     if (v < 2.2 && !this.pair && c.play > this.pairT) { const n = L.filter(([a, d]) => d < 7.5 && a.b.age > 15 && !this.mute(a)); for (const [a] of n) { let b = a.mate || a.friend; if (b && (b.gone || !b.b || b.b.age < 16)) b = null; if (!b && a.seat) for (const [o] of n) if (o !== a && o.seat && Math.hypot(o.x - a.x, o.z - a.z) < 2.2 && sit(o) === sit(a)) { b = o; break; } if (!b) continue; const cap = this.chat.cap(a, b); if (!cap || cap.length < 2) continue; this.pair = { A: a, B: b, L: cap, i: 0, t: 0 }; this.pairT = c.play + 38; return; } }
@@ -91,10 +93,11 @@ export class Talk {
   // nghe lỏm: từng câu một, đi xa thì thôi
   nghe(dt) {
     const p = this.pair, me = this.sim.g.player.pos; if ((p.t -= dt) > 0) return; const n = p.L[p.i++]; if (!n || p.A.gone || p.B.gone || Math.hypot(p.A.x - me.x, p.A.z - me.z) > 11) { this.pair = null; return; }
-    const [a, line] = n, o = a === p.A ? p.B : p.A, sec = 1.9 + line[0].length * 0.045; this.say(a, line, sec); if (!a.re || !(a.re.t > 0)) this.sim.react(a, { t: sec, look: { x: o.x, z: o.z } }); this.muted.set(a.pid, this.sim.clock.play); this.gap = GAP; p.t = sec * 0.82;
+    const [a, line] = n, o = a === p.A ? p.B : p.A, sec = 1.9 + line[0].length * 0.045; this.say(a, line, sec); if (!a.re || !(a.re.t > 0)) this.sim.react(a, { t: sec, look: { x: o.x, z: o.z } }); this.nghi(a); this.gap = GAP; p.t = sec * 0.82;
   }
   // tai mắt: việc gì xảy ra quanh mình thì ghi ai đã thấy, và may ra có người buột miệng
   hear(e) {
+    if (e.who === 'troi') { const k = { mua_sap: 'bark_sap', mua: e.pha === 'ap' ? 'bark_rao' : 'tranh_mua', tanh: 'bark_tanh' }[e.type]; if (k) this.tro = { act: k, n: k === 'tranh_mua' ? 1 : 2, t: this.sim.clock.play + (k === 'tranh_mua' ? 0.5 : 2.5), het: this.sim.clock.play + (k === 'tranh_mua' ? 12 : 40) }; } // trời trở: có người buột miệng
     if (THAY[e.type] === undefined || e.x === undefined) { return; } const { sim } = this, me = sim.g.player.pos, d0 = Math.hypot(e.x - me.x, e.z - me.z); if (d0 > 70 && e.to === undefined) return;
     const near = sim.people(e.x, e.z, e.type === 'tau' ? 30 : 16).slice(0, 12); this.ring.push({ type: e.type, who: e.who, to: e.to, play: e.play, x: e.x, z: e.z, w: THAY[e.type] ? near.map((q) => q[0].pid) : [] }); if (this.ring.length > 40) this.ring.shift();
     if (e.show === false || d0 > 22 || this.gap > 2 || this.quiet()) return; const minh = e.who === 'minh', to = e.to ? near.find((q) => q[0].pid === e.to) : null, cung = { coi: ['coi', 'coi'], bat_nuoc: ['nuoc', 'nuoc'], giup: ['camon', 'giup'], chup: ['anh', 'chup'] }[e.type], say = (a, act, x, p) => this.chat.r() < p && this.bark(a, act, x, 3.4);

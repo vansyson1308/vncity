@@ -25,7 +25,7 @@ export const MUOI_BON = [
       ['thao', 'Nhà này mặt tiền còn nguyên. Cầm hộ chị cái bìa.', 'This front is still intact. Hold my clipboard, would you?'],
       [m, 'Chị chụp nhà cũ làm gì ạ?', 'What are the photos for?'],
       ['thao', 'Khảo sát thôi. Đi bộ nhé, nhà sau gần lắm.', "Just a survey. Let's walk, the next one's close."]], next: 'di' },
-    di: { den: 'b', theo: 'thao', toc: 1.3, mang: 'bia', nhac: ['Đi bộ cùng chị Thảo', 'Walk with Thảo'], doc: ['thao', 'Alô, align lại deadline giúp chị. Không, hôm nay.', 'Hello? Re-align that deadline for me. No. Today.'], next: 'b1' },
+    di: { den: 'b', theo: 'thao', toc: 1.3, mang: 'bia', nhac: ['Đi bộ cùng chị Thảo', 'Walk with Thảo'], doc: ['thao', 'Alô, chị Thảo Kim Long đây. Align lại deadline giúp chị. Không, hôm nay.', 'Hello, Thảo from Kim Long. Re-align that deadline for me. No. Today.'], next: 'b1' },
     b1: { o: 'b', say: [
       ['thao', 'Chờ chị một phút, chị nghe điện thoại.', 'Give me a minute, I have to take this.'],
       ['to14', 'Mười bốn số nhà. Bốn nhà khoanh đỏ.', 'Fourteen house numbers. Four circled in red.'],
@@ -116,7 +116,7 @@ export const MUOI_BON = [
   buoc: {
     mo: { o: 'a', say: [
       ['tuan', 'Ừ, Minh.', 'Oh. Minh.', { khong: 'tuan_nhan:lanh' }],
-      ['tuan', 'Bà Thảo khoe trong nhóm rồi. Kèm câu của mày.', 'Thảo showed you off in the group. Quoted you, too.', { khong: 'tuan_nhan:lanh' }],
+      ['tuan', 'Bà Thảo Kim Long khoe trong nhóm rồi. Kèm câu của mày.', 'Thảo from Kim Long showed you off in the group. Quoted you, too.', { khong: 'tuan_nhan:lanh' }],
       ['tuan', '“Em nhận. Em đang cần tiền.” Đúng nguyên văn.', '“I’ll take it. I need the money.” Word for word.', { khong: 'tuan_nhan:lanh' }],
       ['tuan', 'Lại ra à. Vẫn đang cần tiền chứ?', 'You again. Still need the money?', { neu: 'tuan_nhan:lanh' }],
       ['tuan', 'Tao cũng cần. Có điều ông Khang hay mua trà sữa của tao.', "So do I. It's just, Mr Khang buys his milk tea from me."]],

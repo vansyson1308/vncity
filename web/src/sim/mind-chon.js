@@ -19,6 +19,7 @@ export function choose(c) {
   if (SHOW.has(e.type) && p.saw && !b.old && !b.kid) S.chup = (b.job === 'khach' ? 0.62 : b.age < 30 ? 0.34 : 0.1) + 0.35 * t.to;
   if (e.type === 'chup' && c.to) { S.tao = 0.1 + 0.75 * t.coi + 0.2 * m + (b.foreign ? 0.15 : 0); S.quay = 0.35 + 0.6 * t.nhat - 0.2 * c.lv; }
   if (e.type === 'chao' && c.to) { S.vay = 0.6 + 0.4 * t.coi + 0.15 * c.lv; S.gat = 0.95; }
+  if (e.ngoi && !c.to && c.sit && d < 3.5) { S.lo -= 0.3; S.liec += 0.22; } // có người vừa ngồi xuống bàn bên: phần đông liếc qua một cái
   let best = 'lo', bs = -9; for (const k in S) { const v = S[k] + (r(k.length * 7 + k.charCodeAt(0)) - 0.5) * 0.22; if (v > bs) { bs = v; best = k; } } return best;
 }
 // Lúc mình tới gần, không có việc gì khác: tuỳ quen lạ mà gật, vẫy, cười, liếc, hay quay đi.

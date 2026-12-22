@@ -127,7 +127,7 @@ export class Shop {
   // chào một câu theo đúng những gì chủ quán biết về mình, rồi mở thực đơn
   chao(q, S, vi) {
     const C = this.sim.clock, r = this.r(q, true), lan = r.d !== C.day, quen = r.n > 0 && r.mon, cach = C.day - r.d, v = quen ? { mon: this.monTen(r.mon[0], r.mon[1]) } : {}; const a = this.chuQuan(q, S); this.sim.memory.meet(S.pid, 0.35); if (lan) { r.n++; r.d = C.day; }
-    if (a && !(a.re && a.re.clip)) this.sim.react(a, { t: 2.2, look: this.sim.g.player.pos, turn: false }, this.sim.bus.emit('chao', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.4 }));
+    if (a) this.sim.react(a, { t: 2.2, look: this.sim.g.player.pos, turn: false }, this.sim.bus.emit('chao', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.4, ngoi: !!q.K.ngoi })); // khách ngồi xuống thì việc gì cũng bỏ đấy mà ngẩng lên
     if (vi === 'mang') return ['mang']; if (r.no > 0) return [r.noD === C.day ? 'no_nay' : 'no', { tien: nghin(r.no) }]; if (this.uot > 0.5 && C.rain > 0.05) return ['uot']; if (r.moi > 0 && q.K.ngoi && lan) return quen && this.ban1(q, r.mon[0]) ? ['quen_moi', v] : ['moi_lai'];
     if (q.kind === 'trada' && this.con1(q, 'da') < 1 && C.cold < 0.45) return [this.hetDa()]; if (q.kind === 'bia' && this.con1(q, 'bom') < 1) return ['het_bom'];
     if (lan && quen && q.K.ngoi && GOODS[r.mon[0]] && this.thucDon(q).includes(r.mon[0])) return [cach >= 4 ? 'lau' : 'quen', v]; if (lan && r.n > 1 && q.K.ngoi && vi !== 'ke') return ['lai']; if (this.toc >= C.day - 1 && q.kind !== 'cattoc' && r.n > 1) return ['toc']; if (!lan && q.K.ngoi && r.n) return ['ngoi']; if (vi === 'ke') return ['ke_ghe']; if (vi === 'cuoi' && q.kind === 'trada') return ['moi_cuoi']; return [q.kind === 'trada' && C.cold > 0.45 ? 'moi_trada_ret' : `moi_${q.kind}`];

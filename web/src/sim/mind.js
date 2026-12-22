@@ -61,7 +61,7 @@ export class Mind {
   sense(j) {
     const { g, e, K, a, d } = j, now = this.sim.clock.play; g.n--; if (!a.gone) {
       const M = this.of(a), to = e.to === a.pid, dot = facing(a, e.x, e.z); let wall = false; if (d > 1.5 && K.r < FAR && !to) { this.stats.tia++; wall = blocked(this.sim.g.nav, a.x, a.z, e.x, e.z); if (wall) this.stats.chan++; }
-      const p = reach(e, K, d, dot, wall); if (p) { this.fade(M, now); M.att = Math.min(1.5, M.att + p.l * (0.6 + a.b.tinh.to * 0.8)); if (to || M.att > NOTICE) { this.stats.biet++; if (p.saw) g.wit.push(a.pid); M.q.push({ at: Math.max(now, e.play + delay(a.b, e.id, p.ear)), e, K, p, d, to, open: !wall }); if (!this.live.includes(M)) this.live.push(M); } } }
+      const p = reach(e, K, d, dot, wall); if (p) { this.fade(M, now); M.att = Math.min(1.5, M.att + p.l * (0.6 + a.b.tinh.to * 0.8)); if (to || M.att > NOTICE || (e.ngoi && d < 3.5 && this.sits(a))) { /* có người kéo ghế ngồi ngay bên: ai cũng biết */ this.stats.biet++; if (p.saw) g.wit.push(a.pid); M.q.push({ at: Math.max(now, e.play + delay(a.b, e.id, p.ear)), e, K, p, d, to, open: !wall }); if (!this.live.includes(M)) this.live.push(M); } } }
     if (!g.n && g.wit.length && (e.nho ?? K.nho) >= 0.2) this.tin.add(e, g.wit, { ct: e.ct });
   }
   fade(M, now) { M.att = Math.max(0, M.att - (now - M.attT) * 0.25); M.attT = now; }
@@ -124,7 +124,7 @@ export class Mind {
   quiet() { const s = this.sim.g.story; return !!(s && s.busy); }
 
   update(dt) {
-    const now = this.sim.clock.play, W = this.wait; if (this.quiet()) { this.jobs.length = W.length = 0; for (const M of this.live) { M.q.length = M.seq.length = 0; } return; } // truyện đang diễn: cả phố nín thở
+    const now = this.sim.clock.play, W = this.wait; if (this.quiet()) { this.jobs.length = W.length = 0; for (const M of this.live) { M.q.length = M.seq.length = 0; } this.live.length = 0; return; } // truyện đang diễn: cả phố nín thở
     if ((this.rosT -= dt) <= 0) this.roster(now); this.brush(now);
     for (let k = 0; k < RAYS && this.jobs.length; k++) this.sense(this.jobs.shift());
     for (const M of this.live) {
@@ -137,7 +137,7 @@ export class Mind {
   // ai đang ở mức để ý: gần nhất trước, người quen được ưu tiên
   roster(now) {
     this.rosT = 0.4; const p = this.sim.g.player.pos, mem = this.sim.memory, L = this._L || (this._L = []); L.length = 0; for (const a of this.sim.g.crowd.all) { if (!a.b || a.gone || this.vip(a)) continue; const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < RANGE) { a._d = d - mem.level(a.pid) * 3; L.push(a); } }
-    L.sort((x, y) => x._d - y._d); this.ros.length = 0; for (let i = 0; i < L.length && i < this.max; i++) this.ros.push(L[i]); const live = this.live; for (let i = live.length - 1; i >= 0; i--) if (!live[i].q.length && !live[i].seq.length) { live[i] = live[live.length - 1]; live.pop(); }
+    L.sort((x, y) => x._d - y._d); this.ros.length = 0; for (let i = 0; i < L.length && i < this.max; i++) this.ros.push(L[i]); const live = this.live; const all = this.sim.g.crowd.all; for (let i = live.length - 1; i >= 0; i--) if ((!live[i].q.length && !live[i].seq.length) || live[i].a.gone || !all.includes(live[i].a)) { live[i].q.length = live[i].seq.length = 0; /* người đã khuất thì thôi nghĩ hộ họ */ live[i] = live[live.length - 1]; live.pop(); }
     for (const a of this.ros) { const M = this.of(a); if (!live.includes(M)) live.push(M); if (!a.mood && this.moods.has(a.pid)) a.mood = this.moods.get(a.pid); } this.hubs = this.hubs.filter((h) => h.end > now);
   }
 

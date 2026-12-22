@@ -66,7 +66,7 @@ export class Ground {
     for (const r of this.around(x0, z0, x1, z1)) { const m = r.w / 2 + 1; if (r.bb[0] - m > x1 || r.bb[2] + m < x0 || r.bb[1] - m > z1 || r.bb[3] + m < z0) continue; const p = r.p, amp = r.veh ? AMP[r.kind] ?? 0.4 : 0;
       for (let i = 0; i < p.length - 2; i += 2) if (Math.min(p[i], p[i + 2]) - m <= x1 && Math.max(p[i], p[i + 2]) + m >= x0 && Math.min(p[i + 1], p[i + 3]) - m <= z1 && Math.max(p[i + 1], p[i + 3]) + m >= z0) c.segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], r.w / 2, amp]);
       for (const d of this.dips(r)) if (Math.min(d[0], d[2]) - d[4] <= x1 && Math.max(d[0], d[2]) + d[4] >= x0 && Math.min(d[1], d[3]) - d[4] <= z1 && Math.max(d[1], d[3]) + d[4] >= z0) c.dips.push(d); }
-    if (this.cells.size > 900) this.cells.delete(this.cells.keys().next().value); this.cells.set(key, c); return c;
+    if (this.cells.size >= 900) this.cells.delete(this.cells.keys().next().value); this.cells.set(key, c); return c;
   }
   // [cách mép (dương: trong lòng đường), chỗ lún, vết bánh xe]
   at(x, z, out = [0, 0, 0]) {
