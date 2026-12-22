@@ -16,7 +16,7 @@ Thêm `?debug=life` vào địa chỉ, bấm vào một người: tên, việc �
 cd web && npm run lint && npm run life && npm test
 ```
 
-`npm run life` chạy hết các bài không cần trình duyệt (`tools/*_check.mjs`, chừng hai phút). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
+`npm run life` chạy hết các bài không cần trình duyệt (`tools/*_check.mjs`, chừng hai phút). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`, `exp_ad` và `exp_eh` (tám trải nghiệm nghiệm thu), `soak` (ngâm phiên dài). Bài nào cũng nhận bản dựng ở nơi khác qua `DIST=` hoặc `--dist=`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
 
 ## Bẫy đã dính, đừng dính lại
 
@@ -25,4 +25,5 @@ cd web && npm run lint && npm run life && npm test
 - **Khoảng cách tới ô phố phải tính tới mép ô.** Ô rộng 128 m, đứng ở góc thì tâm ô cách 90 m.
 - **Sửa cách né nhau thì chạy `density_check`.** Một dấu trừ sai làm một phần tư số người giậm chân tại chỗ mà nhìn ảnh tĩnh không thấy.
 - **Khung hình lấy từ SwiftShader không nói gì về card thật.** Đừng tối ưu theo nó.
+- **Luật "không hiện ra trước mắt" cần lối thoát.** Người chơi đứng nhìn một chỗ cả ngày thì chỗ ấy không bao giờ có người mới. Cho họ đi tới, hoặc bước từ cửa ra (`buocRa` trong `crowd.js`).
 - `crowd.bake` chỉ có `drops`; bảng động tác nằm ở `crowd.bodies.bake.ranges`.

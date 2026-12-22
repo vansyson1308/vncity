@@ -39,3 +39,16 @@ Năm người phản biện độc lập chơi bản đã ghép. Những lỗi n
 - **Ba mươi câu nói sai cảnh:** trời quang mà than âm u, quán chè mời ăn phở, gọi sai vai.
 
 Một lần sửa đã tự gây lỗi: né người ngồi bị sai dấu nên một phần tư số người giậm chân tại chỗ. Bài đếm người kẹt bắt được, giờ còn 2 trên 298.
+
+## Đợt 4. Nghiệm thu theo tám trải nghiệm
+
+Hai bài kiểm mới chơi bằng chính phím bấm trong trình duyệt: `exp_ad.mjs` (quán nước, ghế đổ, cơn dông, người cũ) và `exp_eh.mjs` (một ngày vắng người chơi, chuyến xe ôm, trở về, chuyện không ai viết). Thêm `soak.mjs` để ngâm phiên dài. Những chỗ chúng bắt được mà người ngồi nhìn ảnh không thấy:
+
+- **Cầm ghế đứng ngây nửa phút.** Người đi nhặt dừng thiếu vài phân so với tầm tay nên không bao giờ "tới nơi".
+- **Giẫm lên ghế đổ.** Mười trên mười người đi bộ bước thẳng qua. Giờ họ thấy từ xa và vòng.
+- **Bà hàng nước có lúc không ngẩng lên** khi có khách ngồi xuống.
+- **Cơn mưa quên mất vì đâu mình tới.** Chuỗi nguyên nhân đứt khi sổ đầy việc vặt.
+- **Đồng hồ lùi trọn một ngày trong đúng một khung hình** lúc nửa đêm.
+- **Hát rong tới bốn giờ sáng.** Đám hát rong và tò he ở lại suốt đêm thứ Sáu.
+- **Quán mở mà vắng chủ** sau cơn mưa, nếu Minh cứ đứng nhìn vào đó: luật "không ai hiện ra trước mắt" chặn luôn cả người có nhà ngay sau lưng. Giờ chủ quán bước từ cửa ra; mưa hắt thì lùi vào cửa đứng bán.
+- **Khách đứng đợi giữa lòng đường**, xe nhường mãi thành kẹt.

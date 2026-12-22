@@ -202,7 +202,9 @@ npm run assets                         # sau khi đổi viewer/assets/walker.glb
 
 Tham số đường dẫn để chụp ảnh và dò lỗi: `?q=low|medium|high`, `?h=17.2` (cố định giờ), `?street=Phố Hàng Mã`,
 `?at=x,z` (mét, gốc ở Hồ Gươm, x hướng đông, z hướng nam), `?yaw=`, `?bike`, `?lang=en`, `?fresh` (bỏ vị trí đã
-lưu), `?wx=clear|haze|mist|cloudy|pour|drizzle|after_rain` (cố định thời tiết), `?first` (mắt mình), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình).
+lưu), `?wx=clear|haze|mist|cloudy|pour|drizzle|after_rain` (cố định thời tiết), `?first` (mắt mình), `?shot` (bỏ màn hình chào), `?debug` (hiện số liệu khung hình),
+`?debug=life` (bấm vào một người để xem họ đang làm gì, vì sao, nhớ gì), `?mua=9.55` (tháng, có phần lẻ), `?thu=0..6` (thứ Hai là 0),
+`?chuyen=<mã>` (mở thẳng một chuyện phố, mã nằm ở `web/src/sim/tales/`). Phần thành phố sống có tài liệu riêng: [living-world/](living-world/VISION.md).
 
 ### Xưởng vẽ: công cụ dựng và soát mô hình
 

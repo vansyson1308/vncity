@@ -20,11 +20,13 @@ Cập nhật 22/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - Ai cũng chung một lưới thân và một lưới mặt. Khác nhau ở vóc, tuổi, da, tóc, quần áo, đồ mang; nhìn gần mặt thì vẫn giống nhau, và người bán hàng lớn tuổi mặt vẫn trẻ.
 - Giờ khách du lịch đông (9 giờ rưỡi sáng, buổi tối ở Mã Mây) chỉ 13 tới 18 phần trăm người đi bộ là dân phố; phần còn lại là khách qua đường.
 - Chưa có cảnh dọn hàng đóng cửa cuối ngày: đồ rời thì có người dọn, cửa cuốn thì tự kéo.
+- Nửa đêm đám hát rong dọn đi trong một nhịp: loa và đàn biến mất chứ không thấy ai cất.
 - Trường học chưa có cổng; giờ tan học chỉ là trẻ con và phụ huynh đi trên phố.
 
 ## Vật thể và xe
 
 - Khi nhiều món thức cùng lúc (đâm vào cả dãy quán), phần vật lý có thể vượt 0,2 ms mỗi khung.
+- Có lượt xe đứng yên một, hai phút giữa phố đông rồi mới gỡ được. Bài kiểm chỉ bắt khi quá hai phút kèm bấm còi.
 - Xe máy đỗ trên hè chỉ là hình, người đi bộ không né, không đẩy được.
 - Ở ngã tư lớn lúc cao điểm vẫn có chừng 25 tới 33 lần mỗi phút hai xe chạm hình vào nhau trong chốc lát.
 
