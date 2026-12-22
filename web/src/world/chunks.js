@@ -126,6 +126,7 @@ export class Chunks {
       this.pending.set(key, 1); this.worker.postMessage({ type: 'chunk', cx, cz, detail: Math.hypot(this.world.bounds.x0 + (cx + 0.5) * CS - px, this.world.bounds.z0 + (cz + 0.5) * CS - pz) < this.q.near + 70 });
     }
     if (this.lampsDirty && this.onLamps && !this.pending.size) { this.lampsDirty = false; this.onLamps([...this.loaded.values()].map((c) => c.lamps)); }
+    if (this.onDo) this.onDo(); // đồ rời của các ô vừa hiện, vừa khuất (sim/props.js): chạy cả lúc chưa vào game
   }
 
   // Số ô còn thiếu trong bán kính r quanh điểm (để màn hình tải biết khi nào vào game được).

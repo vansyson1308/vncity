@@ -17,7 +17,7 @@ export class Props {
   constructor() { this.name = 'props'; this.sim = null; this.o = new Map(); this.quan = new Map(); this.tay = null; this.viec = new Set(); this.va = new Map(); this.t4 = 0; this.t1 = 0; this.tTay = 0; this.xeN = 0; this.keu = 0; this.goi = null; this.dem = { do: 0, giup: 0, tra: 0, nhat: 0 }; this.held = null; }
   start(sim) {
     this.sim = sim; const g = sim.g; this.D = new DoVat(g.nav, { max: TRAN[g.quality.name] || 60 }); this.ve = new VeDo(g.scene, g.mats, g.quality.shadow > 0); this.don = new DonDep(this, sim); lamNong();
-    g.player.tuThe = (P) => this.tuThe(P); sim.bus.on('do', (e) => this.don.khiDo(e));
+    g.player.tuThe = (P) => this.tuThe(P); sim.bus.on('do', (e) => this.don.khiDo(e)); g.chunks.onDo = () => this.doiO();
   }
   // ----- hợp đồng -----
   near(x, z, r = 20) { const out = []; for (const o of this.D.byBody) if (o && o.b >= 0 && (o.x - x) ** 2 + (o.z - z) ** 2 < r * r) out.push(o); return out; }
@@ -25,6 +25,7 @@ export class Props {
   carrying() { return this.tay; }
   // ----- ô phố hiện ra, mất đi -----
   doiO() {
+    this.D.ngay = Math.floor((this.sim.clock.t - 270) / 1440); if (this.held) { this.D.lech.set(this.held[0], [...this.held[1], this.D.ngay]); this.held = null; } // một ngày của quán bắt đầu lúc 4 giờ rưỡi sáng
     const L = this.sim.g.chunks.loaded; let doi = false; for (const [k, ds] of this.o) { const c = L.get(k); if (c && c.lod === 0) continue; this.botO(k, ds); doi = true; }
     for (const [k, c] of L) if (c.lod === 0 && c.props && !this.o.has(k)) { this.themO(k, c); doi = true; } if (doi) { this.ve.xep(this.D.ds.values()); this.D.moi.clear(); this.t4 = 0; } }
   botO(k, ds) { const P = this.sim.g.player.pos, giu = []; for (const o of ds) { if (o === this.tay || (o.tay || o.trong ? false : this.D.lech.has(o.id) && (o.x - P.x) ** 2 + (o.z - P.z) ** 2 < 8100)) { giu.push(o); continue; } this.don.bo(o); this.ghiCho(o, true); this.D.bot(o); this.viec.delete(o); } this.o.delete(k); if (giu.length) this.o.set(`le${k}`, giu); if (`${k}`.startsWith('le')) return; for (const q of this.quan.values()) if (q.o === k) this.quan.delete(q.v); }
@@ -62,8 +63,8 @@ export class Props {
 
   // ----- mỗi khung -----
   update(dt, sim) {
-    const g = sim.g, D = this.D, c = sim.clock, P = g.player, px = P.pos.x, pz = P.pos.z, t = c.play, ngay = Math.floor((c.t - 270) / 1440); this.doiNgay = D.ngay !== ngay && this.co; this.co = true; D.ngay = ngay;
-    if (this.held) { D.lech.set(this.held[0], [...this.held[1], ngay]); this.held = null; } this.doiO(); if (this.doiNgay || c.jump > 20) this.don.quaDem(this.doiNgay);
+    const g = sim.g, D = this.D, c = sim.clock, P = g.player, px = P.pos.x, pz = P.pos.z, t = c.play;
+    this.doiO(); const moi = this.ngayCu !== undefined && this.ngayCu !== D.ngay; this.ngayCu = D.ngay; if (moi || c.jump > 20) this.don.quaDem(moi);
     if ((this.t4 -= dt) <= 0) { this.t4 = 0.25; D.quanh(px, pz); this.gio(c); } if ((this.t1 -= dt) <= 0) { this.t1 = 1; for (const q of this.quan.values()) { const mo = this.gioMo(q, c.h); if (mo !== q.mo) { q.mo = mo; this.doiGoc(q); } } this.canhBao(); }
     if (D.n || this.tay) this.thanThe(dt, P, t);
     D.nuoc(dt, t, 0.8 * c.wind, 0.5 * c.wind); this.don.update(dt); this.taycam(dt, P); if (D.moi.size) this.ve.doi(D.moi);
