@@ -18,4 +18,11 @@ for (const q of ['low', 'medium']) for (const [ten, h, at] of NOI) {
   }
   ok(ket / tong < 0.03, `giậm chân một chỗ quá 15 giây: ${ket}/${tong} lượt người`); ok(xuyen / khung < 0.001, `đi xuyên qua người đang ngồi: ${xuyen}/${khung} khung hình người`);
 }
+// Một người không thể ở hai chỗ một lúc
+{
+  let trung = 0, lan = 0; const ai = new Set(); for (const [q, h, at] of [['low', 7.6, [163, -405]], ['low', 17.5, [124, -300]], ['high', 12, [100, -380]]]) {
+    const G = town({ h, at, warm: 1, quality: q }), C = G.C; G.run(150, () => { const M = new Set(); lan++; for (const a of C.all) { if (!a.pid) continue; if (M.has(a.pid)) { trung++; ai.add(a.pid); } M.add(a.pid); } });
+  }
+  ok(trung === 0, `không ai ở hai chỗ một lúc: ${trung} lần trong ${lan} khung${ai.size ? ` (${[...ai].slice(0, 4).join(', ')})` : ''}`);
+}
 console.log(bad ? `HỎNG ${bad}` : 'Phố có người'); process.exit(bad ? 1 : 0);
