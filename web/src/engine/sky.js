@@ -28,8 +28,8 @@ vec3 skyColor(vec3 d) {
   float h = d.y;
   vec3 c = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42));
   c = mix(c, uGroundCol, smoothstep(0.0, -0.12, h));
-  float s = max(dot(d, uSunDir), 0.0);
-  c += uSunCol * (pow(s, 24.0) * 0.22 + pow(s, 5.0) * 0.06);
+  float s = max(dot(d, uSunDir), 0.0), s2 = s * s, s4 = s2 * s2, s8 = s4 * s4;
+  c += uSunCol * (s8 * s8 * s8 * 0.22 + s4 * s * 0.06); // s^24 và s^5, viết bằng phép nhân vì chạy cho mọi điểm ảnh
   return c;
 }
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -37,8 +37,8 @@ float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yz
 vec3 applyHaze(vec3 c, vec3 wp) {
   vec3 dv = wp - cameraPosition; float d = length(dv); vec3 v = dv / max(d, 0.001);
   float od = d * uHaze.x; od *= od;
-  float ky = dv.y * uHaze.z, f = abs(ky) < 0.001 ? 1.0 : (1.0 - exp(-clamp(ky, -20.0, 20.0))) / ky;
-  od += uHaze.y * d * exp(-max(cameraPosition.y, 0.0) * uHaze.z) * f;
+  if (uHaze.y > 0.0) { float ky = dv.y * uHaze.z, f = abs(ky) < 0.001 ? 1.0 : (1.0 - exp(-clamp(ky, -20.0, 20.0))) / ky; od += uHaze.y * d * exp(-max(cameraPosition.y, 0.0) * uHaze.z) * f; }
+  if (od < 0.004) return c;
   float a = min(1.0 - exp(-od), 0.985);
   vec3 h = mix(skyColor(normalize(vec3(v.x, max(v.y, 0.02), v.z))), uGroundCol, 0.3);
   return mix(c, h + uFlash * 0.1, a);
@@ -99,10 +99,10 @@ export class Sky {
           // mây trôi theo gió: rìa mây bắt nắng, bụng mây dày thì sẫm; trời giông thì mây phủ kín và tối
           if (d.y > 0.008) {
             vec2 cp = d.xz / (d.y + 0.14) * 1.3 + uTime * uWind.xy * 0.006;
-            vec2 wq = vec2(fbm(cp * 0.7 + 3.1), fbm(cp * 0.7 + 8.7)); float n = fbm(cp + wq * 0.9);
+            vec2 wq = ${quality.clouds ? 'vec2(fbm(cp * 0.7 + 3.1), fbm(cp * 0.7 + 8.7))' : 'vec2(0.35)'}; float n = fbm(cp + wq * 0.9);
             float cl = smoothstep(1.0 - uClouds, 1.0 - uClouds + 0.34, n);
             float thick = smoothstep(1.0 - uClouds + 0.1, 1.0 - uClouds + 0.62, n);
-            float toSun = smoothstep(-0.12, 0.2, n - fbm(cp + wq * 0.9 + uSunDir.xz * 0.22));
+            float toSun = ${quality.clouds ? 'smoothstep(-0.12, 0.2, n - fbm(cp + wq * 0.9 + uSunDir.xz * 0.22))' : '1.0 - thick * 0.6'};
             vec3 lite = uHorizon * 0.72 + uZenith * 0.25 + uSunCol * (0.05 + 0.16 * toSun + pow(s, 8.0) * 0.3);
             vec3 base = mix(uHorizon, uZenith, 0.5) * 0.62 + uSunCol * 0.012;
             vec3 cc = mix(lite, base, thick * 0.75);

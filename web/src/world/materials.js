@@ -36,6 +36,7 @@ vec3 wetSheen(vec3 col, vec3 p, float wet, float pud, sampler2D nz) {
   return col; }`;
 
 export function buildMaterials(renderer, quality, atlas) {
+  const lo = quality.name === 'low'; // mức Nhẹ: bỏ hẳn khỏi shader những chi tiết nhỏ nhất, không chỉ rẽ nhánh
   const aniso = Math.min(quality.aniso, renderer.capabilities.getMaxAnisotropy());
   const noise = noiseTexture(256);
   const M = { noise };
@@ -51,29 +52,31 @@ export function buildMaterials(renderer, quality, atlas) {
     sh.fragmentShader = litFragment(sh.fragmentShader
       .replace('#include <common>', `#include <common>
         precision highp sampler2DArray; uniform sampler2DArray uGround; uniform sampler2D uNoise; varying float vLayer; varying vec3 vWPos; varying vec3 vWN;
-        ${SKY_GLSL}${FIELD_GLSL}${WET_GLSL}
+        ${SKY_GLSL}${FIELD_GLSL}${lo ? WET_GLSL.replace('i < 7', 'i < 4').replace('float(i) * 0.75', 'float(i) * 2.2') : WET_GLSL}
         const float GS[${GROUND_SCALE.length}] = float[${GROUND_SCALE.length}](${GROUND_SCALE.map((v) => v.toFixed(5)).join(',')});`)
       .replace('#include <map_fragment>', `
         float gl = floor(vLayer + 0.5);
         vec2 guv = abs(vWN.y) > 0.5 ? vWPos.xz : vec2(vWPos.x + vWPos.z, vWPos.y);
         vec4 gtx = texture(uGround, vec3(guv * GS[int(gl)], gl));
-        vec3 gn = texture(uNoise, vWPos.xz * 0.011).rgb, gn2 = texture(uNoise, vWPos.xz * 0.083).rgb, gn3 = texture(uNoise, vWPos.xz * 0.031 + 0.37).rgb;
+        vec3 gn = texture(uNoise, vWPos.xz * 0.011).rgb, gn2 = texture(uNoise, vWPos.xz * 0.083).rgb, gn3 = ${lo ? 'gn.gbr' : 'texture(uNoise, vWPos.xz * 0.031 + 0.37).rgb'};
         float isAsph = 1.0 - step(0.5, gl), hard = step(gl, 2.5) + step(5.5, gl) * step(gl, 7.5) + step(10.5, gl) + step(3.5, gl) * step(gl, 4.5);
         float gvar = 0.8 + 0.4 * (gn.r * 0.6 + gn2.g * 0.4);
         gtx.rgb *= mix(gvar, 1.0, step(5.5, gl) * step(gl, 7.5) * 0.6);
         vec4 gocc = occAt(vWPos.xz);
         // mặt nhựa: mảng vá sẫm màu mép thẳng, vệt dầu, lớp bụi sáng nơi bánh xe ít lăn tới
         if (isAsph > 0.5) {
-          vec2 pc = floor(vWPos.xz / vec2(5.3, 3.7)), pf = fract(vWPos.xz / vec2(5.3, 3.7)); float ph = hash12(pc + 7.0);
+          ${lo ? '' : `vec2 pc = floor(vWPos.xz / vec2(5.3, 3.7)), pf = fract(vWPos.xz / vec2(5.3, 3.7)); float ph = hash12(pc + 7.0);
           vec2 pq = abs(pf - 0.5) - vec2(0.16 + 0.26 * hash12(pc), 0.14 + 0.24 * hash12(pc + 3.0)); float patch_ = step(0.8, ph) * smoothstep(0.012, 0.0, max(pq.x, pq.y));
           float seam = step(0.8, ph) * smoothstep(0.02, 0.0, abs(max(pq.x, pq.y)));
-          gtx.rgb *= mix(vec3(1.0), vec3(0.74, 0.74, 0.76), patch_ * 0.75) * (1.0 - 0.4 * seam);
+          gtx.rgb *= mix(vec3(1.0), vec3(0.74, 0.74, 0.76), patch_ * 0.75) * (1.0 - 0.4 * seam);`}
           gtx.rgb *= mix(vec3(0.88, 0.88, 0.9), vec3(1.14, 1.1, 1.02), gn3.r);
           gtx.rgb *= 1.0 - 0.45 * smoothstep(0.7, 0.92, gn2.b * 0.5 + gn3.g * 0.5);
         }
         // vỉa hè cũ: viên bong, viên thay mới, rêu ở chỗ khuất nắng
         if (gl > 0.5 && gl < 1.5) { float th = hash12(floor(vWPos.xz / 0.4)); gtx.rgb *= 0.9 + 0.2 * th; gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.6, 0.52, 0.42), step(0.985, th) * 0.8);
           gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.7, 0.45), clamp(gocc.b * 1.2 + gocc.g * 0.5, 0.0, 1.0) * smoothstep(0.45, 0.8, gn2.r) * 0.7); }
+        // cỏ công viên: chỗ xanh chỗ úa, gốc cây trơ đất
+        if (gl > 2.5 && gl < 3.5) { gtx.rgb = mix(vec3(dot(gtx.rgb, vec3(0.35, 0.5, 0.15))), gtx.rgb, 0.62) * mix(vec3(1.0, 1.02, 0.9), vec3(1.5, 1.22, 0.86), smoothstep(0.35, 0.8, gn3.g * 0.6 + gn2.r * 0.4)); gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(1.0, 0.72, 0.5), gocc.g * smoothstep(0.4, 0.75, gn2.b) * 0.8); }
         gtx.rgb = mix(gtx.rgb, gtx.rgb * vec3(0.62, 0.6, 0.56), smoothstep(0.62, 0.9, gn.b) * step(gl, 2.5) * 0.55);
         diffuseColor.rgb *= gtx.rgb;
         // ----- ướt: chỗ có mái che thì khô, chỗ trũng thì đọng vũng, nước rút dần từ chỗ cao -----
@@ -171,14 +174,14 @@ export function buildMaterials(renderer, quality, atlas) {
         vec3 N = normalize(vec3(sl.x, 1.0, sl.y)), V = -dv / dist;
         float fr = 0.025 + 0.975 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); fr = mix(fr, 0.55, uRain * 0.25);
         vec3 Rf = reflect(-V, N); Rf.y = abs(Rf.y) + 0.004; Rf = normalize(Rf);
-        vec3 refl = skyColor(Rf); vec4 sh = shore(vWPos, Rf); refl = mix(refl, sh.rgb, sh.a);
+        vec3 refl = skyColor(Rf); vec4 sh = shore(vWPos, Rf); { float far = smoothstep(0.075, 0.02, Rf.y) * (0.55 + 0.45 * hash12(floor(vWPos.xz * vec2(0.05, 0.05)) + 1.0)); refl = mix(refl, refl * vec3(0.5, 0.52, 0.46), far * 0.75); } refl = mix(refl, sh.rgb, sh.a); // xa ngoài trường độ cao: rặng cây bờ bên kia in thành dải sẫm
         vec4 oc = occAt(vWPos.xz); float shade = 1.0 - 0.45 * oc.g - 0.5 * oc.b;
         vec3 base = vCol.rgb * vCol.rgb * (uHemi * 0.75 + uSunCol * max(uSunDir.y, 0.0) * 0.16) * shade;
         vec3 c = mix(base, refl, clamp(fr * 1.1, 0.0, 1.0));
         c += uSunCol * pow(max(dot(Rf, uSunDir), 0.0), 380.0) * 2.2 * (1.0 - sh.a);
         // đèn phố đổ dài xuống mặt hồ: lấy trường đèn dọc theo tia phản chiếu
         if (uLit > 0.01) { vec2 dir = normalize(Rf.xz + 1e-4); vec3 g = vec3(0.0); float tw = 0.0;
-          for (int i = 0; i < 9; i++) { float t = 5.0 + float(i) * (4.0 + float(i) * 1.1), w = 1.0 / (1.0 + t * 0.03); vec3 l = fieldAt(vWPos.xz + dir * t + sl * t * 2.0); g += l * l * w; tw += w; }
+          for (int i = 0; i < ${lo ? 5 : 9}; i++) { float t = 5.0 + float(i) * (${lo ? '7.0 + float(i) * 3.4' : '4.0 + float(i) * 1.1'}), w = 1.0 / (1.0 + t * 0.03); vec3 l = fieldAt(vWPos.xz + dir * t + sl * t * 2.0); g += l * l * w; tw += w; }
           c += g / tw * uLit * (0.35 + 1.6 * fr) * (0.7 + 0.6 * n2.x); }
         gl_FragColor = vec4(applyHaze(c, vWPos), 1.0);
         #include <tonemapping_fragment>

@@ -50,7 +50,7 @@ export class Crowd {
           .replace('#include <map_fragment>', `#include <map_fragment>\n${body ? `{ vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11)); float mx = max(c0.r, max(c0.g, c0.b)), mn = min(c0.r, min(c0.g, c0.b));
             float shirt = (1.0 - smoothstep(0.035, 0.075, lum)) * (1.0 - smoothstep(0.02, 0.05, mx - mn)) * step(-0.02, vH) * step(vH, 0.69); // cao hơn cổ là tóc, không nhuộm theo áo
             float pants = (1.0 - step(-0.02, vH)) * step(-0.86, vH) * (1.0 - smoothstep(0.0, 0.05, c0.r - c0.b)); vec3 pc = vLook.x > 7.5 ? vTint * 0.8 : PANT[int(vLook.x + 0.5)];
-            diffuseColor.rgb = mix(c0, vTint * (0.3 + lum * 9.0), shirt); diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.35 + lum * 7.0), pants * 0.92); if (vH > 0.69) diffuseColor.rgb = mix(c0, vec3(0.3, 0.29, 0.27) * (0.5 + 4.0 * lum), vLook.z); }` : hair ? '{ float l1 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * l1), vLook.z * (1.0 - smoothstep(0.05, 0.12, l1))); }' : head ? '{ float l0 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), vLook.z * (1.0 - smoothstep(0.03, 0.09, l0)) * step(0.8, vH)); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.1, 1.06, 1.04), vLook.y); }' : ''}`);
+            diffuseColor.rgb = mix(c0, vTint * (0.3 + lum * 9.0), shirt); diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.35 + lum * 7.0), pants * 0.92); if (vH > 0.69) diffuseColor.rgb = mix(c0, vec3(0.3, 0.29, 0.27) * (0.5 + 4.0 * lum), vLook.z * (1.0 - smoothstep(0.045, 0.1, lum)) * (1.0 - smoothstep(0.02, 0.06, c0.r - c0.b))); }` : hair ? '{ float l1 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.33) * (0.5 + 3.0 * l1), vLook.z * (1.0 - smoothstep(0.05, 0.12, l1))); }' : head ? '{ float l0 = dot(diffuseColor.rgb, vec3(0.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), vLook.z * (1.0 - smoothstep(0.03, 0.09, l0)) * step(0.8, vH)); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.1, 1.06, 1.04), vLook.y); }' : ''}`);
       });
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       depth.onBeforeCompile = (sh) => {
@@ -159,6 +159,7 @@ export class Crowd {
         this.at(a.path, a.s, o);
         const tx = o[2] * a.dir, tz = o[3] * a.dir, gx = o[0] - tz * a.lat * a.dir, gz = o[1] + tx * a.lat * a.dir, k = 1 - Math.exp(-dt * 5);
         a.x += (gx - a.x) * k; a.z += (gz - a.z) * k;
+        { const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz), r = player.mode === 'bike' ? 0.85 : 0.6; if (d < r && Math.abs((a.y || 0) - player.y) < 2) { const nx = d > 0.02 ? dx / d : tz, nz = d > 0.02 ? dz / d : -tx; a.x = px + nx * r; a.z = pz + nz * r; } } // không ai đi xuyên qua mình
         if (pd < 40) { const pt = this._pt || (this._pt = { x: 0, z: 0 }); pt.x = a.x; pt.z = a.z; if (this.nav.collide(pt, 0.28)) { a.x = pt.x; a.z = pt.z; } }
         if (v > 0.05) { a.yaw = dampAngle(a.yaw, Math.atan2(tx, tz), 6, dt); a.wait = false; } else if (a.wait) a.yaw = dampAngle(a.yaw, Math.atan2(o[0] - a.x, o[1] - a.z), 4, dt); // đứng trú thì quay mặt ra đường nhìn mưa
         if (v > 0.05) row = R.walk[0] + ((((a.dist / (STRIDE * a.scale) + a.phase) % 1) + 1) % 1) * WALK_FRAMES;
@@ -167,6 +168,7 @@ export class Crowd {
         const ty = Math.atan2(px - a.x, pz - a.z), dy = Math.atan2(Math.sin(ty - a.yaw0), Math.cos(ty - a.yaw0)); a.yaw = dampAngle(a.yaw, a.yaw0 + clamp(dy, -0.5, 0.5), 2.5, dt);
       } else if (a.seat) a.yaw = dampAngle(a.yaw, a.yaw0, 1.5, dt);
       if (row < 0) { const c = R[a.wait || umb ? 'stand' : a.clip] || R.stand; row = c[0] + ((this.time * 0.16 * (0.8 + a.phase * 0.4) + a.phase) % 1) * STILL; }
+      { const dx = a.x - cam.x, dz = a.z - cam.z, d2 = dx * dx + dz * dz, fl = Math.hypot(cam.fx, cam.fz); if (d2 > 200 && fl > 0.3 && dx * cam.fx + dz * cam.fz < Math.sqrt(d2) * fl * 0.25 && !this.warming) continue; } // ngoài khung hình và đủ xa để bóng cũng không lọt vào: khỏi vẽ
       const y = this.nav.groundY(a.x, a.z); a.y = y;
       this._q.setFromAxisAngle(this._up, a.yaw); this._s.set(a.scale, a.scale, a.scale); this._p.set(a.x, y, a.z);
       m.compose(this._p, this._q, this._s); m.toArray(M, n * 16);

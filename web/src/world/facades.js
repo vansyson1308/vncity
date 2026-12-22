@@ -450,7 +450,7 @@ export function facadeMaterial(tex, noise, quality) {
         fcol = mix(fcol, tx.rgb * SIGNC[int(vVar.w + 0.5)] * 1.5, fsign);
         // ----- dấu thời gian: vôi bạc màu loang lổ, vệt nước mưa chảy dọc, rêu mốc chân tường và chỗ khuất, vữa bong -----
         vec2 wuv = isRoof ? vWPos.xz * 0.28 : vec2((vWPos.x + vWPos.z) * 0.24 + fseed * 0.37, vWPos.y * 0.24);
-        vec3 ns = texture(uNoise, wuv * 0.14 + fseed * 0.031).rgb, nm = texture(uNoise, wuv * 0.9).rgb; float age = 0.35 + 0.65 * hash12(vec2(fseed, 91.0));
+        vec3 ns = texture(uNoise, wuv * 0.14 + fseed * 0.031).rgb, nm = ${rich ? 'texture(uNoise, wuv * 0.9).rgb' : 'ns.brg'}; float age = 0.35 + 0.65 * hash12(vec2(fseed, 91.0));
         fcol *= 0.8 + 0.34 * ns.r;
         if (!isRoof) {
           float run = texture(uNoise, vec2(wuv.x * 1.7, wuv.y * 0.07 + fseed * 0.1)).b, topd = max(ffl - vFUv.y, 0.0);
@@ -469,17 +469,17 @@ export function facadeMaterial(tex, noise, quality) {
         fcol = mix(fcol, vec3(0.012, 0.018, 0.024), max(fglass, flit) * 0.92);
         diffuseColor.rgb *= fcol;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float rseed = fseed + bay * 7.0 + fl * 13.0; float onH = 21.0 + 4.5 * hash12(vec2(rseed, 8.0));
-        float won = step(0.5, hash12(vec2(bay * 7.0 + fl * 13.0, fseed))) * step(uHour, onH);
-        vec3 warm = mix(vec3(1.0, 0.7, 0.36), vec3(0.78, 0.9, 1.0), step(0.72, hash12(vec2(fl + 3.0, bay + fseed)))); vec3 roomC = vec3(0.0);
+        float rseed = fseed + bay * 7.0 + fl * 13.0; vec3 roomC = vec3(0.0);
         if (mk > 0.05) {
+          float onH = 21.0 + 4.5 * hash12(vec2(rseed, 8.0)), won = step(0.5, hash12(vec2(bay * 7.0 + fl * 13.0, fseed))) * step(uHour, onH);
+          vec3 warm = mix(vec3(1.0, 0.7, 0.36), vec3(0.78, 0.9, 1.0), step(0.72, hash12(vec2(fl + 3.0, bay + fseed))));
           vec3 rv = normalize(vWPos - cameraPosition), rT = vec3(vWN.z, 0.0, -vWN.x); vec3 rd = vec3(dot(rv, rT) * 0.25, rv.y * 0.29, max(-dot(rv, vWN), 0.02) * 0.25);
           if (shopL > 0.5) roomC = shopRoom(ff, rd, isShop > 0.5 ? max(kind, 1.0) : 9.0, fseed + bay, max(flod - 0.6, 0.0), 0.0) * flit;
           else if (flod < 5.5) roomC = homeRoom(ff, rd, rseed, won, warm) * fglass; else roomC = warm * won * uLit * 0.22 * fglass;
         }
         totalEmissiveRadiance += roomC + fsign * fcol * 0.75 * uLit * step(uHour, 18.5 + slot * 0.5);`)
       .replace('#include <opaque_fragment>', `
-        { vec3 V = normalize(vWPos - cameraPosition), Nw = normalize(vWN); Nw.xz += (hash12(vec2(rseed, 6.0)) - 0.5) * 0.03; Nw.y += (hash12(vec2(rseed, 7.0)) - 0.5) * 0.02; Nw = normalize(Nw); vec3 Rf = reflect(V, Nw);
+        if (mk > 0.02 || (isRoof && uWet > 0.02)) { vec3 V = normalize(vWPos - cameraPosition), Nw = normalize(vWN); Nw.xz += (hash12(vec2(rseed, 6.0)) - 0.5) * 0.03; Nw.y += (hash12(vec2(rseed, 7.0)) - 0.5) * 0.02; Nw = normalize(Nw); vec3 Rf = reflect(V, Nw);
           float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(-V, Nw), 0.0, 1.0), 4.0); vec4 fo = occAt(vWPos.xz + normalize(Rf.xz + 1e-4) * 9.0); float bl = clamp(fo.b + fo.g * 0.8, 0.0, 1.0) * smoothstep(0.6, 0.0, Rf.y) * smoothstep(16.0, 5.0, vWPos.y);
           vec3 rc = mix(skyColor(Rf), uGroundCol * 0.3, bl) + (uLit > 0.01 ? fieldAt(vWPos.xz + normalize(Rf.xz + 1e-4) * 6.0) * uLit * 0.06 * smoothstep(9.0, 2.0, vWPos.y) : vec3(0.0));
           float gk = isShop > 0.5 ? (kind == 3.0 || kind == 5.0 || kind == 9.0 ? 0.6 : 0.12) * flit : max(fglass, flit);

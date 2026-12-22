@@ -20,14 +20,14 @@ export const SCENES = {
   phan_dinh_phung: 'h=8&street=Phố Phan Đình Phùng&along=0.5&pitch=0.05',
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff' };
-export async function launch(dist = 'dist') {
+export async function launch(dist = 'dist', more = []) {
   const DIST = path.resolve(dist);
   const server = http.createServer((req, res) => {
     const p = path.join(DIST, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!p.startsWith(DIST) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
   }).listen(0);
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] });
   return { browser, url: `http://localhost:${server.address().port}/`, close: async () => { await browser.close(); server.close(); } };
 }
 
