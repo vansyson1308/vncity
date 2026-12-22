@@ -17,7 +17,7 @@ const VIEW = 95;
 export class Life {
   constructor({ world, clock, bus, memory }) {
     this.world = world; this.clock = clock; this.bus = bus; this.mem = memory; this.walk = new Walk(world); this.chunks = null; // Chunks.loaded, gán sau
-    this.cells = new Map(); this.active = new Map(); this.ledger = new Map(); this.done = new Map(); this.q = []; this.queueT = 0; this._o = [0, 0, 0, 0]; this.stats = { routes: 0, fail: 0, born: 0, back: 0, resident: 0, passer: 0 };
+    this.cells = new Map(); this.active = new Map(); this.ledger = new Map(); this.done = new Map(); this.q = []; this.queueT = -1; this.qAt = -1; this._o = [0, 0, 0, 0]; this.stats = { routes: 0, fail: 0, born: 0, back: 0, resident: 0, passer: 0 };
     this.spots = []; // chỗ thoáng để đi dạo, tập thể dục: các nút của lối quanh hồ, vườn hoa
     for (const p of this.walk.paths) if (p.foot && p.len > 25 && p.r.kind !== 5) this.spots.push(p);
   }
@@ -55,11 +55,12 @@ export class Life {
   next(px, pz, warm = false) {
     for (const [id, e] of this.ledger) { if (this.active.has(id)) { this.ledger.delete(id); continue; } const p = this.onPaper(e); if (!p) { this.ledger.delete(id); continue; } const o = this.pointAt(e.trip, p.s); if (Math.hypot(o[0] - px, o[1] - pz) < VIEW - 4) { this.ledger.delete(id); this.stats.back++; return { ...e.trip, s: p.s, dir: p.dir, wait: p.wait, mood: e.mood, seen: true }; } }
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), h = this.clock.h;
-    if (!this.q.length && this.clock.play > this.queueT) { // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
+    const at = cx * 1000 + cz; if (warm && this.qAt !== at) { this.q.length = 0; this.queueT = -1; } // vừa vào game hay vừa nhảy sang phố khác: hàng cũ là của chỗ cũ, xếp lại ngay
+    if (!this.q.length && this.clock.play > this.queueT) { this.qAt = at; // xếp hàng những chuyến đang diễn ra trong 5 × 5 ô; làm lại mỗi vài giây
       this.queueT = this.clock.play + (warm ? 0 : 2.5); for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const q = this.cell(cx + dx, cz + dz); if (q) for (const t of q.trips) if (h >= t.h0 && h < t.h1 && !this.active.has(t.b.id) && !this.ledger.has(t.b.id) && this.done.get(t.b.id) !== q.day * 100 + t.i) this.q.push({ t, q, r: Math.abs(dx) + Math.abs(dz) + hash(t.b.s, 99) * 1.5 - this.mem.level(t.b.id) * 3 }); }
       this.q.sort((a, b) => b.r - a.r);
     }
-    for (let k = 0; k < 4 && this.q.length; k++) { const { t, q } = this.q.pop(); if (h >= t.h1 || this.active.has(t.b.id)) continue; const got = this.start(t, q, px, pz); if (got) { this.stats.resident++; return got; } }
+    for (let k = 0; k < (warm ? 24 : 4) && this.q.length; k++) { const { t, q } = this.q.pop(); if (h >= t.h1 || this.active.has(t.b.id)) continue; const got = this.start(t, q, px, pz); if (got) { this.stats.resident++; return got; } }
     return null;
   }
   start(t, q, px, pz) {

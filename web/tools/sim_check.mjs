@@ -20,6 +20,10 @@ const city = () => { const clock = new Clock(), bus = new Bus(clock), mem = new 
 const set = (g, h, day = 0, dt = 0) => g.clock.tick(dt, { h, day, dow: (4 + day) % 7, month: 9.55, speed: 24 / (24 * 360) });
 const gather = (g, n = 60) => { const out = []; for (let i = 0; i < 400 && out.length < n; i++) { g.clock.play += 0.02; const t = g.life.next(P[0], P[1], true); if (t) { g.life.active.set(t.id, t); out.push(t); } } return out; };
 
+{ // 0. vừa vào game (đồng hồ chơi còn bằng 0) là đã có cư dân, nhảy sang phố khác cũng vậy
+  const A = city(); set(A, 7.6); const got = (x, z) => { const l = []; for (let i = 0; i < 40; i++) { const t = A.life.next(x, z, true); if (t) { A.life.active.set(t.id, t); l.push(t); } } return l; }, a = got(...P), c = got(P[0] - 200, P[1] - 200);
+  ok(a.length >= 8 && c.length >= 8, `vừa vào game có ${a.length} cư dân, vừa sang phố khác có ${c.length}`);
+}
 { // 1. người có danh tính, lặp lại đúng
   const A = city(), B = city(); set(A, 7.4); set(B, 7.4); const a = gather(A), c = gather(B);
   ok(a.length >= 12, `7:24 sáng thứ Sáu quanh Hàng Bè: ${a.length} dân phố đang có chuyến đi`);
