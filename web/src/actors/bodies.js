@@ -56,13 +56,13 @@ if ((leg > 0.0005 || (h < -0.02 && arm < 0.02)) && !(h > -0.15 && leg < 0.13 && 
     vec3 pc = pi > 7.5 ? hnCloth(vTint.rgb * 0.8, pat == 2.0 || pat == 3.0 ? pat : 0.0, vRest) : PANT[int(pi)]; float k = leg;
     if (k > 1.12 || h < -0.9) { // bàn chân
       float y = vRest.y, z = vRest.z; if (shoe == 1.0) { float st = step(abs(z - 0.075 - y * 0.35), 0.014) + step(y, 0.016); diffuseColor.rgb = st > 0.5 ? vec3(0.05, 0.035, 0.03) : skin * (0.75 + lum); } else if (shoe == 2.0) diffuseColor.rgb = y < 0.022 ? vec3(0.6) : vec3(0.5, 0.5, 0.49) * (0.7 + lum); else if (shoe == 3.0) diffuseColor.rgb = vec3(0.016, 0.013, 0.012) + lum * 0.05; else if (shoe == 4.0) diffuseColor.rgb = step(abs(z - 0.09), 0.035) + step(y, 0.022) > 0.5 ? vec3(0.62, 0.58, 0.42) : skin * (0.75 + lum); else if (shoe == 5.0) diffuseColor.rgb = vec3(0.02, 0.05, 0.035) + lum * 0.1; if (plen > 0.97 && y > 0.02) diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.35 + lum * 7.0), ong); }
-    else if (k > plen) diffuseColor.rgb = skin * (0.86 + 0.14 * smoothstep(plen, plen + 0.05, k)); // quần lửng, quần đùi
+    else if (k > plen && plen < 0.97) diffuseColor.rgb = skin * (0.86 + 0.14 * smoothstep(plen, plen + 0.05, k)); // quần lửng, quần đùi
     else diffuseColor.rgb = mix(c0, pc * (0.35 + lum * 7.0), 0.92); }
   else { // áo và tay
     float sleeve = dark; vec3 s = vTint.rgb; float sh = 0.3 + min(lum, 0.11) * 9.0; vec3 p = vRest;
     if (pat == 5.0) { bool v = arm < 0.12; s = v ? vec3(0.95, 0.27, 0.02) : s; if (v && (abs(h - 0.2) < 0.022 || abs(h - 0.32) < 0.022 || (h > 0.32 && abs(abs(p.x) - 0.11) < 0.018))) { s = vec3(0.72, 0.74, 0.72); sh = max(sh, 0.8); } }
-    else if (pat == 6.0) { if (p.z > 0.0 && abs(p.x) < 0.012) s *= 0.72; if (p.z > 0.0 && p.x > 0.05 && p.x < 0.13 && abs(h - 0.4) < 0.004) s *= 0.7; if (h > 0.625 && arm < 0.02) s = mix(s, vec3(0.72), 0.35); }
-    else if (pat == 7.0) { float w = 0.03 + 0.1 * smoothstep(0.1, 0.62, h); if (p.z > 0.0 && abs(p.x) < w && arm < 0.02) s = vec3(0.6, 0.6, 0.58); else if (p.z > 0.0 && abs(p.x) < w + 0.014 && arm < 0.02) s *= 0.55; }
+    else if (pat == 6.0) { if (p.z > 0.0 && abs(p.x) < 0.012) s *= 0.72; if (p.z > 0.0 && p.x > 0.05 && p.x < 0.13 && abs(h - 0.4) < 0.004) s *= 0.7; if (h > 0.63 && abs(p.x) < 0.082 && arm < 0.02) s = mix(s, vec3(0.72), 0.35); }
+    else if (pat == 7.0) { float w = 0.03 + 0.1 * smoothstep(0.1, 0.62, h); if (p.z > 0.0 && abs(p.x) < w && arm < 0.02) s = 0.08 + 0.55 * vec3(hnH(vTint.rg), hnH(vTint.gb + 1.7), hnH(vTint.br + 3.1)) * hnH(vTint.rb) + 0.3 * step(0.45, hnH(vTint.gr)); else if (p.z > 0.0 && abs(p.x) < w + 0.014 && arm < 0.02) s *= 0.55; }
     else if (pat == 8.0) { s = arm > 0.03 || h > 0.5 ? vTint.rgb : vec3(0.74, 0.75, 0.76); if (arm > 0.03 && abs(p.z + 0.03) < 0.02) s = vec3(0.74); }
     else s = hnCloth(s, pat, p);
     if (pat == 6.0 || pat == 8.0) sh *= 1.4; vec3 fab = s * sh; bool tank = pat == 9.0 && arm > 0.03; vec3 sk = mix(c0, max(c0, vec3(0.42, 0.27, 0.19)), step(0.3, arm)) * tone; // hình xăm ở cẳng tay của mô hình gốc: xoá
@@ -84,6 +84,7 @@ export class Bodies {
     this.anim = attr(); this.look = attr(); this.wear = attr(); this.build = attr(); this.meshes = []; this.geos = bodyGeometry(lodGltf, rig); let first = null;
     for (const g of this.geos) {
       const mat = new THREE.MeshLambertMaterial({ map: g.map, alphaTest: g.name === 'hair' ? 0.4 : 0 }), code = g.name === 'body' ? WEAR_BODY : g.name === 'head' ? WEAR_HEAD : WEAR_HAIR;
+      mat.customProgramCacheKey = () => `nguoi-${g.name}`; // three nhận mặt shader bằng chữ của hàm sửa, mà ba vật liệu ở đây chung một hàm: không đặt khoá riêng thì mặt và tóc bị tô bằng shader của áo
       litMaterial(mat, (sh) => {
         Object.assign(sh.uniforms, this.uni);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}\nvarying vec4 vTint; varying vec4 vLook; varying vec4 vBuild; varying vec3 vReg; varying vec3 vRest;`)
@@ -91,7 +92,7 @@ export class Bodies {
           .replace('#include <begin_vertex>', 'vec3 transformed = hnP; vTint = aWear; vLook = aLook; vBuild = aBuild; vReg = aReg; vRest = position;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${WEAR_GLSL}`).replace('#include <map_fragment>', `#include <map_fragment>\n${code.replace('LIPY', '1.612')}`);
       });
-      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.customProgramCacheKey = () => 'nguoi-bong';
       depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, this.uni); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BODY_PARS}`).replace('#include <begin_vertex>', 'vec3 transformed, hnN; hnSkin(hnBody(position, aReg), normal, transformed, hnN);'); };
       for (const [k, a] of [['aAnim', this.anim], ['aLook', this.look], ['aWear', this.wear], ['aBuild', this.build]]) g.geo.setAttribute(k, a);
       const m = new THREE.InstancedMesh(g.geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.customDepthMaterial = depth;

@@ -73,6 +73,8 @@ const U = {
   be: (p, t, o) => { p.bow(-0.07).hand(1, 0.17, 0.98 + o[1], 0.33 + o[2], 0.7).hand(-1, 0.17, 0.98 + o[1], 0.33 + o[2], 0.7); },
   ganh: (p, t, o) => { p.turn(B.Spine2, Z, -0.05).hand(1, 0.17, 1.36 + o[1], 0.36 + o[2], 0.2, 0.5, 0.6, 0.1); },
   chaptay: (p, t, o) => { p.bow(0.06).hand(1, 0.02, 0.93 + o[1], -0.17 + o[2], -0.7, 0.6, 0.5, -0.4).hand(-1, 0.05, 0.98 + o[1], -0.2 + o[2], -0.7, 0.6, 0.5, -0.4); },
+  // chống gậy: nửa vòng đầu gậy đứng yên trên đất còn người đi tới, nửa vòng sau nhấc gậy đưa lên trước
+  gay: (p, t, o) => { gay(p, 0.2, 0.012 * wave(t), o); }, di_gay: (p, t, o) => { const u = t < 0.5 ? 0 : (t - 0.5) * 2; gay(p, t < 0.5 ? 0.26 - 0.7 * t : -0.09 + 0.35 * (u * u * (3 - 2 * u)), 0.05 * Math.sin(u * Math.PI), o); },
   xach: (p, t, o) => { p.hold(1, 0.09 * wave(t)).hand(1, 0.29, 0.87 + o[1], 0.02 + o[2] + 0.012 * wave(t, 2)); },
   dat_t: (p, t, o) => { p.hand(1, 0.3, 0.85 + o[1], 0.03 + o[2]); }, dat_p: (p, t, o) => { p.hand(-1, 0.3, 0.85 + o[1], 0.03 + o[2]); },
   con_t: (p, t, o) => { p.hand(1, 0.5, 1.24 + o[1], 0.05 + o[2], 0, 0.4, 0.8, -0.2); }, con_p: (p, t, o) => { p.hand(-1, 0.5, 1.24 + o[1], 0.05 + o[2], 0, 0.4, 0.8, -0.2); },
@@ -98,10 +100,10 @@ const knees = (p, R, dy, dx = 0, dz = 0) => { p.move(dx, dy, dz); for (const s o
 const DEF = {
   // đi, chạy
   walk: [24, 1, 'd', walk], cham: [24, 1, 'd', slow], chay: [20, 1, 'd', jog], chay_chedau: [20, 1, 'd', on(jog, U.chedau)],
-  di_phone: W(U.phone), di_o: W(U.o), di_be: W(U.be), di_ganh: W(U.ganh), di_chaptay: W(U.chaptay, slow), di_xach: W(U.xach), di_dat_t: W(U.dat_t), di_dat_p: W(U.dat_p), di_con_t: W(U.con_t), di_con_p: W(U.con_p), di_khoatay: W(U.khoatay), di_vay: W(U.vay),
+  di_phone: W(U.phone), di_o: W(U.o), di_be: W(U.be), di_ganh: W(U.ganh), di_chaptay: W(U.chaptay, slow), di_xach: W(U.xach), di_gay: W(U.di_gay, slow), di_dat_t: W(U.dat_t), di_dat_p: W(U.dat_p), di_con_t: W(U.con_t), di_con_p: W(U.con_p), di_khoatay: W(U.khoatay), di_vay: W(U.vay),
   di_quet: [24, 1, 'd', (p, t, R) => { slow(p, t, R); sweep(p, t, R); }],
   // đứng
-  stand: [8, 4.5, '', stand], phone: D(12, 5, U.phone), o: D(6, 4, U.o), be: D(6, 4, U.be), ganh: D(6, 4, U.ganh), chaptay: D(8, 5, U.chaptay), xach: D(6, 4, U.xach), dat_t: D(4, 4, U.dat_t), dat_p: D(4, 4, U.dat_p), con_t: D(4, 4, U.con_t), con_p: D(4, 4, U.con_p),
+  stand: [8, 4.5, '', stand], phone: D(12, 5, U.phone), o: D(6, 4, U.o), be: D(6, 4, U.be), ganh: D(6, 4, U.ganh), chaptay: D(8, 5, U.chaptay), xach: D(6, 4, U.xach), gay: D(6, 4, U.gay), dat_t: D(4, 4, U.dat_t), dat_p: D(4, 4, U.dat_p), con_t: D(4, 4, U.con_t), con_p: D(4, 4, U.con_p),
   talk: D(36, 5.2, U.khoatay), khoatay: D(36, 4.2, U.khoatay), work: D(20, 3.2, U.work), chong: D(8, 5, U.chong), lean: D(8, 5, U.lean), vay: D(16, 1.5, U.vay), chi: D(8, 2, U.chi), chupanh: D(8, 4, U.chupanh), chedau: D(6, 3, U.chedau), rot: D(20, 4, U.rot), giatminh: D(12, 1.3, U.giat, '1'),
   // đứng nghỉ một chân: hông lệch, gối kia chùng
   dung: [10, 6, '', (p, t, R) => { stand(p, t, R); knees(p, R, -0.012, 0.035 + 0.006 * wave(t)); p.turn(B.Spine, Z, -0.05).turn(B.Spine2, Z, 0.045); p.hand(-1, 0.25, 0.9, 0.07); }],
@@ -109,14 +111,16 @@ const DEF = {
   duongsinh: [40, 9, '', (p, t, R) => { const u = 0.5 - 0.5 * cos(t * TAU * 2), s = sin(t * TAU), wd = 0.21; stand(p, t, R); p.move(0.09 * s, -0.09 - 0.05 * (1 - u), 0); const y = R.stand.J[B.L_Foot * 3 + 1]; p.foot(1, wd, y, 0, R.stand, 0.25).foot(-1, wd, y, 0, R.stand, 0.25); p.twist(0.35 * s); const o = p.J[0], a = 0.35 * s, c = cos(a), n = sin(a), H = (sd, x, yy, z) => { const X0 = x * sd; p.hand(sd, (o + X0 * c + z * n) * sd, yy, -X0 * n + z * c, 0.9, 0.7, 0.7, 0); }; H(1, 0.2, 0.92 + 0.44 * u, 0.3 + 0.18 * u); H(-1, 0.2, 0.92 + 0.44 * u, 0.3 + 0.18 * u); }],
   vuonvai: [30, 7, '', (p, t, R) => { const u = hump(t, 0.05, 0.35, 0.6, 0.95); stand(p, t, R); p.bow(-0.12 * u); for (const s of [1, -1]) p.hand(s, 0.24 + 0.16 * sin(u * Math.PI), 0.88 + 1.0 * u, 0.04 + 0.03 * u, 0, 1, 0.1, 0.1); }], // vươn vai
   quet: [20, 1.7, '', (p, t, R) => { stand(p, t, R); knees(p, R, -0.03); sweep(p, t, R); }],
-  nhat: [24, 2.2, '1', (p, t, R) => { const k = hump(t, 0.04, 0.42, 0.52, 0.96); stand(p, t, R); knees(p, R, -0.3 * k, 0, -0.12 * k); p.bow(1.15 * k).nod(-0.25 * k); const n = p.j(B.Neck); p.hand(-1, 0.14 + 0.1 * (1 - k), 0.9 - 0.76 * k, 0.03 + 0.42 * k); p.hand(1, 0.24 - 0.08 * k, 0.9 - 0.32 * k, 0.04 + (n[2] - 0.05) * 0.55 * k, 0.5 * k); }],
+  nhat: [24, 2.2, '1', (p, t, R) => { const k = hump(t, 0.04, 0.42, 0.52, 0.96); stand(p, t, R); knees(p, R, -0.42 * k, 0, -0.16 * k); p.bow(1.2 * k).nod(-0.25 * k); const n = p.j(B.Neck); p.hand(-1, 0.14 + 0.1 * (1 - k), 0.9 - 0.82 * k, 0.03 + 0.38 * k); p.hand(1, 0.24 - 0.08 * k, 0.9 - 0.32 * k, 0.04 + (n[2] - 0.05) * 0.55 * k, 0.5 * k); }],
   // ngồi
   sit: [8, 4.5, '', (p, t, R) => { sit(p, t, R); lap(p, t); }], tea: S(36, 7, U.tea), sitphone: S(12, 5, U.phone, '', 0.34), sitwork: S(20, 3.2, U.work, '', 0.24), ngoi_khoatay: S(36, 4.6, U.khoatay), ngoi_vay: S(16, 1.5, U.vay), ngoi_chi: S(8, 2, U.chi), ngoi_rot: S(20, 4, U.rot, '', 0.24), ngoi_giatminh: S(12, 1.3, U.giat, '1'), quat: S(16, 1.6, U.quat), ngoi_baba: S(8, 5, U.baba), xom: [8, 4.5, '', (p, t, R) => { squat(p, t, R); p.hand(1, 0.05, 0.5, 0.36, 0.6, 0.6, 0.4, 0).hand(-1, 0.03, 0.54, 0.38, 0.6, 0.6, 0.4, 0); }],
   // ngồi xuống: chạy xuôi là ngồi, chạy ngược là đứng dậy. Người chúi ra trước rồi hông mới hạ
   ngoixuong: [16, 0.95, '1', (p, t, R) => { const k = ease(t), l = Math.sin(t * Math.PI), a = R._a || (R._a = new Pose()), y = R.stand.J[B.L_Foot * 3 + 1]; sit(a, 0, R); lap(a, 0); stand(p, 0, R); p.move(0, (R.seat - R.stand.J[1]) * k, -0.04 * k - 0.06 * l); const f = R.stand.j(B.L_Foot), g = R.stand.j(B.R_Foot), st = ease(clamp((t - 0.45) / 0.55, 0, 1)); p.foot(1, f[0] + (0.15 - f[0]) * st, y, f[2] + (0.35 - f[2]) * st, R.stand, 0.18 * st).foot(-1, -g[0] + (0.17 + g[0]) * st, y, g[2] + (0.33 - g[2]) * st, R.stand, 0.24 * st); p.bow(0.16 * k + 0.5 * l).nod(-0.1 * k - 0.25 * l); const h = R.stand.j(B.L_Hand), n = p.j(B.Neck), z = h[2] + (0.27 - h[2]) * k + 0.1 * l, w = Math.min(h[1] + (0.575 - h[1]) * k, n[1] - 0.1); p.hand(1, h[0] + (0.15 - h[0]) * k, w, z, 0.9 * k).hand(-1, h[0] + (0.13 - h[0]) * k, w, z + 0.02 * k, 0.9 * k); }],
 };
 // chổi cán dài: hai tay một cán, thân xoay qua lại
-function sweep(p, t) { const s = wave(t), c = cos(t * TAU); p.bow(0.26).nod(0.12).twist(0.22 * s); p.hand(-1, 0.06 - 0.12 * s, 0.98 + 0.02 * c, 0.42 + 0.03 * c, 0.4).hand(1, -0.02 + 0.06 * s, 1.18, 0.3, 0.6); p.hold(-1, -0.5, 0.35 * s, 0); } // cán chổi chúc ra trước, đầu chổi quét ngang mặt đất
+function sweep(p, t) { const s = wave(t), c = cos(t * TAU); p.bow(0.26).nod(0.12).twist(0.22 * s); p.hand(-1, 0.06 - 0.12 * s, 0.98 + 0.02 * c, 0.42 + 0.03 * c, 0.4).hand(1, -0.02 + 0.06 * s, 1.18, 0.3, 0.6); p.hold(-1, -0.56, 0.35 * s, 0); } // cán chổi chúc ra trước, đầu chổi quét ngang mặt đất
+
+function gay(p, tz, up, o) { const hz = 0.12 + 0.35 * (tz - 0.12); p.hand(-1, 0.27, 0.86 + up + o[1] * 0.3, hz + o[2], 0.2); p.hold(-1, -Math.atan2(tz - hz, 0.84)); } // tz: đầu gậy ở đâu so với người, up: nhấc cao bao nhiêu
 
 export const CLIPS = Object.entries(DEF).map(([name, [n, dur, flag]]) => ({ name, n, dur, once: flag === '1', loco: flag === 'd' }));
 export const SITTING = new Set(['sit', 'tea', 'sitphone', 'sitwork', 'quat', 'xom', ...Object.keys(DEF).filter((k) => k.startsWith('ngoi_'))]);

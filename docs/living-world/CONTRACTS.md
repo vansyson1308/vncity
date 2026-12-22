@@ -25,6 +25,31 @@ Một hệ: `{ name, start(sim), update(dt, sim), save(), load(v), reset(sim), o
 - Nhớ: `sim.memory.meet(pid)`, `.like(pid, ±)`, `.learn(pid, loại, { w, src, x })`, `.recall(pid, loại)`, `.level(pid)` 0 lạ, 1 biết mặt, 2 quen, 3 thân. `src` là `thay` nếu tự thấy, hoặc pid của người kể. Người chỉ được biết điều họ đã thấy, nghe, hoặc được kể.
 - Nói: `sim.say(a, [vi, en], giây)`.
 
+## Tư thế: `a.re.clip`
+
+Đặt `a.re = { t, clip, look }` là người ấy diễn. Chuyển dáng tự trộn mượt, đang ngồi thì tự đứng dậy hay ở nguyên ghế, đang đi thì vẫn đi. Cứ gọi tên gốc, lớp thân thể tự chọn bản hợp với người ấy:
+
+| Gọi | Đứng | Đi (`di_`) | Ngồi (`ngoi_`) |
+|---|---|---|---|
+| `vay` vẫy tay | có | có | có |
+| `giatminh` giật mình (1,3 giây, một lần) | có | không, vẫn đi | có |
+| `chi` chỉ tay | có | không | có |
+| `khoatay` nói chuyện khoa tay | có | có | có |
+| `talk` nghe chuyện, `phone`, `work` cắm cúi làm | có | chỉ `phone` | có |
+| `rot` rót nước | có | không | có |
+| `chedau` che đầu | có | chạy mưa: tự chọn `chay_chedau` | không |
+| `quat` ngồi quạt, `ngoi_baba` đọc báo | không | không | có |
+| `nhat` cúi nhặt (một lần), `chupanh`, `duongsinh`, `vuonvai`, `chong` chống nạnh, `lean` khoanh tay, `xom` ngồi xổm, `dung` đứng nghỉ một chân | có | không | không |
+| `quet`, `be` bê thùng, `ganh`, `xach`, `chaptay` tay sau lưng, `o` cầm ô, `dat_t`/`dat_p` dắt trẻ bên trái/phải | có | có | không |
+
+- Không có bản hợp thì người ấy làm tiếp việc đang làm, không ai bật khỏi ghế vì một cái tên.
+- Đồ cầm tay tự hiện theo đoạn: `phone` ra điện thoại, `quet` ra chổi, `be` ra thùng, `rot` ra ấm, `quat` ra quạt nan.
+- `look: { x, z, y? }`: đầu quay trước, tối đa 70 độ mỗi bên; xa hơn nữa thì thân xoay theo. `y` là cao độ thế giới, bỏ trống thì nhìn ngang mặt người. `turn: 1` xoay cả người (chỉ khi đang đứng).
+- `a.hold` việc tay đang bận (`'ganh' 'be' 'xach' 'quet' 'chaptay' 'gay'`), đổi được lúc đang chạy: bốc vác nhấc thùng thì đặt `a.hold = 'be'`, xong đặt `null`. `a.left` đồ xách tay trái khi `hold = 'xach'` (`lan tui cap bong`).
+- `a.nhom` những người đi cùng (người dẫn đầu giữ danh sách), `a.mate` người dẫn đầu của mình, `a.dat` đang nắm tay trẻ, `a.ban` người ngồi cạnh để nói chuyện.
+- `crowd.actor(c)`: có `c.of` hoặc `c.stall` thì ăn mặc như dân phố, không có thì là nhân vật truyện, giữ đúng dáng tác giả đặt.
+- Danh sách đầy đủ: `CLIPS` trong `actors/pose.js`. Món đồ: `GEAR` trong `actors/gear.js`. Nghề nào mặc gì: `actors/looks.js`. Kiểm: `node tools/body_check.mjs`. Soi bằng mắt: `node tools/people.mjs <thư mục> "ten=s=clips&names=vay,chi"`.
+
 ## Sự kiện: `sim.bus`
 
 `bus.emit(type, { x, z, who, to, mag, from, ... })`, `bus.on(type | [types] | '*', fn)`. `who` là `minh` cho người chơi, pid cho người, `xe:<số>` cho xe, `troi` cho thời tiết. Việc sinh ra từ một sự kiện khác **phải** truyền `from`. Bus tự chặn chuỗi sâu quá 3, mỗi gốc tối đa 12 việc, gộp trùng trong 0,25 giây. `e.show` là `false` khi hết ngân sách diễn (1,5 việc mỗi giây, việc do người chơi gây ra được miễn): khi đó chỉ ghi sổ (nhớ, đồ đổ, nợ), không diễn. Luật mới phải giữ tổng xác suất sinh việc con dưới 0,8, nhân `bus.fade(e)`. Loại sự kiện khai ở `EV` (`kinds.js`); hệ nào cần loại mới thì `Object.assign(EV, {...})` trong tệp của mình.

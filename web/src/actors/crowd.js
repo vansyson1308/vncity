@@ -52,7 +52,7 @@ export class Crowd {
   }
 
   // trời lúc này với người chọn áo: rét bao nhiêu, nắng gắt bao nhiêu, mấy giờ, hôm nào
-  sky() { const W = this.weather, h = this.hours, m = W ? W.month : 9.5, L = this.life; return { cold: this.cold, hour: h, day: L ? L.clock.day : 0, we: L ? L.clock.dow === 0 || L.clock.dow === 6 : false, sun: W ? clamp(1.25 - Math.abs(m - 6.2) / 3.4, 0, 1) * clamp(1.15 - W.v.over * 1.6, 0, 1) * clamp(Math.min(h - 7.5, 17.3 - h), 0, 1) : 0 }; }
+  sky() { const W = this.weather, h = this.hours, m = W ? W.month : 9.5, L = this.life; return { cold: this.cold, hour: h, day: L ? L.clock.day : 0, we: L ? L.clock.dow > 4 : false, sun: W ? clamp(1.25 - Math.abs(m - 6.2) / 3.4, 0, 1) * clamp(1.15 - W.v.over * 1.6, 0, 1) * clamp(Math.min(h - 7.5, 17.3 - h), 0, 1) : 0 }; }
   // một con người: vóc dáng, tuổi, quần áo. role: 1 bà hàng nước, 2 người già, 3 chủ tiệm. act: đang đi làm gì, để mặc cho đúng (actors/looks.js)
   person(seed, role = 0, b = null, act = null) { const a = this.body(seed, role, b); return b ? dressUp(a, seed, b, role, act, this.sky()) : a; }
   // b: lý lịch (sim/bio.js); có thì dáng người theo đúng tuổi, giới của người ấy
@@ -160,7 +160,7 @@ export class Crowd {
         const pd = Math.hypot(px - a.x, pz - a.z), T = a.trip, re = a.re;
         let v = a.v, face = null; if (a.pause > 0) { a.pause -= dt; v = 0; } if (a.hold === 'quet' && a.act === 'quet') v *= 0.55; if (a.c === 'ngoixuong') v = 0; if (re) { if (re.v !== undefined) v *= re.v; if (re.side && a.path) a.push = clamp((a.push || 0) + re.side * dt, -0.6, 1.6); if (re.look) face = re.look; }
         // mưa mà không có ô: chạy, gặp mái hiên thì nép vào đợi
-        if (wetNo && !a.vendor) { v *= a.old || a.dat || a.hold === 'be' ? 1.3 : 1.85; if (this.fields && a.pause <= 0 && Math.random() < dt * 0.9 && this.fields.shelter(a.x, a.z) > 0.9) { a.pause = 6 + Math.random() * 16; a.wait = true; } if (!a.path.foot) a.push = Math.min(1.6, (a.push || 0) + dt * 0.3); }
+        if (wetNo && !a.vendor) { v *= a.old || a.dat || a.hold === 'gay' || a.hold === 'be' ? 1.3 : 1.85; if (this.fields && a.pause <= 0 && Math.random() < dt * 0.9 && this.fields.shelter(a.x, a.z) > 0.9) { a.pause = 6 + Math.random() * 16; a.wait = true; } if (!a.path.foot) a.push = Math.min(1.6, (a.push || 0) + dt * 0.3); }
         // nhường đường: người chơi đứng chắn phía trước thì bước chậm và né sang bên
         if (pd < 1.3) { const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), ahead = (px - a.x) * fx + (pz - a.z) * fz; if (ahead > 0) { v *= 0.3; a.push = clamp((a.push || 0) + dt * 0.8, -0.6, 1.6); } }
         if (this.train && v > 0 && pd < 60 && this.train.blocks(a.x, a.z, a.y || 0, Math.sin(a.yaw), Math.cos(a.yaw))) v = 0;
@@ -198,9 +198,9 @@ export class Crowd {
       { const fl = Math.hypot(cam.fx, cam.fz); if (d2 > 200 && fl > 0.3 && ex * cam.fx + ez * cam.fz < Math.sqrt(d2) * fl * 0.25 && !this.warming) continue; } // ngoài khung hình và đủ xa để bóng cũng không lọt vào: khỏi vẽ
       const y = this.nav.groundY(a.x, a.z, a.gy); a.y = y;
       frames(a, R, d2 > 900, F); const k = B.put(a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); if (d2 > 9025) continue;
-      let any = false; const wear = (name, hue) => { if (!any) { any = true; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2); };
-      const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) wear(it[0], it[1]);
-      if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : null); else if (a.hold === 'gay' && !SITTING.has(a.c)) wear('gay', null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
+      let any = false; const wear = (name, hue, ep = 0) => { if (!any) { any = true; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2, ep); };
+      const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0, hat ? 1 : 0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) wear(it[0], it[1]);
+      if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
     }
     B.end(); E.end();
   }
@@ -215,7 +215,7 @@ export class Crowd {
       if (this.says(a)) return 'di_khoatay'; if (!a.mate && !a.nhom && !a.old && !a.kid && a.phase > 0.86) return 'di_phone'; return 'walk';
     }
     const sit = SITTING.has(a.clip); if (re) { const c = sit ? seated(re) : re; if (c && (sit || !SITTING.has(c) || c === 'xom')) return c; }
-    if (!sit) { if (turnV > 1.1) return 'cham'; if (umb) return 'o'; if (a.dat) return a.dat; if (a.wait) return a.phase < 0.5 ? 'lean' : 'dung'; if (a.vendor) return 'ganh'; if (a.hold === 'xach' || a.hold === 'be' || (a.hold === 'quet' && a.act === 'quet')) return a.hold; }
+    if (!sit) { if (turnV > 1.1) return 'cham'; if (umb) return 'o'; if (a.dat) return a.dat; if (a.wait) return a.phase < 0.5 ? 'lean' : 'dung'; if (a.vendor) return 'ganh'; if (a.hold === 'xach' || a.hold === 'be' || a.hold === 'gay' || (a.hold === 'quet' && a.act === 'quet')) return a.hold; }
     if (this.says(a)) return sit ? 'ngoi_khoatay' : 'khoatay';
     // không vướng gì: thay dáng cho đỡ mỏi, mỗi dáng vài giây tới mười mấy giây
     if ((a.altT = (a.altT ?? a.phase * 8) - dt) <= 0) { let L = FIDGET[a.kind || a.clip]; if (L) { const role = a.role; if (sit && Math.random() < 0.3) L = role === 1 ? ['ngoi_rot', 'quat', 'sitwork'] : this.cold < 0.1 && (a.old || this.sun > 0.3) ? ['quat'] : a.old && a.fem < 0.5 && this.hours < 11 ? ['ngoi_baba'] : !a.old ? ['sitphone'] : L; else if (!sit && !a.kind && a.clip === 'stand' && a.old && Math.random() < 0.4) L = ['chaptay']; a.alt = pick(L); } else a.alt = null; a.altT = a.kind === 'theduc' ? 9 + Math.random() * 8 : 5 + Math.random() * 9; if (a.alt === 'ngoi_rot') a.altT = 3.5; this.sun = this.sky().sun; }
