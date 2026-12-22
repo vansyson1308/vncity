@@ -91,7 +91,7 @@ export class Chunks {
   }
 
   applyLod(c, px, pz) {
-    const d = Math.hypot(c.x - px, c.z - pz), lod = d < this.q.near ? 0 : 1;
+    const d = Math.hypot(c.x - px, c.z - pz), mep = Math.hypot(Math.max(0, Math.abs(c.x - px) - CS / 2), Math.max(0, Math.abs(c.z - pz) - CS / 2)), lod = d < this.q.near || mep < (c.lod === 0 ? 26 : 20) ? 0 : 1; // mep: tới mép ô. Đứng ở góc ô thì tâm ô xa 90 m, tính theo tâm thì ngay chỗ mình đứng thành bản xa: người ngồi mà không có ghế
     if (d < this.q.near + 70 && !c.detail && !c.detailPending) { c.detailPending = true; this.worker.postMessage({ type: 'chunk', cx: c.cx, cz: c.cz, only: 'detail' }); }
     else if (c.detail && d > this.q.near * 1.5 + 130) this.dropDetail(c);
     // chưa có chi tiết thì cứ để bản xa hiện, có rồi mới đổi (không bao giờ trống cây)

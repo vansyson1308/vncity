@@ -85,7 +85,13 @@ export function genBuildings(ctx, cx, cz) {
         const nx = (dz / Lw) * dir, nz = (-dx / Lw) * dir, mx = (ax + bx) / 2, mz = (az + bz) / 2;
         let y0 = 0;
         const nb = ri === 0 ? ctx.buildingAt(mx + nx * 0.9, mz + nz * 0.9, b) : null;
-        if (nb && !nb.skip) { if (nb.height >= h - 0.3) continue; y0 = nb.height; }
+        if (nb && !nb.skip) {
+          const kin = nb.height >= h - 0.3, dinh = kin ? h : nb.height;
+          // nhà bên có khi chỉ áp vào một quãng của bức tường: dò từng hai mét, quãng nào hở thì xây kín, kẻo nhìn xuyên qua nhà thấy trời
+          if (Lw > 2.4) { const N = Math.min(14, Math.round(Lw / 1.8)), che = (t) => { const q = ctx.buildingAt(ax + dx * t + nx * 0.9, az + dz * t + nz * 0.9, b); return q && !q.skip ? Math.min(q.height, dinh) : 0; }; let i0 = 0, c0 = che(0.5 / N);
+            for (let i = 1; i <= N; i++) { const c = i < N ? che((i + 0.5) / N) : -1; if (Math.abs(c - c0) < 0.3) continue; if (dinh - c0 > 0.6) { const t0 = i0 / N, t1 = i / N, u = ((t1 - t0) * Lw) / 4, ly = layersFor(ST.BLANK, false, hash(b.i, 35), 0); bb.wall(ax + dx * t0, az + dz * t0, ax + dx * t1, az + dz * t1, c0, dinh, nx, nz, uoff + t0 * Lw / 4, uoff + t0 * Lw / 4 + u, (c0 / h) * fl, (dinh / h) * fl, [ST.BLANK, seed, fl, 0], [ly[0], ly[0], bTint, 0]); } i0 = i; c0 = c; } }
+          if (kin) continue; y0 = nb.height;
+        }
         let style = st, shop = false, road = null, street = false;
         if (y0 > 0 || Lw < 1.9) style = ST.BLANK;
         else if (ri > 0) style = ST.ALLEY;

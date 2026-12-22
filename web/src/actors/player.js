@@ -211,7 +211,7 @@ export class Player {
       this.bike.position.set(this.pos.x, this.y, this.pos.z); this.bike.rotation.set(0, turned - Math.PI / 2, 0); this.bike.rotateZ(Math.atan(this.slope || 0)); this.bike.rotateX(this.lean + wob);
     } else {
       const sit = this.mode === 'sit'; this.model.position.set(0, sit ? this.sitDrop || -0.5 : 0, 0);
-      if (sit) for (const [name, a] of SIT_POSE) { const b = this.bones[name]; if (b) b.quaternion.multiply(_q.setFromAxisAngle(_z, a)); }
+      if (sit) for (const [name, a0] of SIT_POSE) { const a = this.camCoc || !name.startsWith('Bip01_R_') || name.endsWith('Thigh') || name.endsWith('Calf') ? a0 : name.endsWith('Forearm') ? -0.5 : -0.6; /* chưa có cốc thì tay phải cũng để lên đùi */ const b = this.bones[name]; if (b) b.quaternion.multiply(_q.setFromAxisAngle(_z, a)); }
       if (this.tuThe) this.tuThe(this); // hai tay đang bê đồ (sim/props.js)
       if (!sit) { const c = this.shoulder; twist(this.bones.Bip01_Spine, 0, c * 0.42); twist(this.bones.Bip01_Spine1, 0, c * 0.3); twist(this.bones.Bip01_Head, 0, -c * 0.5); twist(this.bones.Bip01_Spine, 2, clamp(this.accel * 0.02 * clamp(this.speed, 0, 1), -0.12, 0.12)); }
       this.rig.pose(R.t, -0.34, false); // xe dựng chân chống: tay lái ngả sang trái

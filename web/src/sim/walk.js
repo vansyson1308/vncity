@@ -4,12 +4,15 @@ import { K } from '../world/data.js';
 import { key } from './kinds.js';
 import { segDist2 } from '../core/util.js';
 
+// ngõ, ngách có tên: 795 đoạn, 32 km. Lối nội bộ không tên (sân cơ quan, bãi xe) thì không phải đường đi của phố
+export const laNgo = (world, r) => r.name >= 0 && /^(Ngõ|Ngách|Hẻm)/.test(world.names[r.name] || '');
+
 export class Walk {
   constructor(world) {
     this.paths = []; this.nodes = new Map(); this.grid = new Map(); this.gc = 48; this._t = [0];
     for (const r of world.roads) {
-      if (r.skip || r.bridge || r.len < 3 || r.kind === K.steps || (r.kind <= K.service && r.kind > K.residential)) continue;
-      const p = r.p, n = p.length, a = { r, p, cum: r.cum, len: r.len, foot: r.kind > K.service, n0: key(p[0], p[1]), n1: key(p[n - 2], p[n - 1]), i: this.paths.length }; this.paths.push(a);
+      if (r.skip || r.bridge || r.len < 3 || r.kind === K.steps || (r.kind === K.service && !laNgo(world, r))) continue;
+      const p = r.p, n = p.length, a = { r, p, cum: r.cum, len: r.len, foot: r.kind >= K.service, ngo: r.kind === K.service, n0: key(p[0], p[1]), n1: key(p[n - 2], p[n - 1]), i: this.paths.length }; this.paths.push(a);
       for (const k of [a.n0, a.n1]) { let l = this.nodes.get(k); if (!l) this.nodes.set(k, (l = [])); l.push(a); }
       const b = r.bb, gc = this.gc; for (let cx = Math.floor((b[0] - 6) / gc); cx <= Math.floor((b[2] + 6) / gc); cx++) for (let cz = Math.floor((b[1] - 6) / gc); cz <= Math.floor((b[3] + 6) / gc); cz++) { const k = cx * 65537 + cz; let l = this.grid.get(k); if (!l) this.grid.set(k, (l = [])); l.push(a); }
     }

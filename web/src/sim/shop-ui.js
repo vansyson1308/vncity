@@ -12,7 +12,8 @@ const CSS = `
 #quan .mon .nhat { background: #fff3d2; border-color: var(--gold); } #quan .mon .het { opacity: .55; } #quan .mon .het .g { color: var(--muted); font-weight: 600; }
 #quan .dan { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; align-items: center; } #quan .dan button { min-height: 40px; padding: 6px 13px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--dark); background: transparent; border: 1px solid rgba(120,90,40,.4); } #quan .dan button.on { background: var(--gold); border-color: var(--gold); }
 #quan .dan .thoi { margin-left: auto; border-color: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
-body.quan #wait, body.quan #prompt, body.quan #touchbtns { display: none !important; } body.quan #toast { bottom: auto; }
+body.quan #wait, body.quan #prompt, body.quan #touchbtns, body.quan #card, body.quan #toast { display: none !important; }
+@media (max-height: 520px) { body.quan #compass, body.quan #street { display: none !important; } #quan { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; width: min(400px, 50vw); bottom: 8px; padding: 9px 11px; animation: none; } #quan .mon button { min-height: 44px; } }
 @media (max-width: 640px) { #quan .mon button { min-height: 56px; padding: 7px 10px 7px 11px; font-size: 14.5px; } #quan .mon kbd { display: none; } }
 @media (max-height: 520px) { #quan { padding: 8px 12px; bottom: 8px; width: min(680px, calc(100vw - 24px)); } #quan .loi { margin-bottom: 6px; font-size: 14.5px; } #quan .mon button { min-height: 44px; } #quan .dan { margin-top: 6px; } #quan .dan button { min-height: 34px; padding: 3px 12px; } }`;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

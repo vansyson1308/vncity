@@ -126,7 +126,8 @@ export class Hud {
     this.rest(dt); const m = this.input.mode(); if (m !== this._mode) { this._mode = m; $('touchbtns').classList.toggle('xe', m === 'bike'); this.arrange(); this.wake('map', 12); this.wake('compass', 12); }
     // màn nhỏ chỉ đủ chỗ cho một chuyện: thẻ địa danh đang mở thì lời nhắn đợi, có lời nhắn hoặc có khách thì ví, giờ, tên phố nhường chỗ
     const card = this.cardOpen, st = `${card}${this.toastT > 0}${!$('fare').classList.contains('hidden')}`; if (st !== this._st) { this._st = st; const c = $('hud').classList; c.toggle('co-the', card); c.toggle('co-loi', this.toastT > 0); c.toggle('co-khach', !$('fare').classList.contains('hidden')); }
-    if (this.toastT > 0 && !(card && this.small())) { this.toastT -= dt; if (this.toastT <= 0) { $('toast').classList.add('hidden'); const n = this.queue.shift(); if (n) this.toast(...n); } }
+    // đang nói chuyện, đang gọi món thì đồng hồ của lời nhắn đứng lại
+    if (this.toastT > 0 && !(card && this.small()) && !$('hud').classList.contains('chatting') && !document.body.classList.contains('quan')) { this.toastT -= dt; if (this.toastT <= 0) { $('toast').classList.add('hidden'); const n = this.queue.shift(); if (n) this.toast(...n); } }
     if (this.cardT > 0) { this.cardT -= dt; if (this.cardT <= 0) this.hideCard(); }
   }
 

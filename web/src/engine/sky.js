@@ -33,6 +33,7 @@ vec3 skyColor(vec3 d) {
   c += uSunCol * (s8 * s8 * s8 * 0.22 + s4 * s * 0.06); // s^24 và s^5, viết bằng phép nhân vì chạy cho mọi điểm ảnh
   return c;
 }
+float bay4(vec2 f) { ivec2 p = ivec2(f) & 3; int a = (p.x ^ p.y) & 1, b = p.y & 1, c = ((p.x ^ p.y) >> 1) & 1, d = (p.y >> 1) & 1; return (float(a * 8 + b * 4 + c * 2 + d) + 0.5) / 16.0; } // ma trận Bayer 4×4: chỗ khoét quanh máy quay thành lưới đều, không lấm tấm như nhiễu
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 // Không khí ẩm: vật càng xa càng tan vào đúng màu trời ở hướng đó (ngược nắng thì ngả vàng), cộng lớp sương là là mặt đất.
 vec3 applyHaze(vec3 c, vec3 wp) {

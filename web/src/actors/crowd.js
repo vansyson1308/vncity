@@ -16,6 +16,7 @@ import { dressUp } from './looks.js';
 import { play, frames, gaze, inHand, seated, walking, CLIP, MAXTURN } from './play.js';
 import { SITTING } from './pose.js';
 import { bio, seedOf } from '../sim/bio.js';
+import { laNgo } from '../sim/walk.js';
 
 const UMB = [[0.04, 0.06, 0.2], [0.5, 0.05, 0.07], [0.05, 0.05, 0.06], [0.06, 0.26, 0.2], [0.6, 0.42, 0.06], [0.42, 0.44, 0.48], [0.4, 0.1, 0.3]];
 // mã tư thế trong life.js → tên đoạn (cộng 10: bản ngồi)
@@ -41,9 +42,9 @@ export class Crowd {
     this.paths = [];
     for (const r of world.roads) {
       if (r.skip || r.bridge || r.len < 12) continue;
-      const foot = !r.veh; if (r.veh && r.kind > K.residential) continue; if (r.kind === K.steps) continue;
+      const ngo = r.kind === K.service, foot = !r.veh || ngo; if (ngo && !laNgo(world, r)) continue; if (r.kind === K.steps) continue;
       const p = r.p, cum = [0]; for (let i = 0; i < p.length - 2; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]));
-      this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot });
+      this.paths.push({ r, p, cum, len: cum[cum.length - 1], foot, ngo });
     }
     this.max0 = this.max; this.cast = []; this.vip = []; this.vips = new Map(); this.extra = []; this.sun = 0; this.busy = 0; // cast: người của phố theo giờ; vip: nhân vật truyện (luôn hiện, không tính vào hạn mức); extra: người của chuyện phố (sim/tales)
     this.life = null; this.away = new Set(); this.due = []; // life: sim/life.js; away: mã những người của ghế đang bận việc khác nơi khác
@@ -74,9 +75,9 @@ export class Crowd {
   khach(px, pz, cam) { for (let k = 0; k < (this.warming ? 3 : 1); k++) { const T = this.life.passer(px, pz, this.near); if (T && this.vao(T, px, pz, cam)) return T; } return null; }
   // từ (x0, z0) có trông thấy (x, z) không: tường nhà che thì thôi
   thay(x0, z0, x, z) { const dx = x - x0, dz = z - z0, d = Math.hypot(dx, dz); return d < 1 || this.nav.raycast(x0, z0, dx / d, dz / d, d, 1.7) > d - 0.4; }
-  // Chuyến đi này có đáng chiếm một suất trên phố không? 2: trong nửa phút tới sẽ đi qua chỗ mình thấy được, cách dưới 42 m · 1: thấy được nhưng xa · 0: chỉ đi sau dãy nhà.
+  // Chuyến đi này có đáng chiếm một suất trên phố không? 2: trong nửa phút tới sẽ đi qua chỗ mình thấy được, cách dưới 26 m (thêm một phần ba số người tới 42 m, để quảng trường, bờ hồ có người xa người gần) · 1: thấy được nhưng xa · 0: chỉ đi sau dãy nhà.
   // Máy chỉ kham nổi mươi, hai mươi người đi bộ; để họ ở phố bên cạnh thì phố trước mặt vắng tanh (đo 22/12: 75 tới 95% số người đi ở chỗ không ai thấy).
-  bo(T, s, dir, px, pz) { if (this.truot > 14 && this.people.length < this.max * 0.5) return 2; /* chỗ hẹp quá, tìm mãi không ra ai hợp: ai cũng được, còn hơn vắng */ const o = this._bo || (this._bo = [0, 0, 0, 0]), L = this.life; let best = 0; for (let k = 0; k < 4; k++) { const u = s + dir * T.v * k * 8; if (k && (u < 0 || u > T.len)) break; L.pointAt(T, clamp(u, 0, T.len), o); const d = Math.hypot(o[0] - px, o[1] - pz); if (d > 90 || (best === 1 && d > 42) || !this.thay(px, pz, o[0], o[1])) continue; if (d < 42) return 2; best = 1; } return best; }
+  bo(T, s, dir, px, pz) { if (this.truot > 14 && this.people.length < this.max * 0.5) return 2; /* chỗ hẹp quá, tìm mãi không ra ai hợp: ai cũng được, còn hơn vắng */ const o = this._bo || (this._bo = [0, 0, 0, 0]), L = this.life; let best = 0; for (let k = 0; k < 4; k++) { const u = s + dir * T.v * k * 8; if (k && (u < 0 || u > T.len)) break; L.pointAt(T, clamp(u, 0, T.len), o); const d = Math.hypot(o[0] - px, o[1] - pz); if (d > 90 || (best === 1 && d > 42) || !this.thay(px, pz, o[0], o[1])) continue; if (d < 26 || (d < 42 && h1(T.b.s * 0.017) < 0.35)) return 2; best = 1; } return best; }
   // khách qua đường thì vào lộ trình ở quãng nào cũng được: tìm quãng sắp đi tới chỗ mình mà lúc này còn khuất mắt
   vao(T, px, pz, cam) { const o = this._bo || (this._bo = [0, 0, 0, 0]), r = h1(T.b.s * 0.0137); let any = -1; for (let k = 0; k < 10; k++) { const s = ((k + r) / 10) * T.len * 0.92, w = this.bo(T, s, 1, px, pz); if (w < 2) { if (w && any < 0) any = s; continue; } if (this.warming) { T.s = s; return true; } this.life.pointAt(T, s, o); const d = Math.hypot(o[0] - px, o[1] - pz); if (d > 15 && !this.lo(o[0], o[1], cam)) { T.s = s; return true; } } if (any < 0 || h1(r * 77) > 0.14) return false; T.s = any; return true; }
   lo(x, z, cam) { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); return dx * cam.fx + dz * cam.fz > -0.1 * d && this.thay(cam.x, cam.z, x, z); } // đang nằm trong tầm mắt
@@ -165,14 +166,14 @@ export class Crowd {
     const px = player.pos.x, pz = player.pos.z, P = this.people, o = this._o || (this._o = [0, 0, 0, 0]); this.time = (this.time || 0) + dt;
     this.nearT -= dt;
     if (this.nearT <= 0) {
-      this.nearT = 1.5; this.near.length = 0; let shut = 0;
-      for (const path of this.paths) { const b = path.r.bb; if (b[0] < px + 95 && b[2] > px - 95 && b[1] < pz + 95 && b[3] > pz - 95) { const zn = zoneAt(path.p[0], path.p[1]); if (path.r.closed) shut += path.len; const n = Math.max(1, Math.round((path.len / 40) * (path.r.closed ? 7 : path.foot ? 2.5 : zn === ZONE.old ? 2 : path.r.kind >= K.residential ? 0.6 : 1))); for (let i = 0; i < n; i++) this.near.push(path); } } this.busy = Math.min(1, shut / 150);
+      this.nearT = 1.5; this.near.length = 0; let shut = 0; { const m = this.life && this.life.walk.snap(px, pz, 4); this.hem = m && m.path.ngo ? 0.55 : 1; } // trong ngõ thì thưa hơn ngoài phố
+      for (const path of this.paths) { const b = path.r.bb; if (b[0] < px + 95 && b[2] > px - 95 && b[1] < pz + 95 && b[3] > pz - 95) { const zn = zoneAt(path.p[0], path.p[1]); if (path.r.closed) shut += path.len; const n = Math.max(1, Math.round((path.len / 40) * (path.r.closed ? 7 : path.ngo ? 1 : path.foot ? 2.5 : zn === ZONE.old ? 2 : path.r.kind >= K.residential ? 0.6 : 1))); for (let i = 0; i < n; i++) this.near.push(path); } } this.busy = Math.min(1, shut / 150);
     }
     const far = this._lx !== undefined && Math.hypot(px - this._lx, pz - this._lz) > 60; this._lx = px; this._lz = pz; if (far) { this.folkT = 0; this.quick = true; }
     for (let i = P.length - 1; i >= 0; i--) { const a = P[i]; if (a.gone || (a.x - px) ** 2 + (a.z - pz) ** 2 > 11025) this.drop(i); }
     const nghi = (this.nghi = (this.nghi || 0) - dt) <= 0; if (nghi) this.nghi = 0.4;
     const fwd = camera.getWorldDirection(this._d || (this._d = new THREE.Vector3())), cam = { x: camera.position.x, z: camera.position.z, fx: fwd.x, fz: fwd.z };
-    const h = this.hours, want = Math.round(this.max * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } if (this.warming) this.hut = 0; if ((this.hut = (this.hut || 0) - dt) <= 0) for (let k = 0; k < 3 && P.length < want; k++) { const n = P.length; this.spawn(px, pz, cam); if (P.length > n) this.truot = 0; else if (!this.warming) { this.truot = (this.truot || 0) + 1; this.hut = 0.4; break; } } // tìm một chuyến đi tốn công: hụt thì nghỉ một nhịp, đừng thử lại mỗi khung
+    const h = this.hours, want = Math.round(this.max * (this.hem || 1) * (1 + 0.6 * this.busy) * (h > 23.5 || h < 4.5 ? 0.25 : h < 5.5 ? 0.6 : 1) * (1 - 0.45 * this.rain)); if (this.fresh && this.near.length) { this.fresh = false; const w = this.warming; this.warming = true; for (let k = 0; k < want * 6 && P.length < want; k++) this.spawn(px, pz, cam); this.warming = w; } if (this.warming) this.hut = 0; if ((this.hut = (this.hut || 0) - dt) <= 0) for (let k = 0; k < 3 && P.length < want; k++) { const n = P.length; this.spawn(px, pz, cam); if (P.length > n) this.truot = 0; else if (!this.warming) { this.truot = (this.truot || 0) + 1; this.hut = 0.4; break; } } // tìm một chuyến đi tốn công: hụt thì nghỉ một nhịp, đừng thử lại mỗi khung
     // ai đã khuất hẳn và nửa phút tới cũng không đi qua đây thì về sổ tay đi tiếp trên giấy, nhường suất cho người sắp tới
     if (nghi && P.length >= want - 1 && P.length) { const i = (this.soat = ((this.soat || 0) + 1) % P.length), a = P[i], T = a.trip; if (T && !a.mate && !a.re && !a.di && !a.sat && !a.spot && !(T.wait > 0) && Math.hypot(a.x - px, a.z - pz) > 28 && !this.lo(a.x, a.z, cam) && !this.bo(T, T.s, T.dir, px, pz)) this.drop(i); }
     this.folkT -= dt; if (this.folkT <= 0) { this.folkT = 0.8; this.gather(px, pz, cam); }
@@ -224,7 +225,7 @@ export class Crowd {
         { const dx = a.x - px, dz = a.z - pz, d = Math.hypot(dx, dz), r = player.mode === 'bike' ? 0.85 : 0.6; if (d < r && Math.abs((a.y || 0) - player.y) < 2) { const nx = d > 0.02 ? dx / d : tz, nz = d > 0.02 ? dz / d : -tx; a.x = px + nx * r; a.z = pz + nz * r; } } // không ai đi xuyên qua mình
         const ghe = a.spot && (a.spot.x - a.x) ** 2 + (a.spot.z - a.z) ** 2 < 1.4; if (pd < 40 && !a.sat && !ghe && !(a.ghost > 0 && (a.ghost -= dt))) { const pt = this._pt || (this._pt = { x: 0, z: 0 }); pt.x = a.x; pt.z = a.z; if (this.nav.collide(pt, 0.28)) { const ex = pt.x - a.x, ez = pt.z - a.z, el = Math.hypot(ex, ez), ek = el < 0.12 ? 1 : Math.min(1, Math.max(0.12, 2.4 * dt) / el); a.x += ex * ek; a.z += ez * ek; /* lún sâu trong tường thì trượt ra dần, không bật; chạm nhẹ thì đẩy hẳn, để còn đếm được là đang kẹt */ if (a.ox !== undefined) hop = Math.min(hop, Math.hypot(a.x - a.ox, a.z - a.oz)); if (a.hop > 0 && Math.hypot(a.x - (a.ox ?? 1e9), a.z - (a.oz ?? 1e9)) < a.hop * 0.4) { a.jam = (a.jam || 0) + dt; a.push = Math.max(-0.75, (a.push || 0) - dt * 0.7); if (a.jam > 3) { a.jam = 0; a.ghost = 1.5; } } } else a.jam = 0; a.ox = a.x; a.oz = a.z; } // vướng góc nhà, cột: dạt ra mép đường, quá ba giây thì lách qua
         // người đang ngồi, đang đứng bán: vòng qua họ. Trừ lúc chính mình đang ngồi xuống hay vừa đứng dậy ở cái bàn ấy
-        if (pd < 45 && a.mov && !a.sat && !ghe && !toi && !(a.ghost > 0) && !(T && T.dir > 0 && T.s < 1.6)) {
+        if (pd < 70 && a.mov && !a.sat && !ghe && !toi && !(a.ghost > 0) && !(T && T.dir > 0 && T.s < 1.6)) {
           let cham = false;
           for (const f of this.folk) {
             const dx = a.x - f.x, dz = a.z - f.z, d2 = dx * dx + dz * dz; if (d2 > 1.3) continue;

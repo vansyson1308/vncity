@@ -19,7 +19,7 @@ export class Life {
     this.world = world; this.clock = clock; this.bus = bus; this.mem = memory; this.walk = new Walk(world); this.chunks = null; // Chunks.loaded, gán sau
     this.cells = new Map(); this.active = new Map(); this.ledger = new Map(); this.done = new Map(); this.q = []; this.queueT = -1; this.qAt = -1; this._o = [0, 0, 0, 0]; this.stats = { routes: 0, fail: 0, born: 0, back: 0, resident: 0, passer: 0 };
     this.spots = []; // chỗ thoáng để đi dạo, tập thể dục: các nút của lối quanh hồ, vườn hoa
-    for (const p of this.walk.paths) if (p.foot && p.len > 25 && p.r.kind !== 5) this.spots.push(p);
+    for (const p of this.walk.paths) if (p.foot && !p.ngo && p.len > 25 && p.r.kind !== 5) this.spots.push(p);
   }
   // ----- ô phố: nhà cửa, quán xá, và danh sách chuyến ra ngoài của hôm nay -----
   cell(cx, cz) {
@@ -75,8 +75,17 @@ export class Life {
   // người đi ngang khu này từ đầu nọ sang đầu kia. Gần hai phần ba là người quen đường (q:...), cứ giờ này là đi qua đây, hôm sau lại gặp; còn lại là khách vãng lai (v:...), hết hôm nay thì thôi
   passer(px, pz, near = null) {
     const b0 = this.world.bounds, cx = Math.floor((px - b0.x0) / CS), cz = Math.floor((pz - b0.z0) / CS), n = (this.pn = (this.pn || 0) + 1), quen = hash(n, 5) < 0.62, id = quen ? `q:${cx}:${cz}:${Math.floor(this.clock.h * 2)}:${(hash(n, 6) * 26) | 0}` : `v:${cx}:${cz}:${this.clock.day * 24 + Math.floor(this.clock.h)}:${n}`, z = zoneAt(px, pz), h = this.clock.h, b = bio(id, { khach: quen ? 0 : h > 7.5 && h < 23.5 ? (z === ZONE.old ? 0.34 : z === ZONE.french ? 0.2 : 0.05) : 0.02 }); if (this.active.has(id) || this.ledger.has(id) || this.done.get(id) === this.clock.day || (b.kid && (h > 21 || h < 6))) return null;
-    const r = (k) => hash(b.s, k), a0 = r(70) * 6.283, a1 = a0 + Math.PI + (r(71) - 0.5) * 1.6, pick = (k) => { const p = near[(r(k) * near.length) | 0]; this.walk.at(p, p.len * r(k + 1), this._o); return { x: this._o[0], z: this._o[1], xa: true }; }, on = near && near.length, A = on ? pick(75) : { x: px + Math.cos(a0) * (60 + r(72) * 90), z: pz + Math.sin(a0) * (60 + r(72) * 90), xa: true }; let B = on && r(79) < 0.6 ? pick(80) : { x: px + Math.cos(a1) * (90 + r(73) * 120), z: pz + Math.sin(a1) * (90 + r(73) * 120), xa: true }; if (Math.hypot(B.x - A.x, B.z - A.z) < 40) B = { x: A.x + Math.cos(a1) * 130, z: A.z + Math.sin(a1) * 130, xa: true }; const R = this.legsOf(A, B, 520); if (!R) return null; this.stats.passer++;
-    return { b, id, legs: R.legs, len: R.len, side0: R.side0, side1: R.side1, v: this.speed(b), act: b.job === 'khach' ? 'thamquan' : b.job === 'hangrong' ? 'ban' : h > 18 ? 'dao' : 'viec', i: 0, day: this.clock.day, h1: 99, one: true, from: A, to: B, s: r(74) * R.len * 0.8, dir: 1, wait: 0 };
+    const r = (k) => hash(b.s, k), a0 = r(70) * 6.283, a1 = a0 + Math.PI + (r(71) - 0.5) * 1.6, pick = (k) => { const p = near[(r(k) * near.length) | 0]; this.walk.at(p, p.len * r(k + 1), this._o); return { x: this._o[0], z: this._o[1], xa: true }; }, on = near && near.length, A = on ? pick(75) : { x: px + Math.cos(a0) * (60 + r(72) * 90), z: pz + Math.sin(a0) * (60 + r(72) * 90), xa: true }; let B = on && r(79) < 0.6 ? pick(80) : { x: px + Math.cos(a1) * (90 + r(73) * 120), z: pz + Math.sin(a1) * (90 + r(73) * 120), xa: true }; if (Math.hypot(B.x - A.x, B.z - A.z) < 40) B = { x: A.x + Math.cos(a1) * 130, z: A.z + Math.sin(a1) * 130, xa: true }; const R = (r(81) < 0.4 && this.quaDay(A, B, px, pz, r)) || this.legsOf(A, B, 520); if (!R) return null; this.stats.passer++;
+    return { b, id, legs: R.legs, len: R.len, side0: R.side0, side1: R.side1, v: this.speed(b), act: b.job === 'khach' ? 'thamquan' : b.job === 'hangrong' ? 'ban' : h > 18 ? 'dao' : 'viec', i: 0, day: this.clock.day, h1: 99, one: true, from: A, to: R.to || B, s: r(74) * R.len * 0.8, dir: 1, wait: 0 };
+  }
+  // lộ trình đi xuyên qua chính con đường mình đang đứng. Đường ngắn nhất ít khi chui vào ngõ nhỏ, không có cái này thì ngõ Phất Lộc đứng cả buổi chẳng thấy ai
+  quaDay(A, B, px, pz, r) {
+    const W = this.walk, m = W.snap(px, pz, 14); if (!m) return null; W.at(m.path, m.s, this._o); const M = { x: this._o[0], z: this._o[1], xa: true }, a = this.legsOf(A, M, 320); if (!a) return null; const u = a.legs[a.legs.length - 1]; if (u.path !== m.path) return null;
+    for (let k = 0; k < 4; k++) { // đi tới rồi đi tiếp cùng chiều, không quay đầu giữa đường
+      const w = r(82 + k) * 6.283, C = k ? { x: px + Math.cos(w) * 130, z: pz + Math.sin(w) * 130, xa: true } : B, b = this.legsOf(M, C, 320), v = b && b.legs[0]; if (!v || v.path !== m.path || v.dir !== u.dir || (b.legs.length === 1 && b.len < 20)) continue;
+      return { legs: [...a.legs.slice(0, -1), { path: m.path, dir: u.dir, s0: u.s0, s1: v.s1 }, ...b.legs.slice(1)], len: a.len + b.len, side0: a.side0, side1: b.side1, to: C };
+    }
+    return null;
   }
   // người ngồi quán tới giờ về: chuyến đi từ ghế về nhà, và ngược lại chuyến từ nhà tới ghế
   leaveSeat(f) { const b = f.b, a = { x: f.x, z: f.z, yaw: f.yaw }; let to = null, R = null; for (let k = 0; k < 6 && !R; k++) { const r = hash(b.s, 71) * 6.283 + k * 1.05; to = { x: f.x + Math.cos(r) * 190, z: f.z + Math.sin(r) * 190, xa: true }; R = this.legsOf(a, to, 520); } if (!R) return null; /* hướng này không có đường thì về hướng khác, kẻo ngồi mãi */ return { b, id: f.pid, legs: R.legs, len: R.len, side0: R.side0, side1: R.side1, v: this.speed(b), act: 've', i: 0, day: this.clock.day, h1: 99, one: true, from: a, to, s: 0, dir: 1, wait: 0 }; }

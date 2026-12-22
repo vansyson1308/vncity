@@ -83,8 +83,8 @@ export class FollowCamera {
   step(dt, player) { const w = player.mode === 'walk' ? clamp(player.speed / 1.6, 0, 1.3) : 0; this.bob = damp(this.bob, w, 6, dt); return -Math.cos(player.stepPhase * Math.PI * 2) * this.bob; }
   // góc ống kính: rộng dần theo tốc độ; khi chụp ảnh thì lăn chuột (hay kéo hai ngón) để kéo gần
   lensTo(dt, player) {
-    const c = this.cam, base = this.first ? 66 : 58, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
-    const fov = this.fovHold ? this.fovHold : this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * 0.85), near = this.first ? 0.12 : 0.3;
+    const c = this.cam, rong = c.aspect < 1 ? clamp(2 * Math.atan(0.41 / c.aspect) * 57.3, 58, 76) : 58, base = this.first ? Math.max(66, rong) : rong, speed = Math.abs(player.speed); if (this.photo) this.lens = clamp(this.lens, 0.35, 1.25);
+    const fov = this.fovHold ? this.fovHold : this.photo ? base * this.lens : base + (this.calm ? 0 : clamp(speed - 3, 0, 14) * (c.aspect < 1 ? 0.5 : 0.85)), near = this.first ? 0.12 : 0.3;
     if (Math.abs(fov - this.fov) > 0.05 || c.near !== near) { this.fov = damp(this.fov, fov, this.photo ? 9 : 3, dt); c.fov = this.fov; c.near = near; c.updateProjectionMatrix(); }
   }
   // Nhìn bằng mắt mình: ngồi xe thì hướng nhìn quay theo xe, vẫn ngoái được; đi bộ thì người đi theo hướng nhìn.

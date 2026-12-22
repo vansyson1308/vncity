@@ -65,17 +65,17 @@ export class Fields {
     skyU.uFld.value.set(cx, cz, 1 / LIGHT_SPAN, 1 / OCC_SPAN);
     const old = r.getRenderTarget(), ac = r.autoClear, cc = this._cc || (this._cc = new THREE.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.needsUpdate; r.getClearColor(cc); r.autoClear = true; r.setClearColor(0x000000, 0); r.shadowMap.needsUpdate = false;
     if (lit > 0.01) {
-      this.n = 0; const A = this.lamps, hh = hours < 6 ? hours + 24 : hours, t = skyU.uTime.value;
+      this.n = 0; let sang = 0; const A = this.lamps, hh = hours < 6 ? hours + 24 : hours, t = skyU.uTime.value;
       for (let i = 0; i < A.length; i += LAMP_STRIDE) {
         const x = A[i], z = A[i + 2]; if (Math.abs(x - cx) > H + 14 || Math.abs(z - cz) > H + 14) continue;
         const k = A[i + 4] | 0, off = A[i + 5]; if (off && hh > off) continue;
         let s = STR[k]; if ((k === 0 || k === 4) && ((x * 7.3 + z * 3.1) % 1 + 1) % 1 < 0.03) s *= 0.4 + 0.6 * Math.abs(Math.sin(t * 17 + x) * Math.sin(t * 3.1)); // vài bóng đèn già chập chờn
-        this.put(x, z, A[i + 3], 0, KIND[k], s, false);
+        this.put(x, z, A[i + 3], 0, KIND[k], s, false); { const r = Math.hypot(x - px, z - pz) / (A[i + 3] * 1.6); if (r < 1) sang += s * (1 - r) * (1 - r); }
       }
       for (const a of agents) { if (Math.abs(a.x - cx) > H || Math.abs(a.z - cz) > H || (a.y || 0) > 2) continue; const big = a.type >= 3; this.put(a.x + Math.sin(a.yaw) * (big ? 2 : 0.8), a.z + Math.cos(a.yaw) * (big ? 2 : 0.8), big ? 8 : 5.5, a.yaw, KIND[6], big ? 0.9 : 0.6, true); this.put(a.x - Math.sin(a.yaw) * (big ? 2.4 : 1.1), a.z - Math.cos(a.yaw) * (big ? 2.4 : 1.1), 1.5, 0, KIND[7], 0.7, false); }
       if (player && player.mode === 'bike') { this.put(player.pos.x + Math.sin(player.yaw) * 0.8, player.pos.z + Math.cos(player.yaw) * 0.8, 8.5, player.yaw, KIND[6], 0.8, true); this.put(player.pos.x - Math.sin(player.yaw) * 1.1, player.pos.z - Math.cos(player.yaw) * 1.1, 1.6, 0, KIND[7], player.braking > 0.1 ? 2 : 0.8, false); }
       if (player && player.mode !== 'bike') this.put(player.pos.x, player.pos.z, 6.5, 0, KIND[1], 0.16, false); // đi bộ khuya: một quầng rất nhẹ quanh chân, mắt người quen tối thấy được, màn hình thì không
-      this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
+      this.sang = sang; this.lq.geometry.instanceCount = this.n; this.aPos.needsUpdate = this.aCol.needsUpdate = true; this.aPos.clearUpdateRanges(); this.aPos.addUpdateRange(0, this.n * 4); this.aCol.clearUpdateRanges(); this.aCol.addUpdateRange(0, this.n * 4);
       this.lc.value.set(cx, cz, 1 / LIGHT_SPAN, 0); r.setRenderTarget(this.light); r.render(this.ls, this.cam0); this.dark = false;
     } else if (!this.dark) { this.dark = true; r.setRenderTarget(this.light); r.clear(); }
 

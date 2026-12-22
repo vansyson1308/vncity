@@ -53,6 +53,8 @@ export function dressUp(a, seed, b, role = 0, act = null, sky = {}) {
   else if (sun > 0.4 && fem && !kid && !old && !b.foreign && job !== 'quetrac' && r(66) < sun * 0.42) { pat = 7; slv = 1; tint = pick([[0.5, 0.3, 0.36], [0.28, 0.36, 0.5], [0.45, 0.42, 0.36], [0.3, 0.4, 0.38]], r(67)); mask = 0.75; if (!hat && r(68) < 0.6) hat = pick(['taibeo', 'rongvanh'], r(69)); if (pant === 8) pant = 0; } // áo chống nắng
   if (sun > 0.4 && !kid && r(70) < sun * 0.2 && !out.some((o) => o[0] === 'kinhram')) { const i = out.findIndex((o) => o[0] === 'kinh'); if (i >= 0) out.splice(i, 1); out.push(['kinhram', null]); }
   if (role !== 1 && r(71) < mask + (fem ? 0.06 : 0) + cold * 0.1 && act !== 'theduc' && !role) out.push(['khautrang', pick(MASK, r(72))]);
+  // bà hàng nước: tóc búi hoặc nón lá, trời rét thì mũ len; không mũ lưỡi trai, kính gọng của lớp trẻ
+  if (role === 1) { if (hat && hat !== 'nonla' && hat !== 'mulen') hat = null; if (age > 42) a.hair = r(39) < 0.7 ? 'bui' : 'xoan'; for (let i = out.length; i--;) if (out[i][0].startsWith('kinh')) out.splice(i, 1); }
   if (bag) out.push(bag);
   if (pant === 6 && !fem) pant = 1; a.tint = tint; a.code = wearCode(pat, slv, shoe, a.hair === 'duoi' ? 0 : 1); a.pants = pantCode(pant, len); a.hat = hat; a.hatC = hatC; a.items = out; a.hold = hold; a.left = left; a.leftC = leftC; return a;
 }

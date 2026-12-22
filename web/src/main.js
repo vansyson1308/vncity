@@ -323,7 +323,7 @@ async function boot() {
     // mắt quen dần: từ quảng trường nắng rẽ vào ngõ râm thì vài giây sau mới nhìn rõ, và ngược lại
     if ((G.encT = (G.encT || 0) - dt) <= 0) { G.encT = 0.5; G.enc = fields.enclosure(player.pos.x, player.pos.z); G.roof = fields.shelter(player.pos.x, player.pos.z);
       let s = 0; for (let k = 0; k < 8; k++) { const r = 2 + k * 2.2, a = cam.yaw + Math.PI + (k & 1 ? 0.35 : -0.35); s += fields.sunAt(player.pos.x + Math.sin(a) * r, player.pos.z + Math.cos(a) * r, sky.lightDir); } G.ram = 1 - s / 8; } // phần đất trước mặt đang nằm trong bóng râm
-    const mo = Math.min(1.55, 1 + ((G.enc || 0) * 0.3 + (G.ram || 0) * 0.32) * (1 - sky.night)); // mắt mở to dần trong bóng râm
+    const mo = Math.min(1.55, 1 + ((G.enc || 0) * 0.3 + (G.ram || 0) * 0.32) * (1 - sky.night)) + sky.night * 0.75 * Math.max(0, 1 - (fields.sang || 0) * 0.9); // mắt mở to dần trong bóng râm; đêm ra khỏi vùng đèn cũng thế, đứng dưới đèn thì thôi
     G.eye = (G.eye ?? 1) + ((mo - weather.flash * 0.1) - (G.eye ?? 1)) * (1 - Math.exp(-dt * 0.9));
     if (chunks.occDirty) { chunks.occDirty = false; fields.dirty = true; }
     if (!window.__norender) fields.update(dt, player.pos.x, player.pos.z, sky.hours, traffic.agents, player);

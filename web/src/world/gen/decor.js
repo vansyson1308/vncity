@@ -57,7 +57,7 @@ export function decorate(ctx, env) {
       if (hash(s, 2) < 0.55) {
         const c = AWNING[Math.floor(hash(s, 3) * AWNING.length)], aw = bw - 0.2, ya = fh * 0.74, out = 1.1 + hash(s, 4) * 0.8, yb = ya - 0.28 - out * 0.12;
         g.rgb(c[0], c[1], c[2]).quad([-aw / 2, yb, out], [aw / 2, yb, out], [aw / 2, ya, 0.04], [-aw / 2, ya, 0.04]);
-        g.rgb(c[0] * 0.45, c[1] * 0.45, c[2] * 0.45).quad([aw / 2, yb, out], [-aw / 2, yb, out], [-aw / 2, ya, 0.04], [aw / 2, ya, 0.04]);
+        g.rgb(c[0] * 0.85 + 0.03, c[1] * 0.85 + 0.03, c[2] * 0.85 + 0.03).quad([aw / 2, yb, out], [-aw / 2, yb, out], [-aw / 2, ya, 0.04], [aw / 2, ya, 0.04]);
         g.rgb(c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1).quad([-aw / 2, yb - 0.2, out], [aw / 2, yb - 0.2, out], [aw / 2, yb, out], [-aw / 2, yb, out]);
         g.rgb(0.2, 0.2, 0.2).tube([-aw / 2 + 0.05, yb, out], [-aw / 2 + 0.05, ya - 0.5, 0.04], 0.012, 3).tube([aw / 2 - 0.05, yb, out], [aw / 2 - 0.05, ya - 0.5, 0.04], 0.012, 3);
       }
@@ -241,9 +241,15 @@ export function decorate(ctx, env) {
         const nx = dz * th, nz = -dx * th, lx = pax - X0, lz = paz - Z0, rx = pbx - X0, rz = pbz - Z0;
         for (const g of [near, far]) {
           paint(g);
+          if (w.k === 2) { // bờ giậu: xén vuông nhưng vẫn là lá, mặt gồ ghề, chỗ non chỗ già
+            const L = Math.hypot(rx - lx, rz - lz), n = Math.max(1, Math.round(L / (g === near ? 0.65 : 3.2))), R = (i, k) => hash(Math.round((pax + dx * L * (i / n)) * 5) * 31 + Math.round((paz + dz * L * (i / n)) * 5), k) - 0.5, P = (i, m, y) => { const u = i / n, o = 1 + (g === near ? R(i, 11 + m * 3 + (y ? 1 : 0)) * 0.55 : 0); return [lx + (rx - lx) * u + nx * m * o, y ? CURB + H + (g === near ? R(i, 17 + m) * 0.13 : 0) : CURB, lz + (rz - lz) * u + nz * m * o]; };
+            for (let i = 0; i < n; i++) { const c = 1 + R(i, 23) * 0.55, v = R(i, 29) * 0.05; for (const [m, i0, i1] of [[1, i, i + 1], [-1, i + 1, i]]) { g.rgb((0.085 + v) * c, 0.2 * c, 0.055 * c).quad(P(i0, m, 0), P(i1, m, 0), P(i1, m, 1), P(i0, m, 1)); } g.rgb((0.12 + v) * c, 0.27 * c, 0.07 * c).quad(P(i, 1, 1), P(i + 1, 1, 1), P(i + 1, -1, 1), P(i, -1, 1)); }
+            if (g === near) for (let i = 0; i < n; i++) if (R(i, 37) > -0.1) { const q = P(i, 0, 1), c = 1 + R(i, 41) * 0.5; g.rgb(0.11 * c, 0.25 * c, 0.06 * c).sway(0.12).ball(q[0], CURB + H - 0.02, q[2], 0.17 + R(i, 43) * 0.1, 4, 3, 0.7, 0.45, i).sway(0); }
+            continue;
+          }
           g.quad([lx + nx, CURB, lz + nz], [rx + nx, CURB, rz + nz], [rx + nx, CURB + H, rz + nz], [lx + nx, CURB + H, lz + nz]);
           g.quad([rx - nx, CURB, rz - nz], [lx - nx, CURB, lz - nz], [lx - nx, CURB + H, lz - nz], [rx - nx, CURB + H, rz - nz]);
-          if (g === near || w.k === 2) { g.shade(0.6); g.quad([lx + nx, CURB + H, lz + nz], [rx + nx, CURB + H, rz + nz], [rx - nx, CURB + H, rz - nz], [lx - nx, CURB + H, lz - nz]); }
+          if (g === near) { g.shade(0.6); g.quad([lx + nx, CURB + H, lz + nz], [rx + nx, CURB + H, rz + nz], [rx - nx, CURB + H, rz - nz], [lx - nx, CURB + H, lz - nz]); }
         }
         if (w.k !== 2) extraWalls.push(pax, paz, pbx, pbz);
       }
