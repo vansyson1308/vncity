@@ -18,7 +18,7 @@ export function lanh(raw, tien = 50000) {
   return { visited: mang(s.visited).filter((q) => typeof q === 'string'), money: Math.round(so(s.money, tien, 0)), rides: Math.floor(so(s.rides, 0, 0)), flags: F, hong };
 }
 // truyện chính: thiếu ngăn nào thì ngăn ấy trống, còn lại giữ nguyên
-export function truyen(S, moi) { const o = vatThe(S); if (!o) return moi; const r = { ...moi, ...o }; for (const k in moi) if (vatThe(moi[k]) && !vatThe(r[k])) r[k] = moi[k]; r.ch = Math.floor(so(r.ch, 0, 0, 3)); return r; }
+export function truyen(S, moi) { const o = vatThe(S); if (!o) return moi; const r = { ...moi, ...o }; for (const k in moi) if (vatThe(moi[k]) && !vatThe(r[k])) r[k] = moi[k]; r.ch = Math.max(Math.floor(so(r.ch, 0, 0, 6)), r.seen && r.seen.het ? 6 : r.seen && r.seen.ba5 ? 5 : 0); return r; /* bảy chương, 0 tới 6; đã xem cảnh cuối thì không bao giờ bị kéo lùi */ }
 
 export function ghiDo({ passport, weather, fares, player }) {
   const F = passport.flags; F.troi = weather.luu(); F.cho = fares.luu(player.mode); F.xe = player.mode === 'bike' ? null : [player.bikePos.x, player.bikePos.z, player.bikePos.yaw].map((v) => +so(v, 0).toFixed(2)); for (const k of ['troi', 'cho', 'xe']) if (!F[k]) delete F[k];

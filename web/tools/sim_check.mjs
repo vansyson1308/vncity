@@ -11,6 +11,7 @@ import { Bus, MAXD } from '../src/sim/bus.js';
 import { Memory, LifeSave } from '../src/sim/memory.js';
 import { Life } from '../src/sim/life.js';
 import { bio, kin } from '../src/sim/bio.js';
+import { truyen } from '../src/game/noilai.js';
 import { ACT, JOB } from '../src/sim/kinds.js';
 
 let bad = 0; const ok = (c, m) => { console.log(`${c ? '✓' : '✗'} ${m}`); if (!c) bad++; };
@@ -51,6 +52,10 @@ const gather = (g, n = 60) => { const out = []; for (let i = 0; i < 400 && out.l
   const id = 'd:1:2:3'; for (let i = 0; i < 9; i++) g.mem.meet(id); ok(g.mem.level(id) === 0, 'một ngày không cày được thân quen'); set(g, 9, 1); g.mem.meet(id); g.mem.meet(id); g.mem.meet(id); ok(g.mem.level(id) === 1, 'hôm sau gặp lại: biết mặt'); g.mem.learn(id, 'bat_nuoc', { w: 0.7 }); g.mem.like(id, -0.4); ok(sv.save(), 'lưu được');
   const g2 = city(); set(g2, 9, 2); const s2 = new LifeSave(storage); s2.add('nho', { save: () => g2.mem.pack(), load: (v) => g2.mem.unpack(v) }); ok(g2.mem.level(id) === 1 && g2.mem.recall(id, 'bat_nuoc'), 'mở lại vẫn nhớ hôm qua bị bắn nước'); set(g2, 9, 120); ok(!g2.mem.recall(id, 'bat_nuoc') && g2.mem.level(id) === 1, 'bốn tháng sau quên chuyện nước, vẫn nhớ mặt');
   st.set('hn-life-v1', '{hỏng'); ok(new LifeSave(storage).old === null, 'bản lưu hỏng thì bắt đầu lại, không sập');
+}
+{ // 7. truyện chính: đóng game ở chương nào thì mở lại đúng chương ấy
+  const moi = { v: 1, ch: 0, got: {}, seen: {}, hint: {}, miss: {}, tea: {} }, sai = []; for (let ch = 0; ch <= 6; ch++) if (truyen(JSON.parse(JSON.stringify({ ...moi, ch })), moi).ch !== ch) sai.push(ch); ok(!sai.length, `bảy chương truyện, mở lại đúng chương ${sai.length ? 'SAI ' + sai : ''}`);
+  ok(truyen({ ...moi, ch: 3, seen: { het: 1 } }, moi).ch === 6 && truyen(null, moi) === moi, 'đã xem cảnh cuối thì không bị kéo lùi; không có bản lưu thì bắt đầu mới');
 }
 { const n = new Map(); for (let i = 0; i < 4000; i++) { const q = bio(`d:9:9:${i}`); n.set(q.job, (n.get(q.job) || 0) + 1); if (q.age < 5 || q.age > 90 || !q.name) bad++; } console.log('    ' + [...n].map(([k, v]) => `${JOB[k].vi} ${(v / 40).toFixed(0)}%`).join(', ')); }
 { const F = {}; let homeless = 0; for (let i = 0; i < 300; i++) for (const k of kin(`d:9:9:${i}`)) { F[k.la] = (F[k.la] || 0) + 1; if (!kin(k.id).some((q) => q.id === `d:9:9:${i}`)) homeless++; } ok(!homeless && F.vochong > 10 && F.con > 30, `người nhà nhận nhau hai chiều: ${JSON.stringify(F)}`); }
