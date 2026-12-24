@@ -181,7 +181,7 @@ export function buildMaterials(renderer, quality, atlas) {
         vec3 Rf = reflect(-V, N); Rf.y = abs(Rf.y) + 0.004; Rf = normalize(Rf);
         vec3 refl = skyColor(Rf); float tHit; vec4 sh = shore(vWPos, Rf, tHit); { float far = smoothstep(0.075, 0.02, Rf.y) * (0.55 + 0.45 * hash12(floor(vWPos.xz * vec2(0.05, 0.05)) + 1.0)); refl = mix(refl, refl * vec3(0.5, 0.52, 0.46), far * 0.75); } refl = mix(refl, sh.rgb, sh.a); // xa ngoài trường độ cao: rặng cây bờ bên kia in thành dải sẫm
         if (uGuong > 0.5) { // công trình dựng tay quanh hồ (landmarks/guong.js): sáng theo trời, đêm theo đèn trang trí
-          vec3 as = uHemi * 1.15 + uSunCol * 0.1 + vec3(1.0, 0.8, 0.56) * uLit * uLake * 0.42;${lo ? '' : '\n          vec4 bn = bongNha(vWPos, Rf, tHit); refl = refl * (1.0 - bn.a) + bn.rgb * as; sh.a = max(sh.a, bn.a);'}
+          vec3 as = uHemi * mix(1.15, 0.42, uLit) + uSunCol * 0.1 + vec3(1.0, 0.8, 0.56) * uLit * uLake * 0.42;${lo ? '' : '\n          vec4 bn = bongNha(vWPos, Rf, tHit); refl = refl * (1.0 - bn.a) + bn.rgb * as; sh.a = max(sh.a, bn.a);'}
           if (abs(vWPos.x - uCau.x) < 110.0 && abs(vWPos.z - uCau.y) < 110.0) { vec4 bc = bongCau(vWPos, Rf, tHit, dist); refl = refl * (1.0 - bc.a) + bc.rgb * as; sh.a = max(sh.a, bc.a); } }
         vec4 oc = occAt(vWPos.xz); float shade = 1.0 - 0.45 * oc.g - 0.5 * oc.b;
         vec3 base = vCol.rgb * vCol.rgb * (uHemi * 0.75 + uSunCol * max(uSunDir.y, 0.0) * 0.16) * shade;

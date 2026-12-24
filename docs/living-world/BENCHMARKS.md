@@ -78,4 +78,18 @@ Bản mốc `a064937` và bản mới, đo xen kẽ từng lượt trên cùng m
 - Tải trước khi chơi được: 2.669 → 2.683 KB nén (+14 KB). Lại gần Hồ Gươm không tải thêm byte nào: công trình nạp cùng lúc với các công trình khác.
 - Cả thư mục game nén: 3.310 → 3.324 KB. Đây là tổng thư mục, không phải số phải tải lúc mở.
 - Chênh lệch JS nằm trong dao động giữa các lượt của cùng một bản, trừ p99 ở tuyến băng qua hồ mức Đẹp: ba lượt cũ 7,8 · 8,1 · 9,0, ba lượt mới 7,9 · 9,1 · 9,5. Có thể tăng nhẹ, chưa đủ lượt để chắc.
-- `calls` và `tris` của bench.mjs lấy từ đúng một khung. Mức Đẹp cứ hai khung mới vẽ bóng đổ một lần, nên cùng một bản có lượt ra 194, có lượt ra 255. Muốn so lệnh vẽ thì dùng `may.json` của `tools/ho_guom_check.mjs anh`, đếm riêng hai loại khung.
+- `calls` và `tris` của bench.mjs lấy từ đúng một khung. Mức Đẹp cứ hai khung mới vẽ bóng đổ một lần, nên cùng một bản có lượt ra 194, có lượt ra 255. Muốn so lệnh vẽ thì dùng bảng dưới.
+- Loạt này đo trước ba chỉnh sửa nhỏ cuối: hạ sáng bóng nước ban đêm, bớt gờ mái ở nhà kiểu Pháp, thay ảnh truyện số 7 (lớn hơn 1 KB). Chưa đo lại thời gian sau đó.
+
+Lệnh vẽ và tam giác, đứng yên cùng máy quay, không kể người và xe vì hai lượt không bao giờ đông giống hệt nhau (`node tools/ho_guom_check.mjs anh <thư mục> … --vang`):
+
+| Góc | Nhẹ | Đẹp, khung không vẽ bóng đổ | Đẹp, khung có vẽ bóng đổ |
+|---|---|---|---|
+| Hoàng hôn cạnh Tháp Bút | | +2 lệnh, +17.614 | +4, +35.228 |
+| Bờ bắc nhìn cầu (nặng nhất) | | +2, +17.614 | +4, +35.228 |
+| Bờ hồ nhìn đình | +2, +17.830 | +2, +17.614 | +4, +35.228 |
+| Trong nghi môn | +2, +17.614 | +2, +17.614 | +4, +35.228 |
+| Thấp cạnh cầu | +2, +18.148 | +2, +15.272 | +4, +32.886 |
+| Sát cửa giả nghi môn nội | +2, +17.830 | +3, +54.212 | **+5, +71.826** |
+
+Góc cuối nhảy cao vì một ô phố bên cạnh lọt vào rìa khung nhìn, ô ấy nay có hộp bao rộng hơn; tổng ở đó 404 nghìn, thấp hơn góc nặng nhất (448 nghìn). Tính cả người và xe thì chênh lệch dao động theo đám đông: có góc giảm 34 nghìn, có góc tăng 68 nghìn ở khung vẽ bóng đổ.

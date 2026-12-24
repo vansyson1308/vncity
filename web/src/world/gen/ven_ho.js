@@ -48,15 +48,17 @@ export function matPho(env, PAL) {
     if (c && c.b === f.b && c.f.length < c.n && Math.abs(c.f[0].nx - f.nx) < 0.02) c.f.push(f); else can.push(c = { b: f.b, f: [f], n: hash(f.seed, 201) < 0.45 ? 1 : 2 });
   }
   for (const u of can) {
-    const f = u.f[0], l = u.f.at(-1), W = u.f.length * f.w, s = f.seed, fh = f.fh, H = f.h, mx = (f.x0 + l.x1) / 2, mz = (f.z0 + l.z1) / 2, g0 = PAL[f.tint] || [0.5, 0.48, 0.42], lum = g0[0] * 0.3 + g0[1] * 0.59 + g0[2] * 0.11, t = g0.map((v, i) => (lum + (v - lum) * 0.42) * [0.86, 0.83, 0.76][i]), kieu = f.style === 13 ? 1 : f.style === 14 ? 3 : hash(s, 202) < 0.5 ? 0 : hash(s, 203) < 0.5 ? 2 : 4;
+    const f = u.f[0], l = u.f.at(-1), W = u.f.length * f.w, s = f.seed, fh = f.fh, H = f.h, mx = (f.x0 + l.x1) / 2, mz = (f.z0 + l.z1) / 2, g0 = PAL[f.tint] || [0.5, 0.48, 0.42], lum = g0[0] * 0.3 + g0[1] * 0.59 + g0[2] * 0.11, t = g0.map((v, i) => (lum + (v - lum) * (f.style === 13 ? 0.7 : 0.42)) * [0.86, 0.83, 0.76][i]), kieu = f.style === 13 ? 1 : f.style === 14 ? 3 : hash(s, 202) < 0.5 ? 0 : hash(s, 203) < 0.5 ? 2 : 4;
     const mau = (g, k) => g.rgb(t[0] * k, t[1] * k, t[2] * k), hw = W / 2;
     for (const g of [near, far]) {
       const N = g === near; g.push().move(mx - X0, CURB, mz - Z0).rotY(Math.atan2(f.nx, f.nz)).mat(MAT.plaster);
       const top = H + 0.95 + Math.floor(hash(s, 204) * 3) * 0.42;
-      for (const e of [-1, 1]) { mau(g, 0.8); g.box(e * hw - 0.13, fh * 0.98, -0.02, e * hw + 0.13, top, 0.17, 'xXYZ'); } // trụ ngăn hai căn
-      mau(g, 0.9).box(-hw + 0.13, H + 0.1, -0.2, hw - 0.13, top - 0.12, 0.1, 'YZz'); mau(g, 1.05).box(-hw, top - 0.12, -0.24, hw, top, 0.24, 'xXYyZz'); mau(g, 0.95).box(-hw, H - 0.06, -0.02, hw, H + 0.12, 0.34, 'xXYyZ'); // tường chắn mái, gờ nóc
-      if (kieu === 1) { g.prism([[-hw * 0.4, top], [hw * 0.4, top], [0, top + 0.75]], -0.1, 0.16); }
-      g.rgb(0.015, 0.016, 0.018); g.mat(); g.quad([-hw, H - 0.42, 0.025], [hw, H - 0.42, 0.025], [hw, H - 0.06, 0.025], [-hw, H - 0.06, 0.025]); g.mat(MAT.plaster); // bóng dưới gờ nóc
+      if (kieu === 1) { mau(g, 1.12).box(-hw, H - 0.1, -0.02, hw, H + 0.06, 0.36, 'xXYyZ'); mau(g, 1.04).box(-hw, H - 0.24, -0.02, hw, H - 0.1, 0.2, 'xXyZ'); // nhà kiểu Pháp: giữ nguyên tường hoa của lưới phố, chỉ thêm gờ mái hai nấc
+      } else {
+        for (const e of [-1, 1]) { mau(g, 0.8); g.box(e * hw - 0.13, fh * 0.98, -0.02, e * hw + 0.13, top, 0.17, 'xXYZ'); } // trụ ngăn hai căn
+        mau(g, 0.9).box(-hw + 0.13, H + 0.1, -0.2, hw - 0.13, top - 0.12, 0.1, 'YZz'); mau(g, 1.05).box(-hw, top - 0.12, -0.24, hw, top, 0.24, 'xXYyZz'); mau(g, 0.95).box(-hw, H - 0.06, -0.02, hw, H + 0.12, 0.34, 'xXYyZ'); // tường chắn mái, gờ nóc
+        g.rgb(0.015, 0.016, 0.018); g.mat(); g.quad([-hw, H - 0.42, 0.025], [hw, H - 0.42, 0.025], [hw, H - 0.06, 0.025], [-hw, H - 0.06, 0.025]); g.mat(MAT.plaster); // bóng dưới gờ nóc
+      }
       for (let i = 1; i < f.floors; i++) {
         const y = i * fh; mau(g, 0.98).box(-hw + 0.13, y - 0.1, -0.02, hw - 0.13, y + 0.06, kieu === 1 ? 0.16 : 0.1, 'YyZ'); if (kieu === 1 || kieu === 3) continue;
         // ban công: sàn đua, khoảng tối dưới sàn, lan can đặc hoặc chấn song. Ba tầng đầu bản gần đã có ban công của lưới phố chung nên chỉ thêm ở bản xa và các tầng trên.
