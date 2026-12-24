@@ -1,10 +1,13 @@
 // Kiểm tra trục cảnh Hồ Gươm: phố Đinh Tiên Hoàng, nghi môn, cầu Thê Húc, đảo Ngọc. Bộ góc máy cố định để so trước và sau.
 //   node tools/ho_guom_check.mjs anh <thư mục> [góc ...] [--q=high] [--size=1280x720] [--dist=dist] [--hud] [--extra=guong=0]
+//   node tools/ho_guom_check.mjs chuoi <thư mục> [xe] [--q=] [--dist=]   chuỗi khung hình khi đi thật: cầu, xoay ở cổng, chạy xe
 //   node tools/ho_guom_check.mjs choi [bài ...] [--dist=dist]      các bài chơi thật (danh sách ở BAI)
 // Mỗi ảnh kèm vị trí máy quay thật sau va chạm trong may.json. Mọi thông số ghim trên đường dẫn nên hai bản chụp cùng điều kiện.
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './postcards.mjs';
+import { Buffer } from 'node:buffer';
+import { openGame, pilot } from './ride_lib.mjs';
 
 const B = [83.5, -215.5], D = [-0.99524, -0.09736]; // đầu cầu phía bờ, hướng tim cầu ra đảo (world/landmarks/sites.js)
 const cau = (d, l = 0) => `${(B[0] + D[0] * d - D[1] * l).toFixed(2)},${(B[1] + D[1] * d + D[0] * l).toFixed(2)}`, RA = -1.668, VE = 1.4734;
@@ -148,8 +151,24 @@ async function gan(page) { await page.evaluate(() => { const g = window.__game;
   window.__push = async (a, ms, run) => { const t0 = performance.now(); g.input.keys.add('w'); if (run) g.input.keys.add('shift'); while (performance.now() - t0 < ms) { g.cam.yaw = a + Math.PI; g.input.lastLook = performance.now(); await new Promise((r) => setTimeout(r, 30)); } g.input.keys.delete('w'); g.input.keys.delete('shift'); };
   window.__walk = (pts, run = true) => new Promise((res) => { let i = 0, t = performance.now(), lx = 1e9, lz = 0; const end = (v) => { clearInterval(iv); g.input.keys.delete('w'); g.input.keys.delete('shift'); res(v); }, iv = setInterval(() => { const p = g.player.pos, [x, z] = pts[i], d = Math.hypot(x - p.x, z - p.z); if (d < (run ? 1.2 : 0.5)) { if (++i >= pts.length) end(-1); return; } g.cam.yaw = Math.atan2(x - p.x, z - p.z) + Math.PI; g.input.lastLook = performance.now(); g.input.keys.add('w'); if (run) g.input.keys.add('shift'); else g.input.keys.delete('shift'); if (Math.hypot(p.x - lx, p.z - lz) > 0.4) { lx = p.x; lz = p.z; t = performance.now(); } else if (performance.now() - t > 5000) { console.log('kẹt', i, p.x, p.z); end(i + ' tại ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); } }, 25); });
 }); }
+// Chuỗi khung hình khi đang đi thật bằng phím: qua cổng và cầu, xoay một vòng ở cổng, chạy xe dọc Đinh Tiên Hoàng.
+async function chuoi() {
+  const [out = 'shots/ho_guom_chuoi'] = rest; fs.mkdirSync(out, { recursive: true });
+  const chup = async (p, k) => { await ve(p, 3); await p.screenshot({ path: path.join(out, k + '.jpg'), type: 'jpeg', quality: 88, timeout: 400000 }); await p.evaluate(() => { window.__norender = true; }); }, so = (i) => String(i).padStart(2, '0');
+  const viec = { async cau(b, url) { const p = await mo(b, url, `q=${opt.q || 'high'}&h=16.5&at=${cau(-26)}&yaw=${RA}`); await gan(p); await p.evaluate(() => { document.getElementById('hud').style.visibility = 'hidden'; });
+    let i = 0; for (const d of [-22, -17, -11, -6, -1, 6, 14, 23, 32, 41, 47, 51.5]) { const r = await p.evaluate((q) => window.__walk([q], false), cau(d).split(',').map(Number)); if (r !== -1) console.log('✗ kẹt', d, r); await p.evaluate((y) => { window.__game.cam.yaw = y + Math.PI; window.__game.cam.pitch = 0.08; }, RA); await chup(p, 'cau_' + so(i++)); } },
+  async cong(b, url) { const p = await mo(b, url, `q=${opt.q || 'high'}&h=8&at=${cau(-13.4)}&yaw=${RA}`); await gan(p); await p.evaluate(() => { document.getElementById('hud').style.visibility = 'hidden'; }); for (let i = 0; i < 8; i++) { await p.evaluate((a) => { const g = window.__game; g.cam.yaw = a; g.input.lastLook = performance.now() + 1e6; }, RA + Math.PI + (i / 8) * 6.2832); await chup(p, 'cong_' + so(i)); } },
+  };
+  // chạy xe thì bước tay từng khung và lái bằng cần điều khiển của game, xem ride_lib.mjs (mức Vừa, bản dựng trong dist/)
+  const xe = async () => { const { page: p, errs, close } = await openGame('h=16.5&at=122.5,-270.5&yaw=0.47', { w: 960, h: 540 }); await p.evaluate(pilot);
+    const r = await p.evaluate(() => { const g = window.__game, P = g.player; if (P.mode !== 'bike') P.toggleBike(); window.__step(60, 1 / 30); const q = window.__route(P.pos.x, P.pos.z, 152, -212); window.__setPath(q); return q.length; }); console.log('đường xe chạy', r, 'điểm');
+    for (let i = 0; i < 8; i++) { const v = await p.evaluate(() => { const g = window.__game; window.__step(30, 1 / 30, () => window.__drive(1 / 30, { vmax: 6 }) < 1.5); return [g.player.mode, +g.player.pos.x.toFixed(1), +g.player.pos.z.toFixed(1), +g.player.speed.toFixed(1)]; }); console.log('xe', ...v); fs.writeFileSync(path.join(out, 'xe_' + so(i) + '.jpg'), Buffer.from((await p.evaluate(() => window.__shot())).split(',')[1], 'base64')); }
+    const ket = await p.evaluate(() => (window.__ket || []).length); if (ket || errs.length) { console.log('✗ xe kẹt', ket, errs[0] || ''); process.exitCode = 1; } else console.log('xong xe'); await close(); };
+  const muon = rest[1]; if (!muon || muon === 'xe') await xe(); if (muon === 'xe') return;
+  await Promise.all(Object.entries(viec).map(async ([k, f]) => { const { browser, url, close } = await launch(opt.dist); try { await f(browser, url); console.log('xong', k); } catch (e) { console.log('✗', k, e.message.split('\n')[0]); process.exitCode = 1; } await close(); }));
+}
 async function choi() {
   const Q = rest.length ? rest : Object.keys(BAI), viec = async () => { while (Q.length) { const k = Q.shift(), t = Date.now(); if (k === 'gia') { await BAI.gia(); continue; } const L = await launch(opt.dist, ['--enable-precise-memory-info', '--js-flags=--expose-gc']); try { const loi = await BAI[k](L); dung(!(loi && loi.length), `${k}: ${loi && loi.length ? 'lỗi trong bảng điều khiển: ' + loi.join(' | ') : 'không lỗi'} (${((Date.now() - t) / 1000).toFixed(0)} s)`); } catch (e) { dung(false, `${k}: ${e.message.split('\n')[0]}`); } await L.close(); } };
   await Promise.all(Array.from({ length: +(opt.jobs || 2) }, viec)); console.log(sai ? `${sai} mục KHÔNG đạt` : 'đạt cả'); process.exit(sai ? 1 : 0);
 }
-if (import.meta.url === `file://${process.argv[1]}`) { if (bai === 'anh') await anh(); else if (bai === 'choi') await choi(); else { console.error('dùng: anh <thư mục> [góc ...] | choi [' + Object.keys(BAI).join('|') + ']'); process.exit(2); } }
+if (import.meta.url === `file://${process.argv[1]}`) { if (bai === 'anh') await anh(); else if (bai === 'choi') await choi(); else if (bai === 'chuoi') await chuoi(); else { console.error('dùng: anh <thư mục> [góc ...] | choi [' + Object.keys(BAI).join('|') + ']'); process.exit(2); } }
