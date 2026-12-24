@@ -75,7 +75,7 @@ export function build(g) {
   g.gloss(0.12).mat(MAT.wood);
   for (let k = 0; k < NP; k++) {
     const z0 = k * pl, z1 = Math.min(L, z0 + pl), h = hash(k, 31);
-    g.color(h < 0.12 ? 0x8a3a26 : PLANK).shade(0.92 + hash(k, 32) * 0.2);
+    g.mat(MAT.van).color(h < 0.12 ? 0x8a3a26 : PLANK).shade(0.92 + hash(k, 32) * 0.2); // mòn ở lối giữa do chất liệu vẽ
     beam(g, -HW + 0.11, HW - 0.11, z0, z1, deckY(z0) - 0.07, deckY(z1) - 0.07, 0.07, 'Y');
   }
   g.color(PLANK).shade(0.8);

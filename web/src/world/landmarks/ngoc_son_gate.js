@@ -240,8 +240,9 @@ export function innerGate(g) {
     g.mat(MAT.plaster).color(0xbfb59c); slab(g, cx - 0.76, 0.72, cx + 0.76, 2.36, 0.2); g.color(0x9c9680);
     if (s > 0) { for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const x = cx - 0.56 + i * 0.37 + (k & 1) * 0.12, y = 0.8 + k * 0.17; g.push().move(x, y, 0.23).rotX(Math.PI / 2); g.lathe(0, 0, 0, [[0.17, 0], [0.13, 0.04], [0.09, 0.02]], 7, Math.PI, Math.PI * 2); g.pop(); } // sóng nước dưới Long môn
       let p = [cx - 0.5, 1.32]; for (let i = 1; i <= 7; i++) { const t = i / 7, q = [cx - 0.5 + t * 1.0, 1.55 + Math.sin(t * 7.2) * 0.24 + t * 0.35]; g.tube([p[0], p[1], 0.245], [q[0], q[1], 0.245], 0.075 - 0.006 * i, 5, 0.069 - 0.006 * i); p = q; } } // dải mây uốn
-    else { g.push().move(0, 0, 0.23); for (const [x, w, h] of [[-0.42, 0.5, 0.75], [0.36, 0.62, 0.95], [-0.02, 0.7, 0.55]]) g.prism([[cx + x - w / 2, 0], [cx + x + w / 2, 0], [cx + x + w * 0.3, 0.05], [cx + x - w * 0.3, 0.05]], 0.74, 0.74 + h * 0.5).prism([[cx + x - w * 0.32, 0], [cx + x + w * 0.32, 0], [cx + x + w * 0.16, 0.04], [cx + x - w * 0.16, 0.04]], 0.74 + h * 0.5, 0.74 + h); g.pop(); // núi đá
-      for (const [x, y, r] of [[-0.35, 2.02, 0.13], [-0.16, 2.08, 0.16], [0.05, 2.01, 0.12], [0.42, 2.12, 0.1]]) { g.push().move(cx + x, y, 0.23).rotX(Math.PI / 2); g.cyl(0, 0, 0, r, r * 0.8, 0.04, 8); g.pop(); } }
+    else { // núi đá lớp sau lớp trước, đắp nổi thành chóp ba mặt; mây là dải mỏng cuộn đầu
+      for (const [x, w, h, d, k] of [[-0.08, 1.24, 0.98, 0.03, 0.92], [0.36, 0.78, 0.7, 0.045, 0.97], [-0.38, 0.76, 0.58, 0.055, 1.02], [0.12, 0.9, 0.34, 0.075, 1.07]]) { const X = cx + x, y = 0.73, a = [X - w / 2, y, 0.2], b = [X + w / 2, y, 0.2], m = [X + w * 0.06, y, 0.2 + d + 0.03], t = [X - w * 0.05, y + h, 0.2 + d * 0.5]; g.mat(MAT.plaster).color(0xb3aa90).shade(k); g.tri3(a, m, t); g.shade(0.86).tri3(m, b, t); }
+      g.color(0xc4bba2); for (const [x, y, k] of [[-0.42, 2.05, 1], [0.38, 1.98, 0.85]]) for (const [a, b, r] of [[-0.2, 0, 0.06], [-0.09, 0.035, 0.085], [0.05, 0.02, 0.075], [0.17, -0.005, 0.055]]) g.ball(cx + x + a * k, y + b * k, 0.195, r * k, 8, 4, 0.7); }
     weather(g, f, 0.4, 2.6, 92 + s, 0.4, 0.45); g.mat();
   }
 }

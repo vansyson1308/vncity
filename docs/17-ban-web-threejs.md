@@ -233,7 +233,7 @@ node tools/studio.mjs --shots out/ lm:thap_rua # chụp bảng 6 góc: 3/4, chí
 | `core/` | `geo.js` bộ dựng hình thủ tục `G` (chạy được trong worker), `util.js` |
 | `engine/` | renderer + hậu kỳ + độ phân giải động, bầu trời và giờ trong ngày, camera góc ba, điều khiển (bàn phím, chuột, cảm ứng, tay cầm), bộ điều tiết |
 | `world/` | giải mã bản đồ và cao độ cầu (`data.js`), worker và các bộ sinh `gen/`, chất liệu vẽ thủ tục, chất liệu chi tiết (`detail.js`), mặt đứng, biển hiệu, quản lý ô phố, va chạm |
-| `world/landmarks/` | 15 công trình dựng tay (14 đặt theo `sites.js`, cầu Long Biên dựng dọc tuyến cầu) |
+| `world/landmarks/` | 17 công trình dựng tay (16 đặt theo `sites.js`, cách thêm: living-world/HO-GUOM.md, cầu Long Biên dựng dọc tuyến cầu) |
 | `models/` | cây, đèn, xe máy, ô tô, xe buýt, xích lô |
 | `actors/` | Minh, dòng xe, người đi bộ, nướng hoạt hình |
 | `game/` | hộ chiếu, cuốc xe ôm |
