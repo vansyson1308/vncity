@@ -2,7 +2,7 @@
 import ClipperLib from 'clipper-lib';
 import { hash, pointInRing, segDist2 } from '../../core/util.js';
 import { CS, K, CAT, ST, ZONE, zoneAt, F_BRIDGE, isVehicle, isSolemn, roadY } from '../data.js';
-import { sitePaths } from '../landmarks/sites.js';
+import { sitePaths, replaces } from '../landmarks/sites.js';
 
 export const CL = ClipperLib;
 const PT = CL.PolyType, CT = CL.ClipType, FT = CL.PolyFillType;
@@ -170,7 +170,7 @@ export function buildContext(world, landmarks = []) {
   for (const b of buildings) {
     b.zone = zoneAt(b.cx, b.cz);
     // công trình có mô hình dựng tay thì bỏ khối nhà OSM tương ứng
-    const lm = landmarks.find((l) => (l.names && l.names.includes(world.names[b.name])) || (l.clear && Math.hypot(b.cx - l.x, b.cz - l.z) < l.clear));
+    const lm = landmarks.find((l) => replaces(l, b) || (l.clear && Math.hypot(b.cx - l.x, b.cz - l.z) < l.clear));
     b.skip = !!lm; b.ghost = lm && !lm.open;
     // nhà nằm dưới gầm cầu hoặc bị cầu cắt ngang (dữ liệu vẽ nhà sát mép cầu, có khi nhận nhầm chính cây cầu là nhà): bỏ
     if (!lm && ((elevAll.length && underDeck(b)) || (keepClear.length && blocksPath(b)))) { b.skip = true; b.ghost = false; b.height = 0; continue; }
@@ -221,6 +221,10 @@ export function buildContext(world, landmarks = []) {
     ctx.bldGrid.query(x, z, x, z, (b) => { if (!hit && b !== self && b.cat !== CAT.roof && x >= b.bb[0] && x <= b.bb[2] && z >= b.bb[1] && z <= b.bb[3] && pointInRing(x, z, b.p)) hit = b; });
     return hit;
   };
+
+  // Điểm nằm trên mặt bằng một toà nhà đã thay bằng mô hình khớp mặt bằng (`fit`): không trồng cây, không bày đồ vào đó dù khối nhà đã bỏ.
+  const fitted = landmarks.filter((s) => s.fit && s.ring).map((s) => { const X = s.ring.filter((_, i) => !(i & 1)), Z = s.ring.filter((_, i) => i & 1); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), s.ring]; });
+  ctx.inSite = (x, z) => fitted.some(([a, b, c, d, r]) => x >= a && x <= c && z >= b && z <= d && pointInRing(x, z, r));
 
   // Điểm (x,z) nằm trong lòng một khối nhà có va chạm (kể cả khối giữ chỗ của công trình dựng tay).
   ctx.insideSolid = (x, z) => !!ctx.buildingAt(x, z) || ctx.ghosts.some((b) => x >= b.bb[0] && x <= b.bb[2] && z >= b.bb[1] && z <= b.bb[3] && pointInRing(x, z, b.p));

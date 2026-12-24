@@ -12,7 +12,8 @@ import { Nav } from './world/nav.js';
 import { buildMaterials, propGeometry } from './world/materials.js';
 import { Chunks, LightPools } from './world/chunks.js';
 import { buildLandmarks } from './world/landmarks/index.js';
-import { siteDecks } from './world/landmarks/sites.js';
+import { siteDecks, siteFloors } from './world/landmarks/sites.js';
+import { bongHo } from './world/landmarks/guong.js';
 import { signAtlas } from './world/atlas.js';
 import { Player } from './actors/player.js';
 import { Traffic } from './actors/traffic.js';
@@ -87,8 +88,9 @@ async function boot() {
   progress(0.45);
 
   // cầu Thê Húc: mặt cầu vòm đi bộ được
-  for (const d of siteDecks(sites)) nav.addDeck(d);
-  const landmarks = await buildLandmarks(scene, sites, mats, nav, world);
+  for (const d of siteDecks(sites)) nav.addDeck(d); for (const f of siteFloors(sites)) nav.addFloor(f);
+  { const b = bongHo(sites), U = mats.water.uniforms; U.uCau.value.fromArray(b.cau); U.uGuong.value = b.cau[3] && params.get('guong') !== '0' ? 1 : 0; if (U.uBongA) for (const [k, v] of [['uBongA', b.a], ['uBongB', b.b], ['uBongC', b.c]]) U[k].value.forEach((q, i) => q.fromArray(v[i])); } // bóng công trình trên mặt hồ; ?guong=0 để tắt riêng mà so
+  const landmarks = await buildLandmarks(scene, sites, mats, nav, world, (id) => params.get('hong') === id);
 
   const player = new Player(scene, nav, humanGltf, mats, humanLod, quality.name === 'low');
   const cam = new FollowCamera(camera, nav);

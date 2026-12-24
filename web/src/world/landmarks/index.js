@@ -1,15 +1,29 @@
 // Dựng các công trình biểu tượng ở luồng chính: mỗi công trình một lưới gộp (một lệnh vẽ), đặt đúng toạ độ thật.
 // Các tệp mô hình nằm cùng thư mục, mỗi tệp xuất build(g).
 import * as THREE from 'three';
-import { G } from '../../core/geo.js';
+import { G, MAT } from '../../core/geo.js';
 import { CURB, roadY, alongAt, LB_TRUSS_X } from '../data.js';
 import { segDist2 } from '../../core/util.js';
-import { siteCollision } from './sites.js';
+import { siteCollision, siteEdges } from './sites.js';
 import { propGeometry } from '../materials.js';
 
 const modules = import.meta.glob('./*.js');
 
-export async function buildLandmarks(scene, sites, mats, nav, world) {
+// Mạng chập chờn: nạp lại một lần rồi mới chịu thua.
+const nap = async (load) => { try { return await load(); } catch { await new Promise((r) => setTimeout(r, 600)); return load(); } };
+// Khối nhà trên bản đồ đã bị worker bỏ mà mô hình không nạp hay không dựng được: dựng khối giản lược đúng mặt bằng (tường vôi, nắp ngói),
+// nhà mở thì chỉ cột và mái, để không thành bãi đất trống và va chạm vẫn khớp với thứ nhìn thấy.
+export function khoiTam(g, s) {
+  const c = Math.cos(s.yaw), k = Math.sin(s.yaw), P = []; for (let i = 0; i < (s.ring || []).length; i += 2) { const x = s.ring[i] - s.x, z = s.ring[i + 1] - s.z; P.push([x * c - z * k, x * k + z * c]); }
+  const S = s.solid || [], big = S.some((q) => (q[2] - q[0]) * (q[3] - q[1]) > 4);
+  g.mat(MAT.plaster).color(0xd8cfb9); for (const [x0, z0, x1, z1] of S) g.box(x0, 0, z0, x1, 3.4, z1, 'xXzZ');
+  for (const [x0, z0, x1, z1, y] of s.floor || []) g.mat(MAT.stone).color(0x8c887e).box(x0, 0, z0, x1, y, z1, 'xXYzZ');
+  if (P.length) { if (!S.length) g.mat(MAT.plaster).color(0xd8cfb9).prism(P, 0, 3.4, false); g.mat(MAT.tile).color(0x5e3b2c).prism(P, 3.4, big || !S.length ? 4.6 : 3.8, true, true); }
+  g.mat();
+}
+
+// hong(id): bài kiểm tra giả lập công trình không nạp được (?hong=id), để thấy khối tạm
+export async function buildLandmarks(scene, sites, mats, nav, world, hong = () => false) {
   const out = [];
   // cầu Long Biên: dàn thép dựng dọc tuyến đường sắt trên cầu (đoạn ngoài đê), lan can dọc hai làn xe; chia khúc để khuất tầm nhìn thì không vẽ
   try {
@@ -39,22 +53,21 @@ export async function buildLandmarks(scene, sites, mats, nav, world) {
     }
   } catch (e) { console.warn('cau_long_bien', e); }
   for (const s of sites) {
-    const load = modules[`./${s.id}.js`]; if (!load) continue;
-    let mod; try { mod = await load(); } catch (e) { console.warn('landmark', s.id, e); continue; }
-    if (!mod.build) continue;
-    const g = new G(), lf = new G();
+    const load = modules[`./${s.id}.js`]; if (!load || s.why) continue; // why: bản đồ không cho đúng một toà hợp lệ, khối nhà cũ còn nguyên
+    let g = new G(); const lf = new G();
     try {
+      const mod = hong(s.id) ? null : await nap(load); if (!mod) throw new Error('giả lập không nạp được'); if (!mod.build) continue;
       mod.build(g, { lf });
       // Đắc Nguyệt Lâu (lầu Đón Trăng) đứng ở đầu cầu Thê Húc phía đảo
-      if (s.id === 'cau_the_huc' && modules['./ngoc_son_gate.js']) { const gate = await modules['./ngoc_son_gate.js'](); if (gate.moonPavilion) { g.push().move(0, 0, 46.2 + 1.7); gate.moonPavilion(g); g.pop(); } }
-    } catch (e) { console.warn('landmark build', s.id, e); continue; }
+      if (s.id === 'cau_the_huc' && modules['./ngoc_son_gate.js']) { const gate = await nap(modules['./ngoc_son_gate.js']); if (gate.moonPavilion) { g.push().move(0, 0, 46.2 + 1.7); gate.moonPavilion(g); g.pop(); } }
+    } catch (e) { console.warn('landmark', s.id, e.message); g = new G(); if (s.house) khoiTam(g, s); }
     if (!g.count) continue;
-    const mesh = new THREE.Mesh(propGeometry(g.pack()), ['thap_rua', 'cau_the_huc', 'ngoc_son_gate'].includes(s.id) ? mats.landmarkLake : mats.landmark);
+    const mesh = new THREE.Mesh(propGeometry(g.pack()), s.lake ? mats.landmarkLake : mats.landmark);
     mesh.position.set(s.x, CURB + (s.lift || 0), s.z); mesh.rotation.y = s.yaw; mesh.castShadow = true; mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.name = s.id;
     scene.add(mesh); out.push({ site: s, mesh });
     // va chạm cho các khối đặc khai báo trong sites.js (toạ độ cục bộ)
     // va chạm: khối khai trong sites.js, hoặc mặt bằng của chính mô hình nếu là công trình kín
-    { const col = siteCollision({ ...s, y: 0 }, g.pos); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0)); }
+    { const col = siteCollision({ ...s, y: 0 }, g.pos); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0)); const e = siteEdges(s); if (e.length) nav.addChunk('le:' + s.id, e, new Float32Array(0)); }
   }
   return out;
 }

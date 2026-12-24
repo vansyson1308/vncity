@@ -9,16 +9,18 @@ import { buildContext } from '../src/world/gen/context.js';
 import { genGround } from '../src/world/gen/ground.js';
 import { genBuildings } from '../src/world/gen/buildings.js';
 import { genProps } from '../src/world/gen/props.js';
-import { resolveSites, siteCollision, siteDecks } from '../src/world/landmarks/sites.js';
+import { resolveSites, siteCollision, siteDecks, siteEdges, siteFloors } from '../src/world/landmarks/sites.js';
 import { G } from '../src/core/geo.js';
 
 const world = decodeWorld(JSON.parse(fs.readFileSync(new URL('../public/world/hanoi.json', import.meta.url), 'utf8')));
 const places = JSON.parse(fs.readFileSync(new URL('../public/world/places.json', import.meta.url), 'utf8')).items;
 const sites = resolveSites(world), ctx = buildContext(world, sites), nav = new Nav(world), B = world.bounds;
 for (const d of siteDecks(sites)) nav.addDeck(d);
-for (const s of sites) { // va chạm của công trình dựng tay, tính y như trong game (landmarks/index.js)
+for (const f of siteFloors(sites)) nav.addFloor(f);
+for (const s of sites) { if (s.why) continue; // va chạm của công trình dựng tay, tính y như trong game (landmarks/index.js)
   const g = new G(); try { (await import(`../src/world/landmarks/${s.id}.js`)).build(g, { lf: new G() }); } catch (e) { console.warn('không dựng được', s.id, e.message); }
   const col = siteCollision(s, g.pos); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0));
+  const e = siteEdges(s); if (e.length) nav.addChunk('le:' + s.id, e, new Float32Array(0));
 }
 
 export const STEP = 0.4, R = 0.3;
