@@ -49,5 +49,5 @@ Cập nhật 24/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - Bóng trên nước của đình, đền, Đắc Nguyệt và Tháp Bút là hình thay thế đơn giản, không soi cây và người. Mức Nhẹ chỉ có bóng cầu.
 - Đoàn khách tham quan hay đứng chắn ngay trước máy quay ở Đài Nghiên và đầu cầu. Có từ trước.
 - Chỗ đứng quen để ngắm Tháp Rùa bên bờ tây (−69,5; 123,8) bị cành liễu che một phần. Có từ trước; khoảnh khắc «Tháp Rùa trong sương» vẫn nhận.
-- Chưa thử tình huống trình duyệt làm mất ngữ cảnh WebGL giữa chừng.
+- Trình duyệt lấy mất rồi trả lại ngữ cảnh WebGL: cảnh vẽ lại được, không lỗi, nhưng lớp lá rụng trên mặt đất không hiện lại. Đi chỗ khác rồi quay về có hiện lại không thì chưa thử.
 - Trên phố Đồng Xuân, quanh (−263 tới −331; −988,6), có một đoạn chắn vô hình; xuống xe sát mép hồ có thể bị đặt sang phía nước. Hai lỗi này có từ bản 5, chưa sửa ở đợt này.
