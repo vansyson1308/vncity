@@ -40,11 +40,20 @@ export function boKe(ctx, env) {
   }
 }
 
-// Dãy mặt nhà quay ra hồ: gom gian thành căn 1-2 gian; mỗi căn có trụ ngăn, gờ tầng, ban công hay lô gia, mái hắt, đường nóc cao thấp riêng.
+// Những đoạn phố có dãy mặt nhà nhìn từ tuyến dạo. Mỗi đoạn khai theo đường mặt nhà a → b (toạ độ thế giới) và `sau`: lấy mặt nhà nằm trong khoảng ấy phía sau
+// đường (bên trái khi đi từ a tới b) và quay ra đường. Muốn thêm phố thì thêm một dòng, đừng thêm điều kiện toạ độ vào matPho.
+// Công trình dựng tay không có trong bld.fronts (khối bản đồ đã được thay) nên không bị đắp gờ chồng lên.
+export const DAY_NHA = [
+  { ten: 'Đinh Tiên Hoàng, đối diện cổng đền', a: [176, -160], b: [176, -275], sau: 16, huong: 0.9 },
+  { ten: 'Đinh Tiên Hoàng, mặt bắc quảng trường', a: [93, -340], b: [-34, -359], sau: 9, huong: 0.9 },
+];
+export const thuocDay = (x, z, nx, nz) => DAY_NHA.find(({ a, b, sau, huong }) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, t = (x - a[0]) * dx + (z - a[1]) * dz, d = -(x - a[0]) * dz + (z - a[1]) * dx; return t >= 0 && t <= L && d >= 0 && d <= sau && nx * dz - nz * dx > huong; });
+
+// Dãy mặt nhà quay ra đường: gom gian thành căn 1-2 gian; mỗi căn có trụ ngăn, gờ tầng, ban công hay lô gia, mái hắt, đường nóc cao thấp riêng.
 export function matPho(env, PAL) {
   const { near, far, X0, Z0, bld } = env, can = []; let c = null;
   for (const f of bld.fronts) {
-    const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2; if (mx < 176 || mx > 192 || mz < -275 || mz > -160 || f.nx > -0.9) { c = null; continue; }
+    const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2; if (!thuocDay(mx, mz, f.nx, f.nz)) { c = null; continue; }
     if (c && c.b === f.b && c.f.length < c.n && Math.abs(c.f[0].nx - f.nx) < 0.02) c.f.push(f); else can.push(c = { b: f.b, f: [f], n: hash(f.seed, 201) < 0.45 ? 1 : 2 });
   }
   for (const u of can) {

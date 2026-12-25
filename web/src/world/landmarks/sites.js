@@ -8,7 +8,7 @@
 // poly: va chạm theo đường khép kín [[x, z], ...] (nhà có sảnh lùi, mặt bằng gãy khúc), thêm vào các khối `solid`.
 // lake: dùng chất liệu có đèn trang trí quanh Hồ Gươm (tắt theo giờ, world/hours.js).
 // floor: mặt nền cao đi lên được [x0, z0, x1, z1, cao]; edge: mép nền không bước qua được [x0, z0, x1, z1, cao], tia nhìn vẫn đi qua phía trên.
-import { DINH, DEN, HOA_PHONG, BUU_DIEN, nenFloors } from './mat_bang.js';
+import { DINH, DEN, HOA_PHONG, BUU_DIEN, MUA_ROI, TRANG_TIEN, DKNT, nenFloors } from './mat_bang.js';
 import { pointInRing, segDist2 } from '../../core/util.js';
 
 const H = Math.PI / 2;
@@ -41,6 +41,11 @@ export const SITES = [
   { id: 'thap_hoa_phong', name: 'Tháp Hòa Phong', at: [115.65, 272.43], near: 20, area: [12, 40], yaw: -H, fit: true, open: true, lake: true, solid: HOA_PHONG.tru },
   { id: 'buu_dien', name: 'Tòa nhà trung tâm Bưu điện Hà Nội', at: [153.4, 269.8], near: 30, area: [1500, 2500], yaw: -H, fit: true, dai: true, trum: true, open: true, tam: 18,
     poly: [BUU_DIEN.vong], solid: BUU_DIEN.cot.map(([x, z, r]) => vuong(x, z, r)), floor: BUU_DIEN.nen },
+  { id: 'nha_hat_mua_roi', name: 'Nhà hát Múa rối nước Thăng Long', at: [123.5, -321.6], near: 25, area: [400, 620], yaw: -H, fit: true, dai: true, open: true, tam: 13,
+    poly: [MUA_ROI.vong], solid: MUA_ROI.cot.map(([x, z, r]) => vuong(x, z, r)) },
+  // đài phun, chậu cây và ghế đá ở khoảng trống đầu Hàng Đào; toàn vật thấp nên chỉ khai mép, tia nhìn đi qua phía trên
+  { id: 'dong_kinh_nghia_thuc', at: [-75.85, -347.6], yaw: 0, clear: 0, open: true, lake: true, edge: DKNT.mep },
+  { id: 'trang_tien_plaza', name: 'Tràng Tiền Plaza', at: [122.9, 445.1], near: 30, area: [3000, 4300], yaw: Math.PI, fit: true, dai: true, open: true, tam: 17, poly: [TRANG_TIEN.vong] },
   { id: 'ly_thai_to', at: [218, 122], yaw: -H, clear: 0 },
   { id: 'nha_tho_lon', name: 'Nhà thờ Lớn', at: [-362, 25], yaw: H },
   { id: 'nha_hat_lon', name: 'Nhà hát Lớn', at: [591, 513], yaw: -H },

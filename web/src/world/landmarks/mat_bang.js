@@ -35,3 +35,19 @@ export const BUU_DIEN = { x0: -71.76, x1: 10.19, z: 13.08, gian: 18, sanh: [8, 1
   B.vong = [[B.x0, B.z], [B.s0, B.z], [B.s0, B.z - B.sau], [B.s1, B.z - B.sau], [B.s1, B.z], [B.x1, B.z], ...B.goc, ...B.sauLung];
   B.cot = [0, 1, 2, 3].map((i) => [B.s0 + (i === 0 ? 0.5 : i === 3 ? -0.5 : 0) + i * b, B.z - 1.75, 0.36]);
   B.nen = [[B.s0, B.z - B.sau, B.s1, B.z - 1.2, B.cao], ...[1, 2, 3, 4].map((k) => [B.s0, B.z - 0.3 * k, B.s1, B.z - 0.3 * (k - 1), 0.15 * k])]; }
+// Nhà hát Múa rối nước Thăng Long, 57B Đinh Tiên Hoàng: thân cong nhìn ra quảng trường (+z), tháp bảng hiệu đứng bên trái, cửa vào lùi 3 m dưới chân tháp.
+export const MUA_ROI = { truoc: [[-3.1, 5.72], [-1.79, 8.54], [0.41, 10.01], [3.53, 11.1], [7.42, 10.88], [10.39, 8.44]], sau: [[10.39, 8.44], [10.39, -19.53], [-4.93, -19.44], [-4.98, -10.79], [-8.69, -10.71], [-8.66, 5.78]],
+  sanh: [-8.35, -3.35, 2.6], thap: { x: -5.9, z: 6.3, w: 3.3 } };
+{ const M = MUA_ROI, [a, b, z] = M.sanh; M.vong = [...M.truoc, ...M.sau.slice(1), [a, 5.78], [a, z], [b, z], [b, 5.72]]; M.cot = [-1, 1].map((s) => [M.thap.x + s * 1.4, M.thap.z + 1.35, 0.24]); }
+// Tràng Tiền Plaza: +z nhìn ra phố Tràng Tiền (bắc), +x ra Hàng Bài (tây); góc vát 19 m ở giữa hai phố là mặt quay ra bờ hồ.
+export const TRANG_TIEN = { bac: [[-13.21, 56.66], [5.72, 57.42]], goc: [[5.72, 57.42], [19.87, 44.16]], tay: [[19.87, 44.16], [20.61, 5.95], [20.61, -48.02]], nam: [[20.61, -48.02], [11.41, -57.69], [-12.09, -59.36]],
+  dong: [[-12.09, -59.36], [-12.58, -6.31], [-14.32, -3.31], [-14.13, 4.71], [-11.87, 5.79], [-13.21, 56.66]] };
+{ const T = TRANG_TIEN; T.vong = [...T.bac, T.goc[1], ...T.tay.slice(1), ...T.nam.slice(1), ...T.dong.slice(1, -1)]; }
+// Quảng trường Đông Kinh Nghĩa Thục, gốc ở tâm đài phun (bản đồ: luống tròn bán kính 5,3 m có lỗ 4,7 m). Toạ độ trục bắc nam, +z ra hồ.
+// day: hàng chậu cây sát mép đường [ax, az, bx, bz] (chừa lối người đi bộ phía trong và chỗ vạch sang đường); ghe: [x, z, hướng].
+export const DKNT = { hoa: 5.3, bon: 4.55, day: [[-1.5, 8.08, 6.9, 5.23], [9.5, 4.6, 13.5, 3.72], [19, 2.97, 29.5, 2.63], [31.5, 2.8, 36, 3.34], [-9.73, -4, -10.1, -25]],
+  ghe: [[14.5, -2.2, 0], [21.5, -2.4, 0], [28.5, -2.0, 0], [-4.8, -13, -1.5708], [-4.8, -21, -1.5708], [6.4, -9.2, 2.6], [-1.5, -9.6, 3.14]] };
+{ const D = DKNT, B = Math.PI / 6; D.chau = D.day.flatMap(([ax, az, bx, bz]) => { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 2.9)); return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, Math.atan2(-(bz - az), bx - ax)]); });
+  const hop = (x, z, a, hw, hd, y) => { const c = Math.cos(a), k = Math.sin(a), P = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [x + u * c + v * k, z - u * k + v * c]); return P.map((p, i) => [...p, ...P[(i + 1) % 4], y]); };
+  D.vanh = Array.from({ length: 12 }, (_, i) => [Math.sin(i * B) * D.hoa, Math.cos(i * B) * D.hoa, Math.sin((i + 1) * B) * D.hoa, Math.cos((i + 1) * B) * D.hoa, 0.5]);
+  D.mep = [...D.vanh, ...D.chau.flatMap(([x, z, a]) => hop(x, z, a, 0.6, 0.24, 0.6)), ...D.ghe.flatMap(([x, z, a]) => hop(x, z, a, 0.95, 0.24, 0.45))]; }

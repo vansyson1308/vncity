@@ -6,7 +6,7 @@
 import { MAT } from '../../core/geo.js';
 import { BUU_DIEN as B } from './mat_bang.js';
 import { weather } from './bo_phan.js';
-import { canh, chu4, go, kinh, lui, tuongO, viet, vom, vanhVom } from './mat_dung.js';
+import { canh, chu4, go, kinh, lui, matSau, tuongO, viet, vom, vanhVom } from './mat_dung.js';
 import { bonMat, kimDong, matSo } from './dong_ho.js';
 
 const DA = 0xc4a66f, BT = 0xcfcabd, BT_D = 0xa8a396, XANH = 0x2a5f9e, NAU = 0x55443a, OC = 0xc7a574;
@@ -53,11 +53,6 @@ function sanh(g) {
   g.push().move(s0, 0, zt); g.mat(MAT.stone).color(0x8f7655); tuongO(g, 0, s1 - s0, cao, Y1, [0, 1, 2].map((i) => [(i + 0.5) * b, 3.1]), cao + 0.02, 3.75, 0.3, (c, w, i) => { kinh(g, c - w / 2, cao + 0.02, c + w / 2, 3.75, -0.3, { khung: 0x3a2a20, mau: 0x1d2529, chia: [4, 1], vien: 0.1, sang: 0, seed: i }); g.mat().color(0xffd89a).glow(0.9).shade(0.16); chu4(g, c - w / 2 + 0.1, 3.0, c + w / 2 - 0.1, 3.6, -0.25); g.glow(0); }); g.pop();
   g.mat(MAT.plaster).color(0xcfc8b8); g.quad([s0, Y1 - 0.02, zt], [s1, Y1 - 0.02, zt], [s1, Y1 - 0.02, z], [s0, Y1 - 0.02, z]); g.mat().color(0xfff0cf).glow(0.9); for (let i = 0; i < 3; i++) { const x = s0 + (i + 0.5) * b; g.quad([x - 0.5, Y1 - 0.04, zt + 1.3], [x + 0.5, Y1 - 0.04, zt + 1.3], [x + 0.5, Y1 - 0.04, zt + 1.7], [x - 0.5, Y1 - 0.04, zt + 1.7]); } g.glow(0);
   for (const [x, zc, r] of B.cot) { g.mat(MAT.stone).color(NAU); g.cube(x, 0.75, zc, r * 2, Y1 - 0.77, r * 2, 'xXzZ'); g.color(0x6e594b); g.cube(x, 0.75, zc, r * 2 + 0.14, 0.18, r * 2 + 0.14, 'xXYzZ'); }
-}
-
-// Mặt sau và đầu hồi: cửa sổ phẳng, không cần khối vì chỉ thấy từ xa hoặc từ ngõ.
-function matSau(g, P, y0, H, tang, buoc, mau) {
-  for (let k = 0; k < P.length - 1; k++) canh(g, P[k], P[k + 1], (L) => { g.mat(MAT.plaster).color(mau); chu4(g, 0, 0, L, H, 0); const n = Math.floor(L / buoc); for (let i = 0; i < n; i++) for (let t = 0; t < tang; t++) { const c = ((i + 0.5) * L) / n, y = y0 + t * 3.55; kinh(g, c - 0.75, y, c + 0.75, y + 1.5, 0.03, { chia: [1, 1], vien: 0.1, sang: 0.2, seed: k * 57 + i * 7 + t }); } });
 }
 
 // Nhà góc Đinh Lễ: nhà bưu điện cũ hai tầng, góc vát tròn, vòm tầng trệt, cửa chớp xanh, gờ trắng, mái dốc lợp đá đen.
