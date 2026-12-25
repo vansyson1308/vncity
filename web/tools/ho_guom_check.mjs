@@ -25,6 +25,12 @@ export const GOC = {
   gam_cau: 'h=9&at=85.2,-206.6&yaw=-2.1&pitch=-0.02',
   sau_dac_nguyet: 'h=16&at=32.7,-220.5&yaw=-0.75&pitch=0.02',
   san_dong: 'h=9&at=35.9,-207&yaw=-1.75&pitch=0',
+  // vòng 7: sân đông nhìn chiều ngược lại, và lệch hai bên lối đi 2 m
+  san_dong_nguoc: 'h=9&at=35.9,-207&yaw=1.39&pitch=0',
+  san_dong_bac: 'h=9&at=35.5,-209&yaw=-1.75&pitch=0',
+  san_dong_nam: 'h=9&at=36.3,-205&yaw=-1.75&pitch=0',
+  san_dong_xuong: 'h=9&at=35.2,-212&yaw=-0.1&pitch=0',
+  san_dong_len: 'h=9&at=33.4,-198&yaw=3.0&pitch=0',
   mat_nam: 'h=10&at=22.6,-195&yaw=3.29&pitch=0',
   dinh_gan: 'h=9&at=31.6,-187.6&yaw=-1.5&pitch=0.02',
   dinh_nam: 'h=16&at=13.9,-193&yaw=1.05&pitch=0.02',
@@ -117,13 +123,20 @@ const BAI = {
       const r = await p.evaluate(async ([x, z]) => { const g = window.__game; window.__norender = false; g.player.teleport(x, z); await new Promise((q) => setTimeout(q, 1500)); let den = 0, gan = 9; for (let k = 0; k < 12; k++) { g.cam.yaw = (k / 12) * 6.2832; g.input.lastLook = performance.now(); den = Math.max(den, await window.__dark()); gan = Math.min(gan, g.cam.close); } return { den, gan, y: g.player.y, at: [g.player.pos.x, g.player.pos.z] }; }, [x, z]);
       dung(r.den < 0.5, `xoay 360° ${ten}: khung tối nhất ${(r.den * 100).toFixed(0)}% điểm đen, máy quay gần nhất ${r.gan.toFixed(2)} m, y ${r.y.toFixed(2)}`); } return p.loi;
   },
-  async va({ url, browser }) {
-    const p = await mo(browser, url, 'q=low&h=10&at=30,-196'); await gan(p);
-    const r = await p.evaluate(async () => { const g = window.__game, S = (id) => g.sites.find((s) => s.id === id); window.__norender = true; const out = []; const W = (s, x, z) => [s.x + Math.cos(s.yaw) * x + Math.sin(s.yaw) * z, s.z - Math.sin(s.yaw) * x + Math.cos(s.yaw) * z];
-      const day = async (ten, [x, z], [tx, tz], ms = 1300) => { g.player.teleport(x, z, 0, false); await new Promise((q) => setTimeout(q, 120)); await window.__push(Math.atan2(tx - x, tz - z), ms, false); const q = g.player.pos; out.push({ ten, at: [q.x, q.z], con: Math.hypot(q.x - tx, q.z - tz), nuoc: g.world.water.some((w) => { const I = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }; return I(w.p, q.x, q.z) && !(w.holes || []).some((h) => I(h, q.x, q.z)); }) }); };
-      const d = S('dinh_tran_ba'), t = S('den_ngoc_son_dien'), n = S('ngoc_son_gate'); for (const a of [-1, 1]) for (const b of [-1, 1]) await day('cột ngoài đình', W(d, a * 2.95, b * 3.5 - b * 1.6), W(d, a * 2.95, b * 3.5));
-      await day('mép nền đình phía đông', W(d, 5.2, 0), W(d, 0, 0)); await day('cửa tiền tế', W(t, 0.8, 11.6), W(t, 0.8, 8)); await day('cửa giả nghi môn nội', W(n, 3.4, -11.5), W(n, 3.4, -13.4)); await day('kè nam đảo', [29, -183.5], [29, -170], 2200); await day('kè bờ hồ', [97, -203.6], [90, -190], 2200); return out; });
-    for (const q of r) dung(q.con > 0.3 && !q.nuoc, `tì vào ${q.ten}: dừng cách tâm vật ${q.con.toFixed(2)} m, ${q.nuoc ? 'RƠI XUỐNG NƯỚC' : 'vẫn trên bờ'}`); return p.loi;
+  // Tì vào vật rồi giữ phím: phải thật sự tới sát mặt vật, dừng ở đúng phía, từng bước đều không lọt sang bên kia. Bước theo nhịp của bài nên máy chậm không được tính là "đã chặn".
+  async va() {
+    const { page: p, errs, close } = await openGame('q=low&h=10&wx=clear&at=30,-196', { w: 640, h: 360 }); try {
+    const r = await p.evaluate(() => { const g = window.__game, S = (id) => g.sites.find((s) => s.id === id), out = [], nuoc = (x, z) => g.nav.isWater(x, z) && !g.nav.deckAt(x, z, 0); const W = (s, x, z) => [s.x + Math.cos(s.yaw) * x + Math.sin(s.yaw) * z, s.z - Math.sin(s.yaw) * x + Math.cos(s.yaw) * z];
+      // mat: khoảng cách từ chỗ xuất phát tới mặt vật, đo bằng tia của bản đồ va chạm, hoặc tới mép nước, độc lập với việc người có tới đó không
+      const day = (ten, [x, z], [tx, tz], s = 2.4, loai = 'vat', phim = 'w') => { g.player.teleport(x, z, 0, false); window.__keys(''); window.__step(4, 1 / 30); x = g.player.pos.x; z = g.player.pos.z; const L = Math.hypot(tx - x, tz - z), dx = (tx - x) / L, dz = (tz - z) / L, y = g.player.y; let mat = null;
+        if (loai === 'nuoc') { for (let d = 0; d < 14; d += 0.02) if (nuoc(x + dx * d, z + dz * d)) { mat = d; break; } } else if (loai === 'bac') { for (let d = 0; d < 9; d += 0.02) if (g.nav.groundY(x + dx * d, z + dz * d, y + 0.6) > y + 0.3) { mat = d; break; } } else if (loai === 'vat') { const h = g.nav.raycast(x, z, dx, dz, 9, y + 1); mat = h < 9 ? h : null; }
+        const buoc = []; let uot = 0; for (let i = 0; i < Math.round(s * 30); i++) { g.cam.yaw = Math.atan2(dx, dz) + Math.PI; g.input.lastLook = performance.now(); window.__keys(phim); window.__step(1, 1 / 30); const q = g.player.pos; buoc.push([(q.x - x) * dx + (q.z - z) * dz, (q.x - x) * -dz + (q.z - z) * dx]); if (nuoc(q.x, q.z)) uot++; } window.__keys('');
+        out.push({ ten, loai, phim, mat, toi: Math.max(...buoc.map((b) => b[0])), cuoi: buoc.at(-1)[0], ngang: buoc.at(-1)[1], uot, dai: Math.hypot(...buoc.at(-1)) }); };
+      const d = S('dinh_tran_ba'), t = S('den_ngoc_son_dien'), n = S('ngoc_son_gate'); for (const a of [-1, 1]) for (const b of [-1, 1]) day(`cột ngoài đình (${a}, ${b})`, W(d, a * 2.95, b * 3.5 - b * 1.6), W(d, a * 2.95, b * 3.5));
+      day('mép nền đình phía đông', W(d, 5.2, 0), W(d, 0, 0), 2.4, 'bac'); day('cửa tiền tế', W(t, 0.8, 11.6), W(t, 0.8, 8)); day('cửa giả nghi môn nội', W(n, 3.4, -11.5), W(n, 3.4, -13.4)); day('kè nam đảo', [29, -183.5], [29, -170], 3, 'nuoc'); day('kè bờ hồ', [97, -203.6], [90, -190], 4, 'nuoc');
+      day('đối chứng, không bấm phím', [35.9, -207], [35.9, -200], 2, 'yen', ''); day('đối chứng, cùng phím ấy ở chỗ trống', [35.9, -207], [35.2, -212], 2, 'trong'); day('đi song song mép kè', [100.5, -203], [100.5 + 7, -203 + 9], 3, 'trong'); return out; });
+    for (const q of r) { const m = `${q.ten}: `; if (q.loai === 'yen') dung(q.dai < 0.03, `${m}người đứng yên, lệch ${q.dai.toFixed(3)} m`); else if (q.loai === 'trong') dung(q.cuoi > 2.2 && !q.uot, `${m}đi được ${q.cuoi.toFixed(2)} m, không vướng, không ướt`);
+      else dung(q.mat !== null && !q.uot && q.toi <= q.mat - 0.05 && q.toi >= q.mat - 0.75 && (q.mat < 0.8 || q.toi > 0.3), `${m}mặt vật cách ${q.mat === null ? '? (không thấy vật)' : q.mat.toFixed(2)} m, đi xa nhất ${q.toi.toFixed(2)} m, dừng còn ${(q.mat - q.toi).toFixed(2)} m, đúng phía, ${q.uot ? 'RƠI XUỐNG NƯỚC' : 'không ướt'}`); } return errs; } finally { await close(); }
   },
   async khoanhkhac({ url, browser }) {
     for (const [id, q] of [['thap_rua_suong', 'h=6.3&wx=mist&at=-69.5,123.8&yaw=1.834&pitch=0.03'], ['the_huc_den', 'h=17.9&at=101,-231.4&yaw=-1.22&pitch=0.02']]) { const p = await mo(browser, url, `q=low&${q}`, [640, 360]); await ve(p, 6);

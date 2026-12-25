@@ -40,6 +40,12 @@ jobs:
         run: node tools/physics_check.mjs
       - name: Cả 44 điểm hộ chiếu đều có lối đi tới và chỗ đứng khi đi nhanh
         run: node tools/reach_check.mjs
+      - name: Mốc chỉ đường đứng được, không xuyên mái, thấy được từ đúng lối; dấu nhận một lần
+        run: node tools/moc_test.mjs
+      - name: Xuống xe an toàn (48 vị trí ven hồ của vòng 6, ngõ hẹp, cầu, giữa hai tường, bị vây)
+        run: |
+          node tools/qc_bo_ho.mjs
+          node tools/xuong_xe_test.mjs
       - name: Bộ sinh thành phố dựng được mọi ô phố, trong ngân sách tam giác
         run: node tools/gen_check.mjs
       - name: Xưởng vẽ soát lỗi mọi mô hình thủ tục (ngân sách tam giác, toạ độ hỏng)

@@ -1,5 +1,6 @@
 // Cuốc xe ôm: khách đứng vẫy ở gần người chơi, đón lên, chở tới gần một điểm chưa đóng dấu (để mỗi cuốc dẫn tới
 // một nơi mới), trả tiền theo quãng đường và thưởng theo độ êm. Không có đồng hồ đếm ngược, không có thất bại.
+import { moc } from './moc.js';
 import * as THREE from 'three';
 import { T, pick, lang } from '../ui/i18n.js';
 import { skyU } from '../engine/sky.js';
@@ -50,7 +51,7 @@ export class Fares {
     // thỉnh thoảng khách trả gần chỗ tấm ảnh đang tìm (lure), để cuốc xe cũng dắt vào truyện
     const sc = this.cust.sc, lure = !sc && this.lure && this.lure(), byLure = lure && P.items.filter((i) => !i.solemn).map((i) => ({ i, d: Math.hypot(i.x - lure.x, i.z - lure.z), p: Math.hypot(i.x - player.pos.x, i.z - player.pos.z) })).filter((c) => c.d < 320 && c.p > 220).sort((a, b) => a.d - b.d)[0];
     const target = sc ? { id: 'truyen', x: sc.to.x, z: sc.to.z, name: sc.to.name, icon: sc.to.icon } : byLure ? byLure.i : cands.length ? cands[Math.floor(Math.random() * Math.min(4, cands.length))].i : P.items[Math.floor(Math.random() * P.items.length)];
-    const c = this.curbside(target.x, target.z, 8, 40) || { x: target.x, z: target.z };
+    const [tx, tz] = moc(target), c = this.curbside(tx, tz, 8, 40) || this.curbside(tx, tz, 30, 130) || { x: tx, z: tz }; // trả khách ở lề phố; địa danh trên đảo, trong ngõ sâu thì tìm lề phố xa hơn
     this.dest = { x: c.x, z: c.z, place: target }; this.state = 'ride'; this.comfort = 1; this.penalty = 0; this.hits = 0; this.total = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); this.start = { x: player.pos.x, z: player.pos.z };
     this.pickRing.visible = this.pickBeam.visible = false; this.dropRing.position.set(c.x, 0.06, c.z); this.dropBeam.position.set(c.x, 0, c.z); this.dropRing.visible = this.dropBeam.visible = true;
     this.crowd.setGuest(null); player.dress(sc ? sc.tint : null); player.passenger = true;

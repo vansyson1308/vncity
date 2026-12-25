@@ -2,6 +2,7 @@
 //   lành(raw)  đọc hộ chiếu từ chuỗi đã lưu, sửa hoặc bỏ từng trường không đọc được; chuỗi JSON cắt cụt thì vớt dấu, tiền, số cuốc
 //   ghiDo(g)   chụp việc đang dở vào passport.flags: trời, cuốc xe đang chở, chỗ dựng xe máy
 //   noiDo(g)   dựng lại những việc ấy lúc mở game (trời thì main.js gọi weather.nap sớm hơn, trước khi phố đông người)
+import { deDuoc } from '../actors/cho_dung.js';
 export const so = (v, d, lo = -1e12, hi = 1e12) => { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 export const vatThe = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const mang = (v) => (Array.isArray(v) ? v : vatThe(v) ? Object.keys(v).filter((k) => v[k]) : []);
@@ -24,7 +25,7 @@ export function ghiDo({ passport, weather, fares, player }) {
   const F = passport.flags; F.troi = weather.luu(); F.cho = fares.luu(player.mode); F.xe = player.mode === 'bike' ? null : [player.bikePos.x, player.bikePos.z, player.bikePos.yaw].map((v) => +so(v, 0).toFixed(2)); for (const k of ['troi', 'cho', 'xe']) if (!F[k]) delete F[k];
 }
 export function noiDo({ passport, fares, player, nav }) {
-  const F = passport.flags, x = F.xe;
-  if (Array.isArray(x) && x.every((v) => Number.isFinite(v)) && player.mode !== 'bike' && Math.hypot(x[0] - player.pos.x, x[1] - player.pos.z) < 60 && !nav.isWater(x[0], x[1])) { const b = player.bikePos; b.x = x[0]; b.z = x[1]; b.yaw = x[2]; b.y = undefined; }
+  const F = passport.flags, x = F.xe; // xe lưu trên cầu, trên nền đình hay sát mép nước (bản cũ để được) thì giữ chỗ mà teleport vừa chọn
+  if (Array.isArray(x) && x.every((v) => Number.isFinite(v)) && player.mode !== 'bike' && Math.hypot(x[0] - player.pos.x, x[1] - player.pos.z) < 60 && deDuoc(nav, x[0], x[1])) { const b = player.bikePos; b.x = x[0]; b.z = x[1]; b.yaw = x[2]; b.y = undefined; }
   return Array.isArray(F.cho) ? (fares.noi(F.cho, player) ? 'cho' : 'mat') : null; // còn khách, mất khách, không có khách
 }

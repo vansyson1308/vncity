@@ -1,6 +1,7 @@
 // Lời nói: bấm E với bất kỳ ai trên phố thì có chuyện để nói; người phố buông lời theo việc vừa xảy ra; đứng gần hai người đang nói thì nghe lỏm được; ai quen thì vào sổ.
 // Nội dung câu nằm ở chat.js (thuần, thử được bằng Node). Tệp này lo phần đứng ngoài phố: ai ở trước mặt, bắt họ dừng lại, khi nào thì thôi, ai được nói lúc nào.
 // Phố không được thành cái chợ chữ: một câu buông lời mỗi GAP giây cả phố, mỗi người MUTE giây, tối đa ba bong bóng một lúc.
+import { moc } from '../game/moc.js';
 import { Chat } from './chat.js';
 import { hoa } from './address.js';
 import { CS } from '../world/data.js';
@@ -19,14 +20,14 @@ export class Talk {
     this.sim = sim; const g = sim.g, P = g.passport, me = g.player.pos;
     this.chat = new Chat({ clock: sim.clock, mem: sim.memory, life: sim.life, me: () => ({ x: me.x, z: me.z }), face: () => (g.player.mode === 'walk' || g.cam ? g.cam.yaw + Math.PI : g.player.yaw),
       place: (id) => P.byId.get(id) || null, been: (id) => P.visited.has(id), rides: () => P.rides,
-      guide: (x, z) => { const L = P.items.filter((i) => !P.visited.has(i.id) && !(this.pin && this.pin.id === i.id)).map((i) => [i, Math.hypot(i.x - x, i.z - z)]).filter((q) => q[1] > 70 && q[1] < 1500).sort((p, q) => p[1] - q[1]).slice(0, 3); return L.length ? L[(sim.clock.play / 7 | 0) % L.length][0] : null; },
+      guide: (x, z) => { const L = P.items.filter((i) => !P.visited.has(i.id) && !(this.pin && this.pin.id === i.id)).map((i) => [i, Math.hypot(moc(i)[0] - x, moc(i)[1] - z)]).filter((q) => q[1] > 70 && q[1] < 1500).sort((p, q) => p[1] - q[1]).slice(0, 3); return L.length ? L[(sim.clock.play / 7 | 0) % L.length][0] : null; },
       known: (x, z) => { let b = null, m = 900; for (const i of P.items) { if (!P.visited.has(i.id)) continue; const d = Math.hypot(i.x - x, i.z - z); if (d > 60 && d < m) { m = d; b = i; } } return b; },
       venue: (a) => { const B = sim.by.shop, q = B && (a.role === 1 || a.role === 3) ? B.cuaAi(a, true) : null; return q ? q.v : this.chat.cho(a).v; },
       thucDon: (a) => { const B = sim.by.shop, q = B && B.cuaAi(a); return q ? B.thucDon(q).filter((k) => B.ban1(q, k)) : null; }, // hàng ăn chỉ nhắc món đang bán, còn hàng
       cay: (a) => { const b = g.world.bounds, c = sim.life.chunks && sim.life.chunks.get(Math.floor((a.x - b.x0) / CS) * 1000 + Math.floor((a.z - b.z0) / CS)), S = c && c.shade; if (S) for (let i = 0; i < S.length; i += 6) if (S[i + 4] === 0.75 && S[i + 5] === 0.75 && (S[i] - a.x) ** 2 + (S[i + 2] - a.z) ** 2 < 9) return true; return false; }, // đứng dưới tán cây: bóng gốc cây trong world/gen/props.js luôn rộng 0,75
       saw: (id, sec) => { const now = sim.clock.play, out = []; for (let i = this.ring.length - 1; i >= 0; i--) { const e = this.ring[i]; if (now - e.play > sec) break; if (e.to === id || e.w.includes(id)) out.push(e); } return out; },
       heard: (id) => { const m = sim.by.mind; return m && m.heard ? m.heard(id) : null; },
-      onGuide: (it) => { this.pin = { x: it.x, z: it.z, id: it.id, icon: it.icon, name: it.name, till: sim.clock.play + 900 }; },
+      onGuide: (it) => { const [gx, gz] = moc(it); this.pin = { x: gx, z: gz, id: it.id, icon: it.icon, name: it.name, till: sim.clock.play + 900 }; },
       onSorry: (a) => { if (a.mood) a.mood.v = Math.min(0.1, (a.mood.v || 0) + 0.5); },
       onHelp: (a, dung) => { if (dung) sim.bus.emit('giup', { x: a.x, z: a.z, who: 'minh', to: a.pid, mag: 0.3 }); } });
     import('./lines.json').then((m) => this.chat.bank(m.default)).catch(() => { /* chưa tải được thì vẫn nói được bằng câu ghép */ });

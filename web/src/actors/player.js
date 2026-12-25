@@ -10,6 +10,7 @@ import { litMaterial } from '../engine/fields.js';
 import { bakePose, appendBaked } from './humans.js';
 import { BIKE, WALK, leanFor, wallHit, stepUp, approach } from './physics.js';
 import { BikeRide } from './bike-ride.js';
+import { choDe, choLen, choXuong, lech, loiThong, XE } from './cho_dung.js';
 import { BikeRig, footDown, handsOn, twist } from './bike-look.js';
 
 // Tốc độ gốc của các đoạn hoạt hình (m/s), đo từ chuyển động gốc trong tệp mô hình.
@@ -37,6 +38,7 @@ export class Player {
     this.mode = 'walk'; this.lean = 0; this.steer = 0; this.wobble = 0; this.bump = 0; this.passenger = false;
     this.onCrash = null; this.onStep = null; this.onCurb = null; this.stepPhase = 0;
     this.noRide = null; // hàm (x,z) → true nếu khu vực cấm xe
+    this.vuong = null; // hàm (x,z) → true nếu chỗ ấy đang có người, có ghế: xuống xe thì tránh ra nếu còn chỗ khác (bike-sys.js gắn vào)
 
     this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; scene.add(this.root);
     this.model = gltf.scene; this.root.add(this.model);
@@ -76,27 +78,35 @@ export class Player {
     // onDeck: đặt lên mặt cầu nếu điểm đó có cầu (đi nhanh tới một điểm trên cầu); mặc định đặt xuống đất
     if (this.mode === 'sit') { this.back = [x, z]; this.stand(); }
     this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.vx = this.vz = 0; this.phi = 0; this.curv = 0; this.lean = 0; this.ride.reset(); this.y = this.nav.groundY(x, z, onDeck ? Infinity : 0);
-    if (this.mode === 'walk') { this.bikePos.x = x + Math.cos(yaw) * 1.1; this.bikePos.z = z - Math.sin(yaw) * 1.1; this.bikePos.yaw = yaw; this.bikePos.y = undefined; }
+    if (this.mode === 'walk') { const b = choDe(this.nav, x, z, yaw, this.y, this.noRide) || { x, z, yaw, y: undefined }; this.bikePos.x = b.x; this.bikePos.z = b.z; this.bikePos.yaw = b.yaw; this.bikePos.y = b.y; this.xeXa = Math.hypot(b.x - x, b.z - z) > 4; }
     this.sync(0);
   }
 
+  // Trả về: 'on' đã lên, 'off' đã xuống; còn 'fast', 'forbidden', 'chat' (hai bên vướng hết) là chưa đổi gì cả.
+  // Tìm được chỗ đứng rồi mới đổi trạng thái: người, xe, mũ, tốc độ, tiếng động đổi cùng một lúc hoặc không đổi gì.
   toggleBike() {
     if (this.mode === 'sit') this.stand();
+    const { x, z } = this.pos;
     if (this.mode === 'bike') {
       if (Math.abs(this.speed) > 3) return 'fast';
-      this.mode = 'walk'; this.bikePos.x = this.pos.x; this.bikePos.z = this.pos.z; this.bikePos.y = this.y; this.bikePos.yaw = this.yaw; this.speed = 0; this.vx = this.vz = 0; this.ride.reset();
-      // bước xuống bên trái xe
-      const p = this._col; p.x = this.pos.x + Math.cos(this.yaw) * 0.75; p.z = this.pos.z - Math.sin(this.yaw) * 0.75; this.nav.collide(p, 0.3, false, this.y); this.pos.x = p.x; this.pos.z = p.z;
-      this.helmet.visible = false; return 'off';
+      const q = choXuong(this.nav, x, z, this.yaw, this.y, this.vuong); if (!q) return 'chat';
+      this.xuong(q); return 'off';
     }
-    if (this.noRide && this.noRide(this.pos.x, this.pos.z)) return 'forbidden';
-    // xe ở xa thì Minh dắt xe lại: đặt xe ngay chỗ đang đứng
+    if (this.noRide && this.noRide(x, z)) return 'forbidden';
+    // xe ngay cạnh, lối tới xe thông thì bước ra chỗ xe; xe ở xa, hay cách một bức tường, một mép kè, thì Minh dắt xe vòng lại chỗ đang đứng
+    const b = this.bikePos, gan = Math.hypot(b.x - x, b.z - z) < 4 && lech(this.nav, b.x, b.z, XE, b.y ?? this.y) < 0.15 && loiThong(this.nav, x, z, b.x, b.z, this.y, 0.05), q = gan ? b : choLen(this.nav, x, z, this.y); if (!q) return 'chat';
+    if (gan) this.yaw = b.yaw; this.pos.x = q.x; this.pos.z = q.z;
     this.mode = 'bike'; this.speed = 0; this.lean = 0; this.phi = 0; this.curv = 0; this.pitch = 0; this.bump = 0; this.ride.reset(); this.helmet.visible = true;
-    if (Math.hypot(this.bikePos.x - this.pos.x, this.bikePos.z - this.pos.z) < 4) { this.pos.x = this.bikePos.x; this.pos.z = this.bikePos.z; this.yaw = this.bikePos.yaw; }
     return 'on';
   }
+  // rời yên, đứng xuống q (đã kiểm tra); không truyền q thì đứng ngay chỗ xe: chỉ dành cho cảnh truyện sắp tự đặt người vào chỗ của cảnh
+  xuong(q = this.pos) { const b = this.bikePos; this.mode = 'walk'; b.x = this.pos.x; b.z = this.pos.z; b.y = this.y; b.yaw = this.yaw; this.speed = 0; this.vx = this.vz = 0; this.ride.reset(); this.helmet.visible = false; this.pos.x = q.x; this.pos.z = q.z; }
+
+  // xe để lại ngoài phố lúc va chạm của ô phố ấy chưa nạp: Minh tới gần thì xem lại chỗ để một lần
+  soatXe() { const b = this.bikePos; if (this.mode === 'bike' || Math.hypot(b.x - this.pos.x, b.z - this.pos.z) > 50) return; this.xeXa = false; if (lech(this.nav, b.x, b.z, XE, 0) < 0.03) return; const q = choDe(this.nav, b.x, b.z, b.yaw, 0, null, true); if (q) { b.x = q.x; b.z = q.z; b.yaw = q.yaw; b.y = q.y; } }
 
   update(dt, input, camYaw) {
+    if (this.xeXa) this.soatXe();
     const on = performance.now();
     if (this.mode === 'sit') { this.speed = 0; const m = Math.hypot(input.move.x, input.move.y); if (m < 0.2) this.still = true; else if (m > 0.4 && this.still) this.stand(); } // còn giữ phím đi lúc ngồi xuống thì chưa tính là muốn đứng dậy
     else if (this.mode === 'bike') this.updateBike(dt, input, camYaw); else this.updateWalk(dt, input, camYaw);

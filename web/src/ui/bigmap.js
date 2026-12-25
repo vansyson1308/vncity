@@ -1,6 +1,7 @@
 // Bản đồ lớn: kéo, phóng, tìm phố và địa danh (gõ không dấu cũng ra), chỗ hay gặp người quen, đường mình đã đi, ghim một chỗ lên la bàn, gọi xe ôm tới chỗ đã có dấu.
 // Nền là ảnh worker vẽ sẵn; phóng gần thì đường được vẽ lại bằng nét, kèm tên phố. Chỉ vẽ khi có gì đổi (dirty), nên mở bản đồ để đó không tốn máy.
 // Ba loại địa danh khác cả HÌNH lẫn màu (tròn, vuông, thoi), nên không phân biệt được màu vẫn đọc được bản đồ.
+import { moc } from '../game/moc.js';
 import { K } from '../world/data.js';
 import { MAP_COLORS } from '../world/gen/mapdraw.js';
 import { T, lang, dist } from './i18n.js';
@@ -75,7 +76,7 @@ export class BigMap {
     const B = $('map-info'), e = this.sel; B.classList.toggle('hidden', !e); B.replaceChildren(); if (!e) return; const { player, passport, fares, story, trail } = this.g, p = player.pos, d = Math.hypot(e.x - p.x, e.z - p.z), el = (t, x) => { const q = document.createElement(t); q.textContent = x; return q; }, text = document.createElement('div'), row = document.createElement('div'), ok = e.t === 'cho' && passport.visited.has(e.it.id);
     const kind = e.t === 'cho' ? `${T('kind_' + e.it.kind)}${ok ? '' : ` · ${T('m_new')}`}` : e.t === 'nguoi' ? `${T('m_face')}, ${e.a.note || (e.a.h === undefined ? '' : T('m_haunt', { h: Math.round(e.a.h) }))}` : e.t === 'pho' ? T('m_street') : ''; text.append(el('b', `${this.icon(e)} ${this.title(e)}`), el('span', [kind, d > 15 ? `${dist(d)} ${T('toward')} ${compassWord(e.x - p.x, e.z - p.z)}` : ''].filter(Boolean).join(' · '))); row.className = 'row';
     if (ok) { const b = el('button', T('m_go')); b.className = 'primary small'; b.addEventListener('click', () => this.go(e.it)); if (fares.state === 'ride' || story.ride) { b.disabled = true; b.style.opacity = 0.45; text.append(el('span', ` · ${T('m_busy')}`)); } row.append(b); }
-    const same = trail.pin && Math.hypot(trail.pin.x - e.x, trail.pin.z - e.z) < 1, b = el('button', T(same ? 'm_unpin' : 'm_pin')); b.className = 'ghost small'; b.addEventListener('click', () => { trail.pin = same ? null : { x: Math.round(e.x), z: Math.round(e.z), name: e.t === 'cho' ? { ...e.it.name } : { vi: this.title(e), en: this.title(e) } }; if (!same && e.t !== 'cho') { e.x = trail.pin.x; e.z = trail.pin.z; } this.info(true); this.dirty = true; }); row.append(b); B.append(text, row);
+    const [gx, gz] = e.t === 'cho' ? moc(e.it) : [e.x, e.z], same = trail.pin && Math.hypot(trail.pin.x - gx, trail.pin.z - gz) < 1, b = el('button', T(same ? 'm_unpin' : 'm_pin')); b.className = 'ghost small'; b.addEventListener('click', () => { trail.pin = same ? null : { x: Math.round(gx), z: Math.round(gz), name: e.t === 'cho' ? { ...e.it.name } : { vi: this.title(e), en: this.title(e) } }; if (!same && e.t !== 'cho') { e.x = trail.pin.x; e.z = trail.pin.z; } this.info(true); this.dirty = true; }); row.append(b); B.append(text, row);
     if (focus && this.g.input.device !== 'touch') { const f = row.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
   }
   // xe ôm chở tới: đứng ở chỗ thoáng cạnh địa danh đã tính sẵn và kiểm tra bằng va chạm thật (tools/build_places.mjs, reach_check.mjs), quay mặt về phía nó

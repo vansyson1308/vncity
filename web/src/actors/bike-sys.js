@@ -11,6 +11,7 @@ export class BikeSys {
   start(sim) {
     this.sim = sim; const g = sim.g, P = this.P = g.player, R = P.ride;
     R.water = (x, z) => sim.surface(x, z); R.leaf = (x, z) => (skyU.uLitA && skyU.uLitA.value.w > 0.3 && g.fields && g.fields.shelter(x, z) === 0.55 ? skyU.uLitA.value.w : 0); P.near = () => g.crowd.all;
+    P.vuong = (x, z) => { for (const a of g.crowd.all) if (!a.gone && Math.abs(a.x - x) < 0.45 && Math.abs(a.z - z) < 0.45) return true; const W = sim.by.props; return !!(W && W.near(x, z, 0.4).length); };
     this.spray = new Spray(g.scene); this.marks = new RoadMarks(g.scene, R.holes);
     const crash = P.onCrash, curb = P.onCurb; P.onCrash = (v) => { crash && crash(v); this.crash(v); }; P.onCurb = (v) => { curb && curb(v); this.feel('bo', v > 3.5 ? 1.3 : 0.7); };
     R.onHole = (d) => this.hole(d); R.onSlip = (d) => this.slip(d);
