@@ -45,7 +45,7 @@ Cập nhật 24/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 ## Trục Hồ Gươm (chi tiết ở HO-GUOM.md)
 
 - Hồ sơ di tích chỉ đọc được qua đoạn trích của công cụ tìm kiếm. Chỗ đứng của nghi môn nội, cao độ các nóc đền, cách xếp tám cột đình và toàn bộ gờ, ban công mặt phố là ước lượng.
-- Vòng 7 đã sửa: mốc chỉ đường đền Ngọc Sơn nằm trên mái, xuống xe bị đặt sang phía nước, liễu che Tháp Rùa ở chỗ ngắm quen. Đoàn khách ở Đài Nghiên và đầu cầu đã đo, không che máy quay lâu nên giữ nguyên. Chi tiết ở ROUND-LOG.md.
+- Vòng 7 đã sửa: mốc chỉ đường đền Ngọc Sơn nằm trên mái, xuống xe bị đặt sang phía nước, liễu che Tháp Rùa ở chỗ ngắm quen. Người dừng chân che máy quay ở đầu cầu nay xích sang bên sau hai giây. Chi tiết ở ROUND-LOG.md.
 - Chữ trên Tháp Hòa Phong để trống; hình đài phun, chậu và ghế ở quảng trường là giả định; cạnh mặt đồng hồ Bưu điện chỉ có một nguồn.
 - Nhà hàng Thủy Tạ (−110; −259) vẫn là khối nhà thường.
 - Bóng trên nước của đình, đền, Đắc Nguyệt và Tháp Bút là hình thay thế đơn giản, không soi cây và người. Mức Nhẹ chỉ có bóng cầu.

@@ -18,6 +18,8 @@ cd web && npm run lint && npm run life && npm test
 
 `npm run life` chạy các bài nhanh (`tools/*_check.mjs`, chừng hai phút; riêng `audio` cần Chromium và bản dựng ở `dist`, nên phải `npx vite build` trước). Bài cần trình duyệt: `smoke`, `accept`, `story`, `live`, `nguong`, `tales_play`, `shop_play`, `exp_ad` và `exp_eh` (tám trải nghiệm nghiệm thu), `soak` (ngâm phiên dài). Bài nào cũng nhận bản dựng ở nơi khác qua `DIST=` hoặc `--dist=`. Máy đang bận thì bài trình duyệt hết giờ chờ, không phải lỗi game: chạy lại từng bài khi máy rảnh.
 
+Tuyến quanh Hồ Gươm: `node tools/bo_ho_r7.mjs` chạy mọi mục, thêm tên mục để chạy riêng, ví dụ `bo_ho_r7.mjs loe doan`. Luồng `web` trên GitHub chạy bài này và để ảnh ở `bo-ho-vong-7`. Sổ lỗi theo vòng: [ROUND-LOG.md](ROUND-LOG.md), đọc trước khi mở vòng mới.
+
 ## Bẫy đã dính, đừng dính lại
 
 - **Đừng thêm phần tử vào Map trong lúc duyệt chính nó.** `props.js` từng treo cứng cả trang vì thế.
@@ -27,3 +29,5 @@ cd web && npm run lint && npm run life && npm test
 - **Khung hình lấy từ SwiftShader không nói gì về card thật.** Đừng tối ưu theo nó.
 - **Luật "không hiện ra trước mắt" cần lối thoát.** Người chơi đứng nhìn một chỗ cả ngày thì chỗ ấy không bao giờ có người mới. Cho họ đi tới, hoặc bước từ cửa ra (`buocRa` trong `crowd.js`).
 - `crowd.bake` chỉ có `drops`; bảng động tác nằm ở `crowd.bodies.bake.ranges`.
+- **Mô hình mới phải chụp cả ban đêm mức Đẹp.** Một tứ giác có hai đỉnh trùng nhau từng làm đen cả màn hình, ban ngày không thấy gì.
+- **`?shot` bỏ qua lời mở truyện và nút Bắt đầu.** Muốn kiểm lối của người chơi mới thì mở trang không có cờ nào (`bo_ho_r7.mjs moi`, `vao_choi.mjs`).
