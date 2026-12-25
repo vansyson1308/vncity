@@ -8,6 +8,7 @@ import path from 'node:path';
 import { launch } from './postcards.mjs';
 import { Buffer } from 'node:buffer';
 import { openGame, pilot } from './ride_lib.mjs';
+import { banDung } from './ban_dung.mjs';
 
 const B = [83.5, -215.5], D = [-0.99524, -0.09736]; // đầu cầu phía bờ, hướng tim cầu ra đảo (world/landmarks/sites.js)
 const cau = (d, l = 0) => `${(B[0] + D[0] * d - D[1] * l).toFixed(2)},${(B[1] + D[1] * d + D[0] * l).toFixed(2)}`, RA = -1.668, VE = 1.4734;
@@ -44,6 +45,8 @@ export const GOC = {
   qt_bac: 'h=16&at=-88,-395&yaw=0.4&pitch=-0.05', qt_ho: 'h=16&at=-60,-324&yaw=3.4&pitch=-0.05', qt_dai: 'h=16&at=-66,-337&yaw=-2.4&pitch=-0.12', qt_dong: 'h=16&at=60,-318&yaw=1.9&pitch=0', nha_hat: 'h=16&at=101,-318&yaw=1.95&pitch=0.05', nha_hat_dem: 'h=19.5&at=88,-311&yaw=1.95&pitch=0.05',
   plaza_goc: 'h=16&at=95,385&yaw=0.75&pitch=0.05', plaza_khay: 'h=16&at=60,372&yaw=1.35&pitch=0.03', plaza_dem: 'h=19.5&at=95,385&yaw=0.75&pitch=0.05', kem: 'h=16&at=160,384&yaw=1.3&pitch=0', dong_ho: 'h=17.75&first&at=128,252&yaw=2.1&pitch=-0.72&zoom=0.5',
   bd_dem: 'h=19.5&at=109,268&yaw=1.6&pitch=-0.1',
+  khay_re: 'h=16&at=84,352.5&yaw=0.55&pitch=-0.04', // đang đi trên Hàng Khay, sắp rẽ sang Tràng Tiền
+  mua_phong: 'h=16&wx=rain&at=109,268&yaw=1.6&pitch=-0.1', mua_nha_hat: 'h=19.5&wx=rain&at=88,-311&yaw=1.95&pitch=0.05', mua_plaza: 'h=19.5&wx=rain&at=95,385&yaw=0.75&pitch=0.05', mua_quang_truong: 'h=19.5&wx=rain&at=-66,-337&yaw=-2.4&pitch=-0.12',
   mat_nam: 'h=10&at=22.6,-195&yaw=3.29&pitch=0',
   dinh_gan: 'h=9&at=31.6,-187.6&yaw=-1.5&pitch=0.02',
   dinh_nam: 'h=16&at=13.9,-193&yaw=1.05&pitch=0.02',
@@ -90,6 +93,7 @@ async function anh() {
         return { may: [r(c.position.x), r(c.position.y), r(c.position.z)], fov: r(c.fov), minh: [r(g.player.pos.x), r(g.player.y), r(g.player.pos.z)], calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, tinh: T, khong: K[0], bong: K.at(-1) }; }, 'vang' in opt);
     } catch (e) { page.loi.push(e.message.split('\n')[0]); } console.log(k.padEnd(15), JSON.stringify(may[k] || null), page.loi.length ? 'LỖI ' + page.loi.join(' | ') : ''); await page.context().close(); }
     await close(); }));
+  may._ban = { ...banDung(opt.dist), lenh: `node tools/ho_guom_check.mjs ${args.join(' ')}`, ghi_chu: 'may: máy quay thật sau va chạm; khong/bong: [lệnh vẽ, tam giác] ở khung không vẽ và có vẽ bóng đổ; tinh: chỉ phố, cây, công trình' }; // ma_nguon là HEAD lúc chụp, bam là nội dung bản dựng
   fs.writeFileSync(path.join(out, 'may.json'), JSON.stringify(may, null, 1));
 }
 

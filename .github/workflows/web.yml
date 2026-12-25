@@ -66,6 +66,36 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           path: web/dist
+  # Tuyến Hồ Gươm của vòng 7, chạy riêng để không kéo dài việc dựng: đi bộ trọn tuyến, đồng hồ, phố đi bộ, chụp bộ góc nhỏ kèm số đo
+  bo-ho:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Bài chơi của vòng 7 (ROUND-LOG.md ghi mỗi bài giữ lỗi nào)
+        run: node tools/bo_ho_r7.mjs --anh=shots/r7
+      - name: Bộ ảnh nhỏ và số đo từng góc
+        if: always()
+        run: node tools/ho_guom_check.mjs anh shots/r7_goc cua_gia thap_rua hoa_phong_cheo bd_can bd_dem qt_dong nha_hat nha_hat_dem plaza_goc plaza_dem kem --q=low --size=960x540 --jobs=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bo-ho-vong-7
+          path: |
+            web/shots/r7/
+            web/shots/r7_goc/
+          if-no-files-found: ignore
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build

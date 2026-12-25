@@ -1,6 +1,6 @@
 # Trục Hồ Gươm: từ phố vào đền Ngọc Sơn
 
-Cập nhật 24/12/2026. Bản mốc để so: `a064937`. Muốn xem lại nhanh từng phần: `?guong=0` tắt bóng công trình trên mặt hồ; `?hong=dinh_tran_ba` hoặc `?hong=den_ngoc_son_dien` giả lập mô hình không nạp được.
+Cập nhật 25/12/2026 (vòng 7). Bản mốc để so: `6dd8271` cho vòng 7, `a064937` cho vòng 6. Lỗi, nguyên nhân và bài kiểm từng vòng: [ROUND-LOG.md](ROUND-LOG.md). Muốn xem lại nhanh từng phần: `?guong=0` tắt bóng công trình trên mặt hồ; `?hong=dinh_tran_ba` hoặc `?hong=den_ngoc_son_dien` giả lập mô hình không nạp được.
 
 ## Có gì, dựa vào đâu
 
@@ -11,10 +11,21 @@ Cập nhật 24/12/2026. Bản mốc để so: `a064937`. Muốn xem lại nhanh
 | Nghi môn nội | `innerGate` trong `landmarks/ngoc_son_gate.js` | trục đi | hai trụ lớn đội nghê, hai cửa giả đắp Long môn và Hổ bảng | vị trí dọc trục, bề rộng, chiều cao. Bức đắp chỉ gợi sóng nước và mây núi, không tạc rồng hổ, không đặt chữ |
 | Cầu Thê Húc | `landmarks/cau_the_huc.js` | hai đầu cầu | 15 nhịp, rộng 2,6 m, chân bê tông | dài 46,2 m theo bản đồ (hồ sơ ghi 45 m); bậc đá hai đầu |
 | Kè, tường cạnh cầu, mặt phố | `gen/ven_ho.js` | mép hồ, đường tường, mặt bằng, số tầng, khoảng lùi | không | toàn bộ gờ, ban công, mái hắt, nóc nhà là biến thể minh hoạ, không phải bản đo từng căn |
+| Quảng trường Đông Kinh Nghĩa Thục | `landmarks/dong_kinh_nghia_thuc.js` | luống tròn bán kính 5,3 m có lỗ 4,7 m, mép đường, dải cây | giữ đài phun và vòng hoa cũ, sân nâng bằng một bậc, chậu cây và ghế đá làm hàng ngăn phía Đinh Tiên Hoàng, tòa Hàm Cá Mập đã hạ | hình đài phun, số tia nước, kiểu chậu và ghế |
+| Nhà hát Múa rối nước Thăng Long | `landmarks/nha_hat_mua_roi.js` | mặt bằng, vòng cung kính, chỗ lùi của sảnh | tháp vuông mái cong, dải xanh dọc tháp, mái hiên xanh, dải gạch màu, chữ trên nóc (ba ảnh Commons) | cao độ từng tầng, chia ô kính, khung giờ khách xếp hàng |
+| Bưu điện Hà Nội | `landmarks/buu_dien.js`, `dong_ho.js` | mặt bằng cả khối, ba cánh | tháp đồng hồ bốn mặt trên nóc, dòng chữ, tầng trệt ốp đá | cạnh mặt số 4,5 m chỉ có trong đề bài; chia ô cửa, chiều cao tầng |
+| Tháp Hòa Phong | `landmarks/thap_hoa_phong.js` | tâm; bản đồ vẽ 4,95 × 4,45 m | bốn cửa vòm thông nhau, tầng thu dần, gạch trần (ảnh Commons 02/09/2022) | thân 3,6 m, cao chừng 8,6 m. Ô chữ để trống vì chưa đọc được chữ thật |
+| Tràng Tiền Plaza | `landmarks/trang_tien_plaza.js` | mặt bằng, giữ nguyên các đỉnh góc vát phía hồ | tầng trệt ốp đá, cột đôi, mái đua, màn hình lớn ở góc (hai ảnh Commons 02/09/2022, chụp từ Hàng Khay) | bề rộng ô cửa, cao độ. Màn hình để tối, không đưa nội dung quảng cáo hay nhãn hàng vào |
 
 **Không có gì ở đây là bản quét thật.** Tất cả dựng tay bằng mã, không dùng ảnh hay mô hình của ai. Số mặt bằng nằm một chỗ ở `landmarks/mat_bang.js`, mô hình, nền đi được và va chạm cùng đọc từ đó.
 
 Nguồn mô tả: [Cục Di sản văn hoá](https://dsvh.gov.vn/di-tich-lich-su-va-danh-lam-thang-canh-ho-hoan-kiem-va-den-ngoc-son-2978), [Nhịp sống Hà Nội](https://nhipsonghanoi.hanoimoi.vn/den-ngoc-son-680722.html), [Ngân hàng dữ liệu di sản](https://nvsk.vnanet.vn/di-tich-lich-su-va-danh-lam-thang-canh-ho-hoan-kiem-va-den-ngoc-son-1-32977.vna). Máy dựng không mở được ba trang này, chỉ đọc được đoạn trích qua công cụ tìm kiếm. **Cần người đối chiếu lại**, nhất là: cột đình (có nguồn khác nói bốn cột ngoài bằng đá, bốn cột trong bằng gỗ), chỗ đứng của nghi môn nội, cao độ từng nóc đền.
+
+Vòng 7 dựa thêm vào các trang sau. Những bài về quảng trường cũng chỉ đọc được đoạn trích qua công cụ tìm kiếm:
+
+- Quảng trường: [VnExpress](https://vnexpress.net/quang-truong-dong-kinh-nghia-thuc-sau-chinh-trang-4935843.html), [Báo Tin Tức](https://baotintuc.vn/toan-canh-quang-truong-dong-kinh-nghia-thuc-vua-chinh-trang-phan-ky-1-post1096979.html), [Mekong ASEAN](https://mekongasean.vn/dien-mao-khoang-dat-cua-quang-truong-dong-kinh-nghia-thuc-sau-cai-tao-46129.html), [Hàm Cá Mập đã hạ xong](https://vnexpress.net/hoan-thanh-pha-do-toa-nha-ham-ca-map-4924778.html). Cảnh trong game là **sau chỉnh trang giai đoạn 1**. Giai đoạn 2 (phần ngầm) còn đang bàn ([Dân trí, 3/2026](https://dantri.com.vn/thoi-su/bat-ngo-voi-phoi-canh-quang-truong-dong-kinh-nghia-thuc-20260318222216155.htm)), có thể làm mặt đất đổi nữa.
+- Bưu điện: [Nhà đầu tư](https://nhadautu.vn/tra-lai-ten-cho-buu-dien-ha-noi-ket-hop-dai-tu-dong-ho-4-mat-d17190.html). Tháp Hòa Phong: [mia.vn](https://mia.vn/cam-nang-du-lich/thap-hoa-phong-ha-noi-15530), [VinWonders](https://vinwonders.com/vi/wonderpedia/news/thap-hoa-phong-ha-noi/). Tràng Tiền Plaza: [Wikipedia](https://en.wikipedia.org/wiki/Trang_Tien_Plaza).
+- Ảnh trên Wikimedia Commons chỉ để nhìn mà dựng, không ảnh nào nằm trong game.
 
 Bản đồ: © OpenStreetMap contributors, Overture Maps Foundation. Không dùng gì từ dịch vụ bản đồ 3D khác.
 
@@ -47,6 +58,19 @@ Hiện chất liệu tính trong shader (`world/detail.js`): `son` là sơn son 
 7. Thiếu góc thì dừng, giữ bản dựng tay.
 
 Cần nhất: bốn mặt đình Trấn Ba, đầu cột và đầu đao đình; nghi môn nội chụp thẳng hai mặt; mặt đông tả vu; tay vịn cầu; ngấn nước trên kè; dãy nhà nhìn ra đầu Đinh Tiên Hoàng.
+
+## Tuyến vòng 7: chơi và kiểm
+
+Từ quảng trường, qua nhà hát, tới cổng đền, xuống bờ đông thấy đồng hồ và Tháp Hòa Phong, rẽ Hàng Khay gặp góc Plaza rồi tới kem Tràng Tiền: 1.031 m đi bộ. Nhà hát có khách xếp hàng từ 14 giờ 30 tới 20 giờ 12, trời mưa thì không; họ là người trong hạn mức sẵn có của phố (`mua_roi` trong `world/hours.js`).
+
+```bash
+npm run build
+node tools/bo_ho_r7.mjs                       # mọi bài, thoát khác 0 khi sai
+node tools/bo_ho_r7.mjs tuyen gio --q=high    # chọn bài, chọn mức
+node tools/ho_guom_check.mjs anh shots/goc qt_dong nha_hat hoa_phong_cheo plaza_goc --q=high
+```
+
+Trên GitHub, việc `bo-ho` trong luồng `web` chạy đúng các bài này rồi để ảnh cùng `may.json` (số đo, mã băm bản dựng, lệnh tái tạo) ở tệp tải về `bo-ho-vong-7`.
 
 ## Sau khi làm lại bản đồ
 
