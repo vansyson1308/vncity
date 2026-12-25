@@ -106,7 +106,7 @@ async function boot() {
   let seaMode = 'auto'; try { seaMode = localStorage.getItem('hn-season') || 'auto'; } catch { /* */ }
   const weather = new Weather(scene, sky, quality, { mode: fixedTime ? 'natural' : wxMode, scene: params.get('wx') || (fixedTime ? 'clear' : null), calm: matchMedia('(prefers-reduced-motion: reduce)').matches }); crowd.weather = weather;
   weather.onThunder = (delay, near) => audio.thunder(delay, near);
-  hours = new Hours(scene, world, nav, mats, quality, { season, traffic, crowd, statue: site('ly_thai_to') }); hours.onLamps = setLamps; hours.snap = true;
+  hours = new Hours(scene, world, nav, mats, quality, { season, traffic, crowd, statue: site('ly_thai_to'), roi: site('nha_hat_mua_roi') }); hours.onLamps = setLamps; hours.snap = true;
   const governor = new Governor(R, sky, quality, traffic, crowd, chunks);
   // vị trí các điểm đóng dấu đã được neo vào mô hình và vào chỗ tới được ngay trong places.json (tools/build_places.mjs)
   passport.refresh();

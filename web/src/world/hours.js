@@ -19,19 +19,20 @@ export const PLAN = {
   hoa_tet: { on: (d, h, m, tet) => (tet === null ? m >= 0.6 && m < 1.05 : tet >= 1 && tet <= 15) && h >= 8 && h < 22, close: (n) => n === 'Phố Hàng Lược' },
   long_bien: { on: (d, h) => h >= 23 || h < 5.5, open: true, close: (n, r) => r.veh && !r.elev && !r.bridge && r.kind >= K.residential && Math.hypot((r.bb[0] + r.bb[2]) / 2 + 260, (r.bb[1] + r.bb[3]) / 2 + 1515) <= 105 }, // lối trong chợ: xe qua đường tránh ra, không rào, vẫn dắt xe vào được
   xe_hoa: { on: (d, h) => h >= 5 && h < 11 },
+  mua_roi: { on: (d, h) => h >= 14.5 && h < 20.2 }, // khách xếp hàng trước Nhà hát Múa rối nước, khung giờ ước lượng theo các suất chiều và tối
 };
 // màu hoa theo tháng: [đỏ, lục, lam]; loa kèn tháng Tư, sen tháng Sáu, cúc hoạ mi tháng Mười một
 const FLOWERS = [[[0.7, 0.05, 0.08], [0.75, 0.3, 0.4]], [[0.7, 0.05, 0.08], [0.8, 0.5, 0.1]], [[0.75, 0.3, 0.4], [0.55, 0.3, 0.6]], [[0.86, 0.86, 0.78]], [[0.8, 0.3, 0.45], [0.86, 0.86, 0.78]], [[0.8, 0.22, 0.4]], [[0.8, 0.22, 0.4], [0.8, 0.6, 0.1]], [[0.8, 0.55, 0.08], [0.75, 0.3, 0.4]], [[0.8, 0.55, 0.08], [0.55, 0.3, 0.6]], [[0.75, 0.3, 0.4], [0.8, 0.55, 0.08]], [[0.9, 0.9, 0.86]], [[0.7, 0.05, 0.08], [0.9, 0.9, 0.86]]];
 const CANOPY = [[0.55, 0.05, 0.05], [0.05, 0.16, 0.42], [0.05, 0.28, 0.16], [0.55, 0.36, 0.04]];
 
 export class Hours {
-  constructor(scene, world, nav, mats, quality, { season, traffic, crowd, statue }) {
+  constructor(scene, world, nav, mats, quality, { season, traffic, crowd, statue, roi }) {
     this.world = world; this.nav = nav; this.season = season; this.traffic = traffic; this.crowd = crowd; this.R = quality.name === 'high' ? 130 : quality.name === 'medium' ? 95 : 60;
     this.on = {}; this.items = []; this.lamps = new Float32Array(0); this.last = { x: 1e9, z: 1e9 }; this.t = 0; this.onChange = null; this.onLamps = null; this.first = true; this.glow = 1;
     const cap = { fence: 90, sign: 24, stall: 60, flowerbike: 12, peach: 70, kumquat: 70, balloons: 8, busker: 5, tohe: 5, chalk: 6, crates: 70 }, mat = mats.makeProp({ instanced: true }); this.mesh = {};
     for (const k in FESTIVAL) { const g = new G(); FESTIVAL[k](g); const n = Math.ceil(cap[k] * (this.R / 130) + 4), geo = propGeometry(g.pack()); for (const a of ['aTint', 'aTint2']) geo.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = quality.shadow > 0; m.receiveShadow = true; m.name = 'gio:' + k; scene.add(m); this.mesh[k] = m; }
     this.roads = {}; for (const k in PLAN) { const f = PLAN[k].close; this.roads[k] = f ? world.roads.filter((r) => !r.skip && (r.name >= 0 || PLAN[k].open) && f(r.name >= 0 ? world.names[r.name] : '', r)) : []; }
-    this.plan = { ho: this.lakeside(statue), cho_dem: this.market(), hoa_tet: this.tet(), long_bien: this.wholesale(), xe_hoa: this.flowers(), ta_hien: [] };
+    this.plan = { ho: this.lakeside(statue), cho_dem: this.market(), hoa_tet: this.tet(), long_bien: this.wholesale(), xe_hoa: this.flowers(), ta_hien: [], mua_roi: roi ? [this.queue(roi)] : [] };
   }
   // điểm cách đầu con đường s mét, lệch ngang lat (dương: bên phải); hướng dọc đường
   pt(r, s, lat) { let i = 0; while (i < r.cum.length - 2 && r.cum[i + 1] < s) i++; const L = r.cum[i + 1] - r.cum[i] || 1, t = clamp((s - r.cum[i]) / L, 0, 1), p = r.p, dx = (p[i * 2 + 2] - p[i * 2]) / L, dz = (p[i * 2 + 3] - p[i * 2 + 1]) / L; return { x: p[i * 2] + dx * t * L - dz * lat, z: p[i * 2 + 1] + dz * t * L + dx * lat, dx, dz }; }
@@ -69,6 +70,13 @@ export class Hours {
   flowers() { // xe đạp hoa đỗ sát vỉa hè buổi sớm
     const out = []; for (const r of this.named(FLOWER_ST)) { if (r.len < 20) continue; const p = this.pt(r, r.len * 0.5, r.w / 2 + 0.45); if (out.some((o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < 14000)) continue; const h = hash(r.i, 71); out.push(this.item('flowerbike', p.x, p.z, Math.atan2(p.dx, p.dz) - Math.PI / 2, { free: true, flower: h, col: 0.35, cast: [[-0.55, 0.95, 0.3, h < 0.5 ? 'stand' : 'work', 1, { hat: true }]] })); }
     return out;
+  }
+  // hàng khách nép theo chân vòng cung kính, đầu hàng dừng bên phải cửa: cửa, lối vào và phần sân rộng ngoài kia đều để trống. Không có món đồ nào, chỉ có người,
+  // và người lấy trong hạn mức sẵn có của phố.
+  queue(s) {
+    const P = [[-3.1, 9.5], [-1.0, 10.9], [1.6, 12.1], [4.2, 12.7]], cast = []; let i = 0, a = 0; for (let k = 0; k < 7; k++) { let d = k * 0.95 + (hash(k, 91) - 0.5) * 0.2 - a, L; while (i < 2 && d > (L = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]))) { d -= L; a += L; i++; } const A = P[i], B = P[i + 1]; L = Math.hypot(B[0] - A[0], B[1] - A[1]); d = Math.max(0, d);
+      cast.push([A[0] + ((B[0] - A[0]) * d) / L, A[1] + ((B[1] - A[1]) * d) / L + (hash(k, 92) - 0.5) * 0.25, Math.atan2(A[0] - B[0], A[1] - B[1]) + (hash(k, 93) - 0.5) * 0.7, k === 2 || k === 5 ? 'phone' : k === 3 ? 'talk' : 'stand', 0, k === 4 ? { kid: true, scale: 0.7, hat: false, grey: 0, belly: 0 } : null]); }
+    return this.item('xep_hang', s.x, s.z, s.yaw, { cast });
   }
   fences() { // rào ở mọi chỗ phố đóng gặp phố mở, chừa lối giữa cho người đi bộ
     const out = [], T = this.traffic; for (const e of T.edges) { if (!e.r.closed || e.r.free) continue; for (const end of [0, 1]) { const node = T.nodes.get(end ? e.n1 : e.n0) || []; const wide = node.reduce((m, q) => (q.r.closed ? m : Math.max(m, q.w)), 0); if (!wide) continue;
@@ -112,7 +120,7 @@ export class Hours {
   }
   fill(px, pz) {
     const n = {}, R2 = this.R * this.R, m4 = this._m || (this._m = new THREE.Matrix4()), q = this._q || (this._q = new THREE.Quaternion()), up = this._u || (this._u = new THREE.Vector3(0, 1, 0)), P = this._p || (this._p = new THREE.Vector3()), S = this._s || (this._s = new THREE.Vector3()), F = FLOWERS[Math.floor(this.season.month) % 12]; for (const k in this.mesh) n[k] = 0;
-    const near = this.items.filter((o) => !this.away(o) && (o.dd = (o.x - px) ** 2 + (o.z - pz) ** 2) < R2).sort((a, b) => a.dd - b.dd);
+    const near = this.items.filter((o) => this.mesh[o.k] && !this.away(o) && (o.dd = (o.x - px) ** 2 + (o.z - pz) ** 2) < R2).sort((a, b) => a.dd - b.dd);
     for (const o of near) { const m = this.mesh[o.k], i = n[o.k]; if (i >= m.instanceMatrix.count) continue; if (o.free) { const pt = { x: o.x, z: o.z }; o.hid = !!(this.nav.collide(pt, 0.45) || this.nav.isWater(o.x, o.z)); if (o.hid) continue; }
       n[o.k]++; P.set(o.x, o.y ?? (o.y = this.nav.groundY(o.x, o.z)), o.z); q.setFromAxisAngle(up, o.yaw); S.setScalar(o.size || 1); m4.compose(P, q, S).toArray(m.instanceMatrix.array, i * 16);
       const t = o.flower !== undefined ? F[Math.floor(o.flower * F.length)] : o.tint; if (t) { const a = m.geometry.attributes.aTint.array; a[i * 3] = t[0]; a[i * 3 + 1] = t[1]; a[i * 3 + 2] = t[2]; } }
