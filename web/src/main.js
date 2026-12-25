@@ -369,6 +369,7 @@ async function boot() {
     jsAcc += performance.now() - t0;
     // bảng đang mở: cảnh 3D đứng yên phía sau, vẽ thêm vài khung cho xong rồi thôi (đỡ tốn máy, quạt không rú)
     G.modalFrames = hud.modal ? (G.modalFrames || 0) + 1 : 0;
+    for (const l of landmarks) if (l.tick) l.tick(sky.hours); // kim đồng hồ Bưu điện theo giờ trong game, chỉ chép lại đỉnh khi sang phút mới
     if (!window.__norender && G.modalFrames < 4) R.render(dtMs, sky.exposure * G.eye, sky.night); // __norender: bài nghiệm thu tự động tắt vẽ để chạy nhanh trên máy không có GPU
     frames++; acc += dtMs;
     if (acc > 500) {

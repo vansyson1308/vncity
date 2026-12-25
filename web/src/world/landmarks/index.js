@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G, MAT } from '../../core/geo.js';
 import { CURB, roadY, alongAt, LB_TRUSS_X } from '../data.js';
+import { phut } from './dong_ho.js';
 import { segDist2 } from '../../core/util.js';
 import { siteCollision, siteEdges } from './sites.js';
 import { propGeometry } from '../materials.js';
@@ -18,8 +19,14 @@ export function khoiTam(g, s) {
   const S = s.solid || [], big = S.some((q) => (q[2] - q[0]) * (q[3] - q[1]) > 4);
   g.mat(MAT.plaster).color(0xd8cfb9); for (const [x0, z0, x1, z1] of S) g.box(x0, 0, z0, x1, 3.4, z1, 'xXzZ');
   for (const [x0, z0, x1, z1, y] of s.floor || []) g.mat(MAT.stone).color(0x8c887e).box(x0, 0, z0, x1, y, z1, 'xXYzZ');
-  if (P.length) { if (!S.length) g.mat(MAT.plaster).color(0xd8cfb9).prism(P, 0, 3.4, false); g.mat(MAT.tile).color(0x5e3b2c).prism(P, 3.4, big || !S.length ? 4.6 : 3.8, true, true); }
+  if (s.poly) { const H = s.tam || 6; for (const R of s.poly) { g.mat(MAT.plaster).color(0xd8cfb9).prism(R, 0, H, false); g.mat(MAT.concrete).color(0x9a958a).prism(R, H, H + 0.5, true, true); } } else if (P.length) { if (!S.length) g.mat(MAT.plaster).color(0xd8cfb9).prism(P, 0, 3.4, false); g.mat(MAT.tile).color(0x5e3b2c).prism(P, 3.4, big || !S.length ? 4.6 : 3.8, true, true); }
   g.mat();
+}
+
+// Kim đồng hồ: một lưới nhỏ riêng, chỉ chép lại toạ độ đỉnh khi phút trong game đổi (giờ lấy từ bầu trời, không lấy giờ máy).
+function chayKim(mesh, kim) {
+  let cu = -1; const P = mesh.geometry.attributes.position;
+  return (h) => { const p = phut(h); if (p === cu) return false; cu = p; const k = new G(); kim(k, p); P.array.set(k.pos); P.needsUpdate = true; mesh.userData.phut = p; return true; };
 }
 
 // hong(id): bài kiểm tra giả lập công trình không nạp được (?hong=id), để thấy khối tạm
@@ -54,17 +61,18 @@ export async function buildLandmarks(scene, sites, mats, nav, world, hong = () =
   } catch (e) { console.warn('cau_long_bien', e); }
   for (const s of sites) {
     const load = modules[`./${s.id}.js`]; if (!load || s.why) continue; // why: bản đồ không cho đúng một toà hợp lệ, khối nhà cũ còn nguyên
-    let g = new G(); const lf = new G();
+    let g = new G(), kim = null; const lf = new G();
     try {
       const mod = hong(s.id) ? null : await nap(load); if (!mod) throw new Error('giả lập không nạp được'); if (!mod.build) continue;
-      mod.build(g, { lf });
+      mod.build(g, { lf }); kim = mod.kim || null;
       // Đắc Nguyệt Lâu (lầu Đón Trăng) đứng ở đầu cầu Thê Húc phía đảo
       if (s.id === 'cau_the_huc' && modules['./ngoc_son_gate.js']) { const gate = await nap(modules['./ngoc_son_gate.js']); if (gate.moonPavilion) { g.push().move(0, 0, 46.2 + 1.7); gate.moonPavilion(g); g.pop(); } }
-    } catch (e) { console.warn('landmark', s.id, e.message); g = new G(); if (s.house) khoiTam(g, s); }
+    } catch (e) { console.warn('landmark', s.id, e.message); g = new G(); kim = null; if (s.house) khoiTam(g, s); }
     if (!g.count) continue;
     const mesh = new THREE.Mesh(propGeometry(g.pack()), s.lake ? mats.landmarkLake : mats.landmark);
     mesh.position.set(s.x, CURB + (s.lift || 0), s.z); mesh.rotation.y = s.yaw; mesh.castShadow = true; mesh.receiveShadow = true; mesh.updateMatrix(); mesh.matrixAutoUpdate = false; mesh.name = s.id;
-    scene.add(mesh); out.push({ site: s, mesh });
+    scene.add(mesh); const l = { site: s, mesh }; out.push(l);
+    if (kim) { const k = new G(); kim(k, 0); const m = new THREE.Mesh(propGeometry(k.pack()), mats.landmark); m.position.copy(mesh.position); m.rotation.y = s.yaw; m.updateMatrix(); m.matrixAutoUpdate = false; m.name = s.id + '_kim'; scene.add(m); out.push({ site: s, mesh: m, tick: chayKim(m, kim) }); }
     // va chạm cho các khối đặc khai báo trong sites.js (toạ độ cục bộ)
     // va chạm: khối khai trong sites.js, hoặc mặt bằng của chính mô hình nếu là công trình kín
     { const col = siteCollision({ ...s, y: 0 }, g.pos); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0)); const e = siteEdges(s); if (e.length) nav.addChunk('le:' + s.id, e, new Float32Array(0)); }
