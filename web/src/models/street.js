@@ -15,7 +15,7 @@ export const TREES = {
   bang: { h: [4.5, 6.5], r: [2.6, 3.4], trunk: 0.2, col: [0.150, 0.232, 0.058], blobs: 4, squash: 0.45, bark: [0.18, 0.155, 0.125] },        // bàng: tán xoè tầng
   banglang: { h: [4.5, 6], r: [2.0, 2.8], trunk: 0.17, col: [0.142, 0.214, 0.074], blobs: 4, squash: 0.8, flower: [0.36, 0.18, 0.42], bark: [0.25, 0.2, 0.15] }, // bằng lăng tím
   phuong: { h: [6, 8], r: [3.2, 4.4], trunk: 0.26, col: [0.160, 0.246, 0.068], blobs: 5, squash: 0.5, flower: [0.5, 0.055, 0.022], bark: [0.2, 0.17, 0.135] },    // phượng đỏ
-  xacucao: { h: [11, 12.5], r: [3.2, 3.9], trunk: 0.27, col: [0.100, 0.172, 0.052], blobs: 6, squash: 0.62, bark: [0.17, 0.135, 0.1] }, // xà cừ già bờ đông Hồ Gươm: chẻ cành cao, tán ở trên đầu
+  xacucao: { mua: 'xacu', h: [11, 12.5], r: [3.2, 3.9], trunk: 0.27, col: [0.100, 0.172, 0.052], blobs: 6, squash: 0.62, bark: [0.17, 0.135, 0.1] }, // xà cừ già bờ đông Hồ Gươm: chẻ cành cao, tán ở trên đầu
   lieu: { h: [4.5, 6], r: [2.2, 2.8], trunk: 0.18, col: [0.215, 0.300, 0.084], blobs: 5, squash: 1.5, droop: true, bark: [0.11, 0.085, 0.06] }, // liễu rủ ven hồ
   hoasua: { h: [6.5, 9], r: [2.4, 3.2], trunk: 0.22, col: [0.104, 0.180, 0.066], blobs: 5, squash: 1.0, flower: [0.5, 0.54, 0.33], bark: [0.19, 0.17, 0.145] },         // hoa sữa: tán cao thành tầng
   sua: { h: [6.5, 9], r: [2.4, 3.2], trunk: 0.2, col: [0.150, 0.226, 0.075], blobs: 5, squash: 0.85, flower: [0.72, 0.72, 0.64], bark: [0.2, 0.18, 0.15] },      // sưa: hoa trắng tháng Ba
@@ -87,7 +87,7 @@ export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null, tia
   if (lf) { lf.push(); lf.m = g.m.slice(); }
   const bk = T.bark || [0.11, 0.085, 0.06], bark = () => g.rgb(bk[0], bk[1], bk[2]).mat(MAT.wood); // vỏ cây: thớ dọc, khe nứt
   bark().sway(0).gloss(0).glow(0);
-  const tint = 0.82 + hash(seed, 9) * 0.36, c = T.col, sp = SP[kind] || 0;
+  const tint = 0.82 + hash(seed, 9) * 0.36, c = T.col, sp = SP[T.mua || kind] || 0;
   if (lod === 1) {
     g.tube([0, 0, 0], [lean, crownY, lz], tr, 4, tr * 0.6);
     g.mat().rgb(c[0] * tint * 0.8, c[1] * tint * 0.8, c[2] * tint * 0.8, sp / 31).sway(0.6);
@@ -115,8 +115,9 @@ export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null, tia
     g.mat();
     if (lf) {
       // lõi tán tối để nhìn xuyên qua kẽ lá không thấy trời
-      g.rgb(cr * 0.42, cg * 0.42, cb * 0.42, (sp + 16) / 31).sway(sw);
+      { const toi = lod ? 0.62 : 0.5; g.rgb(cr * toi, cg * toi, cb * toi, (sp + 16) / 31); } g.sway(sw);
       const g0 = g.count, l0 = lf.count; g.ball(bx, by - (T.droop ? br * 0.4 : 0), bz, br * 0.62, 6, 3, sq, 0.2, seed + i);
+      for (let v = g0; v < g.count; v++) { const n = g.nrm, o = v * 3, ny = n[o + 1] * 0.5 + 0.6, l = Math.hypot(n[o], ny, n[o + 2]); n[o] /= l; n[o + 1] = ny / l; n[o + 2] /= l; } // ngả lên trời như thẻ lá: để nguyên thì bụng lõi quay xuống đất, không nhận sáng, lộ qua kẽ lá thành mảng đen kịt
       if (T.droop) { leafCards(lf, bx, by - br * 0.9, bz, br * 1.05, 1.5, 9, seed * 7 + i, 2, [cr, cg, cb], 1, true, sp); if (tia) tiaCanh(g, g0, lf, l0, y, tia, seed + i); }
       else {
         leafCards(lf, bx, by, bz, br * (lod ? 1.2 : 1.08), sq, lod ? 13 : 20, seed * 7 + i, kind === 'hoasua' || kind === 'banglang' || kind === 'sua' ? 1 : 0, [cr, cg, cb], sw, false, sp);
