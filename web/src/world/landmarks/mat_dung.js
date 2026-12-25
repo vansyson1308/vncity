@@ -18,10 +18,13 @@ export function go(g, P, cat, kin = false) {
     for (let i = 0; i < n; i++) { const j = (i + 1) % P.length; g.quad([a[i][0], cat[k][1], a[i][1]], [a[j][0], cat[k][1], a[j][1]], [b[j][0], cat[k + 1][1], b[j][1]], [b[i][0], cat[k + 1][1], b[i][1]]); } }
 }
 // Ô kính có khung: khung là tấm nền, các tấm kính nổi lên 3 cm. sang: phần ô sáng đèn ban đêm (0..1). chia: [cột, hàng].
-export function kinh(g, x0, y0, x1, y1, z, { khung = 0xe8e4da, mau = 0x2b3a42, chia = [2, 1], vien = 0.07, sang = 0, seed = 0, am = 0xffd89a } = {}) {
+export function kinh(g, x0, y0, x1, y1, z, { khung = 0xe8e4da, mau = 0x2b3a42, chia = [2, 1], vien = 0.07, sang = 0, seed = 0, am = 0xffd89a, quay = false } = {}) {
   g.mat().color(khung).gloss(0.1); chu4(g, x0, y0, x1, y1, z); const [n, m] = chia, w = (x1 - x0 - vien * (n + 1)) / n, h = (y1 - y0 - vien * (m + 1)) / m, den = hash(seed, 77) < sang;
-  if (den) g.color(am).shade(0.085).glow(1).gloss(0.5); else g.color(mau).gloss(0.6);
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = x0 + vien + i * (w + vien), b = y0 + vien + j * (h + vien); chu4(g, a, b, a + w, b + h, z + 0.03); }
+  if (den) g.color(am).shade(0.085).gloss(0.5); else g.color(mau).gloss(0.6);
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = x0 + vien + i * (w + vien), b = y0 + vien + j * (h + vien); if (!den) { chu4(g, a, b, a + w, b + h, z + 0.03); continue; }
+    // trong nhà sáng từ trần xuống: đỉnh trên sáng, đỉnh dưới tối dần, mỗi tấm một độ, nên đêm nhìn vào thấy có chiều sâu chứ không phải tấm giấy phát sáng
+    const u = hash(seed * 13 + i, 41 + j), tren = 0.5 + 0.42 * u, duoi = Math.max(0.05, 0.3 * hash(seed, 7 + i) * (1 - j / (m + 1))), at = (y) => duoi + (tren - duoi) * ((y - y0) / (y1 - y0)) ** 1.4, d = (x, y) => { g.glow(at(y)); return g.v(x, y, z + 0.03, 0, 0, 1); }; const q = [d(a, b), d(a + w, b), d(a + w, b + h), d(a, b + h)]; g.tri(q[0], q[1], q[2]); g.tri(q[0], q[2], q[3]);
+    if (quay && !j) { const k = a + w * (0.12 + 0.3 * hash(seed + i, 5)), r = w * (0.3 + 0.35 * u), c = Math.min(h * 0.42, 0.55 + 0.5 * hash(seed + i, 9)); g.glow(0.03); chu4(g, k, b, Math.min(a + w, k + r), b + c, z + 0.045); } } // quầy, kệ bày sát kính: chỉ là bóng tối, không vẽ hàng
   g.glow(0).gloss(0);
 }
 // Dải tường từ x0 tới x1, y0 tới y1 có một hàng ô cửa cùng cao độ: o = [[tâm, rộng], ...], ya..yb. Má cửa lõm vào d, bên trong gọi ve(tâm, rộng, chỉ số).

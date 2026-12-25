@@ -12,7 +12,7 @@ const KEM = 0xe2d0a8, KEM_D = 0xc9b78f, DO = 0x5e1f1a, H1 = 4.2, H = 13.6;
 function thanCong(g) {
   const P = M.truoc; const n0 = g.count;
   for (let k = 0; k < P.length - 1; k++) canh(g, P[k], P[k + 1], (L) => {
-    g.mat(MAT.stone).color(0x4a3a30); chu4(g, 0, 0, L, 0.5, 0); kinh(g, 0.12, 0.5, L - 0.12, 3.5, -0.25, { khung: 0x2d2622, mau: 0x1c2326, chia: [2, 1], vien: 0.09, sang: 1, seed: k }); // quán dưới nhà: kính sẫm, đèn vàng
+    g.mat(MAT.stone).color(0x4a3a30); chu4(g, 0, 0, L, 0.5, 0); kinh(g, 0.12, 0.5, L - 0.12, 3.5, -0.25, { khung: 0x2d2622, mau: 0x1c2326, chia: [2, 1], vien: 0.09, sang: 1, quay: true, seed: k }); // quán dưới nhà: kính sẫm, đèn vàng
     g.mat(MAT.plaster).color(DO); g.box(0, 0.5, -0.3, 0.14, H1, 0.02, 'xXZ'); g.color(KEM_D); chu4(g, 0, 3.5, L, H1, 0);
     // dải phù điêu: mặt trơn chia mảng, không vẽ hình
     for (let i = 0; i < 4; i++) { g.mat(MAT.stone).color([0x7c8a6c, 0xa07a55, 0x6f8894, 0x9a6a52][(i + k) % 4]); g.box((i * L) / 4, H1, 0, ((i + 1) * L) / 4, H1 + 1.15, 0.1 + 0.06 * (i & 1), 'xXyYZ'); }

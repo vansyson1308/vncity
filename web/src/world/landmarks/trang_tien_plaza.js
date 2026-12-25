@@ -12,7 +12,7 @@ const BE = 0xd3c09a, TRANG = 0xeeeae0, DA = 0x9f8c70, NGOI = 0x4a3f3c, Y1 = 5.4,
 // Một cánh: tầng trệt đá có tủ kính, phía trên cột trắng đôi một, ô kính cao suốt ba tầng.
 function mat(g, L, seed) {
   const n = Math.max(1, Math.round(L / 3.1)), b = L / n, O = Array.from({ length: n }, (_, i) => [(i + 0.5) * b, 1.5]), O1 = O.map(([c]) => [c, 2.2]);
-  g.mat(MAT.stone).color(DA); tuongO(g, 0, L, 0, Y1, O1, 0.6, 3.6, 0.35, (c, w, i) => kinh(g, c - w / 2, 0.6, c + w / 2, 3.6, -0.35, { khung: 0x3a2f27, mau: 0x232a2e, chia: [1, 1], vien: 0.1, sang: 0.85, seed: seed + i }));
+  g.mat(MAT.stone).color(DA); tuongO(g, 0, L, 0, Y1, O1, 0.6, 3.6, 0.35, (c, w, i) => kinh(g, c - w / 2, 0.6, c + w / 2, 3.6, -0.35, { khung: 0x3a2f27, mau: 0x232a2e, chia: [1, 1], vien: 0.1, sang: 0.85, quay: true, seed: seed + i }));
   g.mat(MAT.plaster).color(BE); tuongO(g, 0, L, Y1, YG, O, 6.4, 13.6, 0.22, (c, w, i) => { kinh(g, c - w / 2, 6.4, c + w / 2, 13.6, -0.22, { chia: [2, 3], vien: 0.1, sang: 0.35, seed: seed * 3 + i }); g.mat(MAT.plaster).color(TRANG); for (const y of [8.6, 11.1]) g.box(c - w / 2, y, -0.2, c + w / 2, y + 0.35, -0.02, 'yYZ'); });
   g.mat(MAT.plaster).color(TRANG); for (let i = 0; i <= n; i++) for (const s of i === 0 ? [1] : i === n ? [-1] : [-1, 1]) { const x = i * b + s * 0.34; g.box(x - 0.2, 6.0, 0, x + 0.2, YG - 0.45, 0.32, 'xXZ'); g.box(x - 0.27, YG - 0.45, 0, x + 0.27, YG, 0.4, 'xXyZ'); }
 }
@@ -20,7 +20,7 @@ function mat(g, L, seed) {
 function gocVat(g, L) {
   const c = L / 2; g.mat(MAT.stone).color(DA); chu4(g, 0, 0, L, Y1, 0); g.mat(MAT.plaster).color(BE); chu4(g, 0, Y1, L, 16.2, 0);
   // sảnh góc: ba cửa lớn lùi trong khung đá, hai cột tròn đỡ mái
-  for (let i = -1; i <= 1; i++) { const x = c + i * 3.6; g.mat(MAT.stone).color(0x6f5f4c); g.box(x - 1.55, 0, 0, x + 1.55, 3.9, 0.3, 'xXYZ'); kinh(g, x - 1.3, 0.05, x + 1.3, 3.6, 0.32, { khung: 0x2e2621, mau: 0x1f2629, chia: [2, 1], vien: 0.1, sang: 1, seed: i + 5 }); }
+  for (let i = -1; i <= 1; i++) { const x = c + i * 3.6; g.mat(MAT.stone).color(0x6f5f4c); g.box(x - 1.55, 0, 0, x + 1.55, 3.9, 0.3, 'xXYZ'); kinh(g, x - 1.3, 0.05, x + 1.3, 3.6, 0.32, { khung: 0x2e2621, mau: 0x1f2629, chia: [2, 1], vien: 0.1, sang: 1, quay: true, seed: i + 5 }); }
   // khối nhô hai tầng, tấm màn hình tắt, cửa sổ hai bên
   g.mat(MAT.plaster).color(BE); g.box(c - 6.2, Y1, 0, c + 6.2, 11.4, 1.3, 'xXZ'); g.mat(MAT.plaster).color(TRANG); g.box(c - 3.95, 5.9, 1.3, c + 3.95, 11.0, 1.42, 'xXyYZ'); g.mat().color(0x1c2530).gloss(0.45); chu4(g, c - 3.75, 6.1, c + 3.75, 10.8, 1.45); g.gloss(0);
   for (const s of [-1, 1]) for (const y of [6.1, 8.6]) kinh(g, c + s * 5.1 - 0.6, y, c + s * 5.1 + 0.6, y + 2.0, 1.34, { chia: [2, 1], vien: 0.1, sang: 0.5, seed: y * 7 + s });
