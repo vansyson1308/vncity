@@ -70,7 +70,15 @@ function leafCards(lf, cx, cy, cz, r, squash, n, seed, cell, col, swayBase, hang
 }
 
 // Cây ở (x,z). lod 0: thân, cành, lõi tán tối và các thẻ lá (ghi vào lf); lod 1: một khối tán, thân bốn cạnh.
-export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null) {
+// Tỉa phần rủ thấp: lõi tán thì nâng đáy, thẻ lá thì cắt ngắn mép dưới và cắt luôn ô ảnh theo cùng tỉ lệ để sợi lá không bị bẹp.
+function tiaCanh(g, g0, lf, l0, y0, tia, seed) {
+  for (let i = g0; i < g.count; i++) { const h = tia(g.pos[i * 3], g.pos[i * 3 + 2]); if (h && g.pos[i * 3 + 1] < y0 + h + 0.25) g.pos[i * 3 + 1] = y0 + h + 0.25; }
+  for (let i = l0; i < lf.count; i += 4) for (const [d, t] of [[i, i + 3], [i + 1, i + 2]]) { // mỗi thẻ bốn đỉnh A B C D: A dưới D, B dưới C
+    const h = Math.max(tia(lf.pos[d * 3], lf.pos[d * 3 + 2]), tia(lf.pos[t * 3], lf.pos[t * 3 + 2])); if (!h) continue; const san = y0 + h + hash(seed, 300 + i) * 0.45, yd = lf.pos[d * 3 + 1], yt = lf.pos[t * 3 + 1]; if (yd >= san) continue;
+    const k = Math.min(1, (san - yd) / Math.max(0.01, yt - yd)); for (let c = 0; c < 3; c++) lf.pos[d * 3 + c] += (lf.pos[t * 3 + c] - lf.pos[d * 3 + c]) * k; lf.uv[d * 2 + 1] += (lf.uv[t * 2 + 1] - lf.uv[d * 2 + 1]) * k; if (yt < san) lf.pos[d * 3 + 1] = lf.pos[t * 3 + 1] = san; }
+}
+// tia(x, z): chỗ ấy có người đi thì trả về độ cao phải chừa (m), mặt nước thì 0. Cành rủ thấp hơn thì tỉa lên, như người ta vẫn tỉa liễu trên lối dạo bờ hồ.
+export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null, tia = null) {
   const T = TREES[kind] || TREES.sau, r1 = hash(seed, 1), r2 = hash(seed, 2), r3 = hash(seed, 3);
   const H = T.h[0] + (T.h[1] - T.h[0]) * r1, R = T.r[0] + (T.r[1] - T.r[0]) * r2, tr = T.trunk * (0.8 + r3 * 0.5);
   const crownY = H * (T.droop ? 0.72 : 0.68), lean = (r3 - 0.5) * 0.5, lz = (r1 - 0.5) * 0.4;
@@ -107,8 +115,8 @@ export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null) {
     if (lf) {
       // lõi tán tối để nhìn xuyên qua kẽ lá không thấy trời
       g.rgb(cr * 0.42, cg * 0.42, cb * 0.42, (sp + 16) / 31).sway(sw);
-      g.ball(bx, by - (T.droop ? br * 0.4 : 0), bz, br * 0.62, 6, 3, sq, 0.2, seed + i);
-      if (T.droop) leafCards(lf, bx, by - br * 0.9, bz, br * 1.05, 1.5, 9, seed * 7 + i, 2, [cr, cg, cb], 1, true, sp);
+      const g0 = g.count, l0 = lf.count; g.ball(bx, by - (T.droop ? br * 0.4 : 0), bz, br * 0.62, 6, 3, sq, 0.2, seed + i);
+      if (T.droop) { leafCards(lf, bx, by - br * 0.9, bz, br * 1.05, 1.5, 9, seed * 7 + i, 2, [cr, cg, cb], 1, true, sp); if (tia) tiaCanh(g, g0, lf, l0, y, tia, seed + i); }
       else {
         leafCards(lf, bx, by, bz, br * 1.08, sq, 20, seed * 7 + i, kind === 'hoasua' || kind === 'banglang' || kind === 'sua' ? 1 : 0, [cr, cg, cb], sw, false, sp);
         if (T.flower && hash(seed, 70 + i) < 0.6) leafCards(lf, bx, by + br * 0.12, bz, br * 1.12, sq, 9, seed * 13 + i, 3, [T.flower[0] * 1.35, T.flower[1] * 1.35, T.flower[2] * 1.35], sw, false, sp, true);

@@ -15,6 +15,8 @@ const STREET_TREES = {
   'Phố Đinh Tiên Hoàng': [['locvung', 0.3], ['phuong', 0.2], ['banglang', 0.15], ['lieu', 0.15]], 'Phố Lê Thái Tổ': [['locvung', 0.25], ['xacu', 0.2], ['banglang', 0.15]],
   'Phố Tràng Thi': BANG, 'Phố Hàng Cân': BANG, 'Phố Cửa Nam': BANG, 'Phố Phùng Hưng': BANG, 'Phố Nguyễn Thái Học': BANG, 'Phố Cao Bá Quát': BANG,
 };
+// dải sân từ cổng Đắc Nguyệt vòng xuống đình Trấn Ba, chỗ nhìn vào mặt đông tả vu
+const trenSanDen = (x, z) => x > 29 && x < 41 && z > -222 && z < -194;
 export function genProps(ctx, cx, cz, bld) {
   const W = ctx.world, B = W.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS;
   const near = new G(), far = new G(), leaf = new G(), extra = { shade: [] };
@@ -26,11 +28,13 @@ export function genProps(ctx, cx, cz, bld) {
 
   // ----- cây -----
   const placed = [];
+  const tia = (x, z) => (ctx.isWater(x + X0, z + Z0) ? 0 : 2.2); // liễu bờ hồ: phía mặt nước để rủ, phía có lối đi thì tỉa lên trên đầu người (và trên máy quay sau lưng)
   const addTree = (x, z, kind, seed) => {
+    if (kind !== 'lieu' && trenSanDen(x, z)) kind = 'banglang'; // sân đông đền Ngọc Sơn hẹp: gốc to gần một mét đứng giữa lối là che hết mặt tả vu, nên ở đây chỉ trồng cây thân nhỏ
     for (const p of placed) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 16) return;
     placed.push([x, z]);
     // ô nào quá nhiều cây (rừng, công viên) thì từ cây thứ 56 dùng luôn bản một khối để giữ số tam giác
-    if (placed.length <= 56) tree(near, x - X0, z - Z0, seed, kind, 0, CURB, leaf); else tree(near, x - X0, z - Z0, seed, kind, 1, CURB);
+    if (placed.length <= 56) tree(near, x - X0, z - Z0, seed, kind, 0, CURB, leaf, tia); else tree(near, x - X0, z - Z0, seed, kind, 1, CURB);
     tree(far, x - X0, z - Z0, seed, kind, 1, CURB); extra.shade.push(x, CURB, z, 0, 0.75, 0.75);
     if (!ctx.isGreen(x, z)) { // hố cây trên vỉa hè: viền bê tông, đất nện; hướng theo phố
       const rd = ctx.nearestRoad(x, z, 14), a = rd ? Math.atan2(x - rd.px, z - rd.pz) : 0, R = 0.62, Y = CURB + 0.014, q = (r, y) => near.quad([-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]);
