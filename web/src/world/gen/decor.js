@@ -8,6 +8,7 @@ import { L, closeHour } from '../layers.js';
 import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL, CELL, partUV } from '../signs.js';
 import { addressBook, streetLife, bay, goiDo, khoa, tableware, POSE } from './life.js';
 import { frontHistory, verticalSign } from './patina.js';
+import { boKe, matPho, tuongDen } from './ven_ho.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -239,6 +240,7 @@ export function decorate(ctx, env) {
         const rd = ctx.nearestRoad(mx, mz, 14, (r) => !r.elev); if (rd && rd.d < rd.r.w / 2 + 0.3) continue; // tường nằm trong lòng đường (dữ liệu lệch)
         if (ctx.buildingAt(mx, mz)) continue;
         const nx = dz * th, nz = -dx * th, lx = pax - X0, lz = paz - Z0, rx = pbx - X0, rz = pbz - Z0;
+        const den = w.k === 0 && tuongDen(mx, mz); if (den) { for (const g of [near, far]) den(g, lx, lz, rx, rz, g === near); extraWalls.push(pax, paz, pbx, pbz); continue; }
         for (const g of [near, far]) {
           paint(g);
           if (w.k === 2) { // bờ giậu: xén vuông nhưng vẫn là lá, mặt gồ ghề, chỗ non chỗ già
@@ -286,6 +288,7 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
+  boKe(ctx, env); matPho(env, PAL_LIN);
   frontHistory(ctx, env); env.extra.shade = new Float32Array(shade);
   env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors); env.extra.eaves = new Float32Array(eaves); env.extra.saddles = new Float32Array(saddles); env.extra.props = goiDo(env, folk);
 }

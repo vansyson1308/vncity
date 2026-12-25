@@ -21,6 +21,7 @@ export class Nav {
     this.hasElev = world.roads.some((r) => r.elev);
     this.chunks = new Map(); // khoá ô → { segs, cells }
     this.decks = [];         // mặt cầu đi bộ được (cầu Thê Húc): { ax, az, bx, bz, w, y(t) }
+    this.floors = [];        // nền cao đi lên được bằng bậc (đình, hiên đền): { x, z, c, s, R, rects }
     this._t = [0]; this.hit = { r: null, seg: 0, t: 0, d: 0, px: 0, pz: 0 };
   }
 
@@ -42,6 +43,12 @@ export class Nav {
   }
 
   addDeck(d) { d.len = Math.hypot(d.bx - d.ax, d.bz - d.az); this.decks.push(d); }
+  addFloor({ x, z, yaw, rects }) { this.floors.push({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), R: Math.max(...rects.map((r) => Math.hypot(Math.max(-r[0], r[2]), Math.max(-r[1], r[3])))), rects }); }
+  // Cao độ nền công trình tại (x,z) so với vỉa hè; 0 nếu không đứng trên nền nào.
+  floorAt(x, z) {
+    let y = 0; for (const f of this.floors) { const dx = x - f.x, dz = z - f.z; if (dx > f.R || dx < -f.R || dz > f.R || dz < -f.R) continue; const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c; for (const r of f.rects) if (r[4] > y && lx >= r[0] && lx <= r[2] && lz >= r[1] && lz <= r[3]) y = r[4]; }
+    return y;
+  }
   // Mặt cầu tại (x,z), nếu có. Kết quả: this.deckT (0..1 dọc cầu), this.deckS (lệch ngang, m).
   deckAt(x, z, pad = 0) {
     for (const d of this.decks) {
@@ -77,6 +84,7 @@ export class Nav {
   // y: cao độ hiện tại của người/xe (mặc định là đang ở dưới đất), để phân biệt đang chạy trên cầu hay đi dưới gầm cầu.
   groundY(x, z, y = 0) {
     if (this.decks.length) { const d = this.deckAt(x, z, 0.3); if (d) return CURB + d.y(this.deckT); }
+    if (this.floors.length) { const f = this.floorAt(x, z); if (f) return CURB + f; }
     if (this.hasElev && this.elevatedAt(x, z, y) && this.eY > 0.45) return this.eY;
     let best = 1e9, lift = 0; const gc = this.gc, t = this._t;
     const l = this.grid.get(Math.floor(x / gc) * 65537 + Math.floor(z / gc)); if (!l) return CURB;

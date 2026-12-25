@@ -5,6 +5,7 @@ import { FIELD_GLSL, HMAX, litFragment } from '../engine/fields.js';
 import { arrayTexture, groundTextures, GROUND_SCALE, noiseTexture, waterNormals, leafTexture } from './textures.js';
 import { facadeTexture, facadeMaterial } from './facades.js';
 import { DETAIL_GLSL } from './detail.js';
+import { GUONG_GLSL, N_BONG } from './landmarks/guong.js';
 import { pavingGLSL, PAVE_VS } from './paving.js';
 import { WETNESS_GLSL } from '../engine/puddles.js';
 import { LEAF_PARS, LITTER_GLSL, leafColor, leafShrink } from '../engine/season.js';
@@ -113,7 +114,7 @@ export function buildMaterials(renderer, quality, atlas) {
               if (max(over * 1.05, 1.0 - smoothstep(uCut.w * 0.8, uCut.w, cd)) > bay4(gl_FragCoord.xy)) discard; }
             else if (smoothstep(3.6, 2.9, length(vWPos - cameraPosition)) * smoothstep(-0.35, -0.05, vWPos.y - cameraPosition.y) * step(0.3, abs(vWN.y)) * 1.05 > bay4(gl_FragCoord.xy)) discard; }` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${det ? '\n{ float mid = floor(vFx.w * 15.9375 + 0.5); if (mid > 0.5) diffuseColor.rgb = detailColor(mid, diffuseColor.rgb, vOPos, normalize(vON), uNoise); }' : ''}`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${opts.leaf ? '' : `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * (${opts.alwaysGlow ? '1.0' : 'uLit'}) * 3.2;`}${opts.flood ? `\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.56) * uLit * ${opts.lake ? 'uLake * ' : ''}${opts.flood.toFixed(2)} * (1.0 - 0.45 * smoothstep(2.0, 30.0, vWPos.y)) * (0.75 + 0.25 * abs(normalize(vWN).y));` : ''}${opts.leaf ? `
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${opts.leaf ? '' : `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * (${opts.alwaysGlow ? '1.0' : opts.lake ? 'uLit * (0.1 + 0.9 * uLake)' : 'uLit'}) * 3.2;`}${opts.flood ? `\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.56) * uLit * ${opts.lake ? 'uLake * ' : ''}${opts.flood.toFixed(2)} * (1.0 - 0.45 * smoothstep(2.0, 30.0, vWPos.y)) * (0.75 + 0.25 * abs(normalize(vWN).y));` : ''}${opts.leaf ? `
           { // nắng xuyên lá: ngược nắng thì lá sáng vàng xanh, trong lòng tán thì tối
             vec3 lv = normalize(vWPos - cameraPosition); float back = pow(max(dot(lv, uSunDir), 0.0), 3.0), wrapd = max(dot(normalize(vWN), -uSunDir) * 0.5 + 0.5, 0.0);
             totalEmissiveRadiance += diffuseColor.rgb * vec3(1.25, 1.35, 0.45) * uSunCol * (0.035 * wrapd + 0.16 * back) * vFx.z; }` : ''}`)
@@ -143,7 +144,8 @@ export function buildMaterials(renderer, quality, atlas) {
   // ----- mặt nước -----
   const wn = waterNormals(256);
   M.water = new THREE.ShaderMaterial({
-    uniforms: { ...skyU, uNormal: { value: wn }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0.001 }, uHemi: { value: new THREE.Color(1, 1, 1) } },
+    uniforms: { ...skyU, uNormal: { value: wn }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0.001 }, uHemi: { value: new THREE.Color(1, 1, 1) }, uCau: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, uGuong: { value: 0 },
+      ...(lo ? {} : { uBongA: { value: Array.from({ length: N_BONG }, () => new THREE.Vector4()) }, uBongB: { value: Array.from({ length: N_BONG }, () => new THREE.Vector2(1e6, 1e6)) }, uBongC: { value: Array.from({ length: N_BONG }, () => new THREE.Vector3()) } }) },
     fog: true,
     vertexShader: /* glsl */`
       attribute vec4 aCol; varying vec4 vCol; varying vec3 vWPos; varying float vFogDepth;
@@ -151,17 +153,17 @@ export function buildMaterials(renderer, quality, atlas) {
     fragmentShader: /* glsl */`
       uniform sampler2D uNormal, uHgt; uniform vec3 fogColor; uniform float fogDensity; uniform vec3 uHemi;
       varying vec4 vCol; varying vec3 vWPos; varying float vFogDepth;
-      ${SKY_GLSL}${FIELD_GLSL}${WET_GLSL}
+      ${SKY_GLSL}${FIELD_GLSL}${WET_GLSL}${GUONG_GLSL(!lo)}
       // soi bóng bờ bên kia: đi dọc tia phản chiếu trên trường độ cao, đụng nhà hay tán cây thì dừng
-      vec4 shore(vec3 p, vec3 rd) {
-        float t = 1.5, st = 2.2; vec4 hit = vec4(0.0);
+      vec4 shore(vec3 p, vec3 rd, out float tHit) {
+        float t = 1.5, st = 2.2; vec4 hit = vec4(0.0); tHit = 1e5;
         for (int i = 0; i < ${quality.name === 'high' ? 26 : quality.name === 'medium' ? 16 : 9}; i++) {
           vec3 q = p + rd * t; vec2 uv = occUV(q.xz), e = abs(uv - 0.5); if (max(e.x, e.y) > 0.49) break;
           vec4 h = texture2D(uHgt, uv); float top = h.r * ${HMAX}.0, low = h.g > 0.5 ? 1.6 : 0.0;
           if (top > 1.6 && q.y < top && q.y > low) { float up = clamp(q.y / top, 0.0, 1.0), nz = hash12(floor(q.xz * 0.12) + 3.0);
             vec3 cb = mix(vec3(0.42, 0.34, 0.2), vec3(0.36, 0.36, 0.33), nz) * (0.45 + 0.4 * up), ct = vec3(0.075, 0.125, 0.04) * (0.4 + 0.9 * up);
             vec3 c = mix(h.b > 0.5 ? cb : vec3(0.2, 0.17, 0.13), ct, step(0.5, h.g)) * (uHemi * 1.15 + uSunCol * 0.1);
-            c += uLit * fieldAt(q.xz - normalize(rd.xz) * 1.5) * 0.2; hit = vec4(c, smoothstep(0.49, 0.36, max(e.x, e.y)) ); break; }
+            c += uLit * fieldAt(q.xz - normalize(rd.xz) * 1.5) * 0.2; hit = vec4(c, smoothstep(0.49, 0.36, max(e.x, e.y)) ); tHit = t; break; }
           t += st; st *= ${quality.name === 'high' ? '1.13' : quality.name === 'medium' ? '1.24' : '1.5'}; }
         return hit; }
       void main(){
@@ -177,7 +179,10 @@ export function buildMaterials(renderer, quality, atlas) {
         vec3 N = normalize(vec3(sl.x, 1.0, sl.y)), V = -dv / dist;
         float fr = 0.025 + 0.975 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0); fr = mix(fr, 0.55, uRain * 0.25);
         vec3 Rf = reflect(-V, N); Rf.y = abs(Rf.y) + 0.004; Rf = normalize(Rf);
-        vec3 refl = skyColor(Rf); vec4 sh = shore(vWPos, Rf); { float far = smoothstep(0.075, 0.02, Rf.y) * (0.55 + 0.45 * hash12(floor(vWPos.xz * vec2(0.05, 0.05)) + 1.0)); refl = mix(refl, refl * vec3(0.5, 0.52, 0.46), far * 0.75); } refl = mix(refl, sh.rgb, sh.a); // xa ngoài trường độ cao: rặng cây bờ bên kia in thành dải sẫm
+        vec3 refl = skyColor(Rf); float tHit; vec4 sh = shore(vWPos, Rf, tHit); { float far = smoothstep(0.075, 0.02, Rf.y) * (0.55 + 0.45 * hash12(floor(vWPos.xz * vec2(0.05, 0.05)) + 1.0)); refl = mix(refl, refl * vec3(0.5, 0.52, 0.46), far * 0.75); } refl = mix(refl, sh.rgb, sh.a); // xa ngoài trường độ cao: rặng cây bờ bên kia in thành dải sẫm
+        if (uGuong > 0.5) { // công trình dựng tay quanh hồ (landmarks/guong.js): sáng theo trời, đêm theo đèn trang trí
+          vec3 as = uHemi * mix(1.15, 0.42, uLit) + uSunCol * 0.1 + vec3(1.0, 0.8, 0.56) * uLit * uLake * 0.42;${lo ? '' : '\n          vec4 bn = bongNha(vWPos, Rf, tHit); refl = refl * (1.0 - bn.a) + bn.rgb * as; sh.a = max(sh.a, bn.a);'}
+          if (abs(vWPos.x - uCau.x) < 110.0 && abs(vWPos.z - uCau.y) < 110.0) { vec4 bc = bongCau(vWPos, Rf, tHit, dist); refl = refl * (1.0 - bc.a) + bc.rgb * as; sh.a = max(sh.a, bc.a); } }
         vec4 oc = occAt(vWPos.xz); float shade = 1.0 - 0.45 * oc.g - 0.5 * oc.b;
         vec3 base = vCol.rgb * vCol.rgb * (uHemi * 0.75 + uSunCol * max(uSunDir.y, 0.0) * 0.16) * shade;
         vec3 c = mix(base, refl, clamp(fr * 1.1, 0.0, 1.0));

@@ -21,7 +21,7 @@ export function genProps(ctx, cx, cz, bld) {
   near.u0 = far.u0 = WHITE_UV[0]; near.v0 = far.v0 = WHITE_UV[1];
   const lamps = []; // [x, y, z, bán kính, loại đèn, giờ tắt] toạ độ thế giới (engine/fields.js)
   const inChunk = (x, z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
-  const free = (x, z) => !ctx.buildingAt(x, z) && !ctx.isWater(x, z);
+  const free = (x, z) => !ctx.buildingAt(x, z) && !ctx.inSite(x, z) && !ctx.isWater(x, z);
   const onRoad = (x, z, pad = 0.4) => { const r = ctx.nearestRoad(x, z, 14, (q) => q.veh || q.kind === K.pedestrian); return r && r.d < r.r.w / 2 + pad; };
 
   // ----- cây -----

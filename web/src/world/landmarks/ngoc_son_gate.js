@@ -6,62 +6,13 @@
 // Lối đi dọc x = 0 thông suốt, chỗ hẹp nhất 2,4 m (lòng cổng Đắc Nguyệt Lâu); không có khối nào chắn trong dải |x| < 1,2 m.
 // Chữ: chỉ dựng những chữ có thật và đọc được (福, 祿, 寫青天, 硯臺, 得月樓). Câu đối dài trên trụ không thể dựng cho đọc được
 // nên để thành ô đắp nổi trơn có viền son, tuyệt đối không vẽ nét giả chữ.
-import { hash, lerp } from '../../core/util.js';
+import { hash } from '../../core/util.js';
 import { MAT } from '../../core/geo.js';
-
-const s2l = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const lin = (h) => [s2l(((h >> 16) & 255) / 255), s2l(((h >> 8) & 255) / 255), s2l((h & 255) / 255)];
+import { lin, weather, archPts, wallBox, slab, coupletPanel, spire, roof, sideWall, post, bud, LIME, LIME_D, STONE, STONE_D, STONE_L, RED, INK, GOLD } from './bo_phan.js';
 
 // Tháp Bút nằm bên trái lối vào khi đi từ phố Đinh Tiên Hoàng ra cầu (phía nam, tức -x trong hệ toạ độ này).
 // Đắc Nguyệt Lâu ngoài đời đứng ở đầu cầu Thê Húc phía đảo, nên không dựng ở đây: world/landmarks/index.js gắn nó vào cuối cầu.
 export const PEN_TOWER = { x: -6, z: -8 }, INK_GATE_Z = -18, MOON_PAVILION_Z = -30;
-
-const LIME = 0xe3dbc7;     // tường vôi trắng ngà
-const LIME_D = 0xcdc4ae;   // vôi cũ
-const STONE = 0x8c887e, STONE_D = 0x6e6b63, STONE_L = 0xa29d91;
-const RED = 0xb3241b;      // son chữ đại tự và câu đối
-const TILE = 0x5e3b2c;     // ngói mũi hài cũ
-const UNDER = 0x33221a;    // dạ mái
-const INK = 0x39423f;      // đá nghiên
-const GOLD = 0xb89848;
-const MOSS = lin(0x55602f), SOOT = lin(0x35322c);
-
-// Chất liệu chi tiết (vữa, đá, ngói) đã tự vẽ loang màu, vệt nước và chân tường ẩm; lớp phong hoá nướng vào màu đỉnh chỉ còn
-// giữ phần chuyển sắc theo từng khối (chân mỗi khối rêu hơn, dưới mỗi gờ có vệt đen), giảm cường độ bằng WK để không tối hai lần.
-const WK = 0.5;
-// Phong hoá theo chiều cao: chân tường rêu ẩm, dưới gờ mái có vệt nước đen, loang lổ theo băm vị trí.
-function weather(g, from, y0, y1, seed = 0, moss = 0.5, soot = 0.5) {
-  for (let i = from; i < g.count; i++) {
-    const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2];
-    const t = Math.min(1, Math.max(0, (y - y0) / Math.max(0.01, y1 - y0)));
-    const n = hash(Math.round(x * 3.1) * 131 + Math.round(z * 3.1) * 17 + Math.round(y * 2.3) * 7, seed);
-    const n2 = hash(Math.round(x * 1.3) * 57 + Math.round(z * 1.3) * 29, seed + 5);
-    const low = (1 - t) * (1 - t), high = t > 0.8 ? (t - 0.8) / 0.2 : 0;
-    const km = Math.min(0.5, WK * moss * (low * 1.0 + n2 * 0.22) * (0.4 + n));
-    const ks = Math.min(0.5, WK * soot * (high * 0.7 + low * 0.25 + (n > 0.7 ? 0.25 : 0) + n2 * 0.1));
-    const k = 0.93 + n * 0.12;
-    for (let c = 0; c < 3; c++) {
-      let v = g.col[i * 4 + c] * k;
-      v = v * (1 - km) + MOSS[c] * km;
-      g.col[i * 4 + c] = v * (1 - ks) + SOOT[c] * ks;
-    }
-  }
-}
-
-// Điểm của vòm (tính từ tâm chân vòm): từ chân trái qua đỉnh sang chân phải.
-function archPts(a, pointed = false, K = 6) {
-  const c = pointed ? a * 0.5 : 0, R = a + c, th1 = Math.acos(c / R), L = [];
-  for (let k = 0; k <= K; k++) { const th = (th1 * k) / K; L.push([c - R * Math.cos(th), R * Math.sin(th)]); }
-  const pts = L.slice();
-  for (let k = K - 1; k >= 0; k--) pts.push([-L[k][0], L[k][1]]);
-  return pts;
-}
-
-// Hộp tường chia dải theo chiều cao để phong hoá có chuyển sắc.
-function wallBox(g, x0, y0, z0, x1, y1, z1, faces = 'xXzZ', bands = [0, 0.16, 0.8, 1]) {
-  for (let b = 0; b < bands.length - 1; b++) g.box(x0, lerp(y0, y1, bands[b]), z0, x1, lerp(y0, y1, bands[b + 1]), z1, faces);
-  if (faces.includes('Y')) g.box(x0, y1 - 0.01, z0, x1, y1, z1, 'Y');
-}
 
 // Cổng vòm xây: khối W × D × H tâm ở gốc, cửa vòm rộng ow, chân vòm cao sh, thông suốt theo trục z.
 function archGate(g, W, D, H, ow, sh) {
@@ -121,8 +72,6 @@ const LAU = [[-0.98, 0.45, -0.36, 0.45], [-0.67, 0.96, -0.67, -0.96], [-0.67, 0.
   [-0.02, 0.5, 0.82, 0.5], [-0.02, 0.5, -0.02, 0.26], [0.82, 0.5, 0.82, 0.26], [-0.02, 0.26, 0.82, 0.26], [0.4, 1.0, 0.4, 0.14],
   [0.45, 0.1, 0.12, -0.55], [0.12, -0.55, 0.86, -0.96], [0.72, 0.1, 0.3, -0.62], [0.3, -0.62, -0.06, -0.96], [-0.2, -0.2, 0.98, -0.2]];
 
-// Tấm đắp nổi trên mặt tường z (nhìn về +z): dày t, có đủ mặt bên nên không lơ lửng và không trùng mặt với tường.
-function slab(g, x0, y0, x1, y1, z, t = 0.03) { g.box(x0, y0, z, x1, y1, z + t, 'xXyYZ'); }
 // Hoành phi: biển sơn then đắp nổi, chữ thếp vàng nổi thêm 3 cm. chars: các chữ theo thứ tự nhìn từ trái sang phải
 // (hoành phi đọc từ phải sang trái nên truyền vào đã đảo sẵn).
 function board(g, cx, y0, y1, hw, z, chars, hs, t = 0.03) {
@@ -131,128 +80,6 @@ function board(g, cx, y0, y1, hw, z, chars, hs, t = 0.03) {
   chars.forEach((c, i) => glyph(g, cx + (i - (chars.length - 1) / 2) * hs * 2.55, (y0 + y1) / 2, z + t + 0.03, hs, c, 0.12));
   g.mat().gloss(0);
 }
-// Ô câu đối để trơn: tấm vôi sáng đắp nổi 3 cm, viền son nổi thêm 3 cm. Không có chữ.
-function coupletPanel(g, cx, y0, y1, hw, z) {
-  g.mat(MAT.plaster).color(0xefe9da); slab(g, cx - hw, y0, cx + hw, y1, z);
-  g.mat(MAT.lacquer).color(RED).shade(0.9);
-  const zf = z + 0.06, t = Math.min(0.035, hw * 0.16), m = t * 1.4;
-  g.box(cx - hw + m, y0 + m, zf - 0.03, cx - hw + m + t, y1 - m, zf, 'xXZ'); g.box(cx + hw - m - t, y0 + m, zf - 0.03, cx + hw - m, y1 - m, zf, 'xXZ');
-  g.box(cx - hw + m + t, y0 + m, zf - 0.03, cx + hw - m - t, y0 + m + t, zf, 'yYZ'); g.box(cx - hw + m + t, y1 - m - t, zf - 0.03, cx + hw - m - t, y1 - m, zf, 'yYZ');
-  g.mat();
-}
-// Như G.ribbon nhưng khi hàng b chụm về một điểm (đỉnh mái chóp, mái hồi) thì dựng quạt tam giác, không sinh tam giác suy biến.
-function ribbonTo(g, a, b, flip) {
-  const n = a.length, apex = b[0];
-  if (!b.every((q) => Math.hypot(q[0] - apex[0], q[1] - apex[1], q[2] - apex[2]) < 1e-6)) { g.ribbon(a, b, flip); return; }
-  const N = [];
-  for (let i = 0; i < n; i++) {
-    const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), tx = a[i1][0] - a[i0][0], ty = a[i1][1] - a[i0][1], tz = a[i1][2] - a[i0][2];
-    const sx = apex[0] - a[i][0], sy = apex[1] - a[i][1], sz = apex[2] - a[i][2], k = flip ? -1 : 1;
-    N.push([(sy * tz - sz * ty) * k, (sz * tx - sx * tz) * k, (sx * ty - sy * tx) * k]);
-  }
-  for (let i = 0; i < n - 1; i++) {
-    const p = g.v(a[i][0], a[i][1], a[i][2], N[i][0], N[i][1], N[i][2]), q = g.v(a[i + 1][0], a[i + 1][1], a[i + 1][2], N[i + 1][0], N[i + 1][1], N[i + 1][2]);
-    const t = g.v(apex[0], apex[1], apex[2], N[i][0] + N[i + 1][0], N[i][1] + N[i + 1][1], N[i][2] + N[i + 1][2]);
-    if (flip) g.tri(p, q, t); else g.tri(p, t, q);
-  }
-}
-// Như G.lathe nhưng điểm cuối của profile là chóp nhọn (bán kính 0): phần chóp dựng bằng quạt tam giác.
-function spire(g, y, profile, seg) {
-  const n = profile.length - 1, p = profile[n - 1], q = profile[n];
-  g.lathe(0, y, 0, profile.slice(0, n), seg);
-  let dr = q[0] - p[0], dy = q[1] - p[1]; const l = Math.hypot(dr, dy) || 1; dr /= l; dy /= l;
-  for (let i = 0; i < seg; i++) {
-    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, am = (a0 + a1) / 2;
-    const v0 = g.v(Math.cos(a0) * p[0], y + p[1], Math.sin(a0) * p[0], Math.cos(a0) * dy, -dr, Math.sin(a0) * dy);
-    const v1 = g.v(Math.cos(a1) * p[0], y + p[1], Math.sin(a1) * p[0], Math.cos(a1) * dy, -dr, Math.sin(a1) * dy);
-    const vt = g.v(0, y + q[1], 0, Math.cos(am) * dy, -dr, Math.sin(am) * dy);
-    g.tri(v0, vt, v1);
-  }
-}
-
-// Mái ngói cong bốn mái: hiên là chữ nhật nửa cạnh (a,b) ở cao độ y0, đỉnh là chữ nhật (ta,tb) cao hơn `rise`
-// (tb = 0: bờ nóc dài 2·ta; ta = tb = 0: mái chóp). lift: độ vểnh của góc đao.
-function roof(g, a, b, ta, tb, y0, rise, lift, o = {}) {
-  const N = o.n || 6, M = o.m || 3, UR = o.under || 1, p = o.p || 1.3, seed = o.seed || 0, tile = o.tile || TILE;
-  for (let f = 0; f < 4; f++) {
-    const eh = f % 2 ? b : a, ez = f % 2 ? a : b, th = f % 2 ? tb : ta, tz = f % 2 ? ta : tb;
-    const row = (j, dy) => {
-      const u = j / M, r = [];
-      for (let i = 0; i <= N; i++) { const s = -1 + (2 * i) / N; r.push([lerp(s * eh, s * th, u), y0 + rise * Math.pow(u, p) + lift * Math.pow(Math.abs(s), 3) * (1 - u) * (1 - u) + dy, lerp(ez, tz, u)]); }
-      return r;
-    };
-    g.push().rotY((f * Math.PI) / 2);
-    for (let j = 0; j < M; j++) {
-      const from = g.count;
-      g.mat(MAT.tile).color(tile).shade(0.95 + hash(seed + f, j) * 0.12);
-      ribbonTo(g, row(j, 0), row(j + 1, 0), true);
-      // từng viên ngói, hàng ngói và rêu do chất liệu vẽ; ở đây chỉ còn loang sắc độ rất nhẹ theo mảng
-      for (let i = from; i < g.count; i++) { const k = 0.92 + hash(i, seed + 3) * 0.16; for (let c = 0; c < 3; c++) g.col[i * 4 + c] *= k; }
-    }
-    g.mat(MAT.wood).color(UNDER);
-    for (let j = 0; j < UR; j++) ribbonTo(g, row(j, -0.08), row(j + 1, -0.08), false);
-    g.mat(MAT.tile).color(tile).shade(0.6);
-    g.ribbon(row(0, 0), row(0, -0.08));
-    g.mat().pop();
-  }
-  // bờ dải theo bốn góc và đầu đao vểnh
-  const hr = o.hip === undefined ? 0.075 : o.hip;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const P = (u) => [sx * lerp(a, ta, u), y0 + rise * Math.pow(u, p) + lift * (1 - u) * (1 - u) + 0.03, sz * lerp(b, tb, u)];
-    g.mat(MAT.plaster).color(STONE_D).shade(0.95);
-    if (hr > 0) for (let j = 0; j < M; j++) g.tube(P(j / M), P((j + 1) / M), hr, 4);
-    const c = P(0), k = o.tip === undefined ? 1 : o.tip, d = 0.7071;
-    const c1 = [c[0] + sx * 0.26 * k * d, c[1] + 0.13 * k, c[2] + sz * 0.26 * k * d], c2 = [c[0] + sx * 0.5 * k * d, c[1] + 0.48 * k, c[2] + sz * 0.5 * k * d];
-    g.tube(c, c1, Math.max(hr, 0.05), 4, 0.055 * Math.max(0.7, k)); g.tube(c1, c2, 0.055 * Math.max(0.7, k), 4, 0.012);
-  }
-  g.mat();
-}
-
-// Tường lửng có đế đá và mái tường (bờ ngói nhỏ), chạy dọc x từ x0 tới x1 tại z = 0.
-function sideWall(g, x0, x1, H, th, seed) {
-  let from = g.count;
-  g.mat(MAT.stone).color(STONE).shade(0.95); g.box(x0, 0, -th / 2 - 0.06, x1, 0.45, th / 2 + 0.06, 'xXYzZ');
-  g.mat(MAT.plaster).color(LIME).shade(0.94 + hash(seed, 1) * 0.08);
-  const n = Math.max(1, Math.round((x1 - x0) / 1.9));
-  for (let i = 0; i < n; i++) wallBox(g, lerp(x0, x1, i / n), 0.45, -th / 2, lerp(x0, x1, (i + 1) / n), H, th / 2, i === 0 ? 'xzZ' : i === n - 1 ? 'XzZ' : 'zZ');
-  weather(g, from, 0, H, seed, 0.6, 0.55);
-  from = g.count;
-  g.color(LIME_D); g.box(x0 - 0.04, H, -th / 2 - 0.08, x1 + 0.04, H + 0.1, th / 2 + 0.08);
-  g.mat(MAT.tile).color(TILE).shade(0.95);
-  const yb = H + 0.1, yt = H + 0.36, e = th / 2 + 0.16;
-  g.quad([x0 - 0.06, yb, e], [x1 + 0.06, yb, e], [x1 + 0.06, yt, 0], [x0 - 0.06, yt, 0]);
-  g.quad([x1 + 0.06, yb, -e], [x0 - 0.06, yb, -e], [x0 - 0.06, yt, 0], [x1 + 0.06, yt, 0]);
-  g.mat(MAT.plaster).color(LIME_D).shade(0.9);
-  g.tri3([x1 + 0.06, yb, e], [x1 + 0.06, yb, -e], [x1 + 0.06, yt, 0]); g.tri3([x0 - 0.06, yb, -e], [x0 - 0.06, yb, e], [x0 - 0.06, yt, 0]);
-  g.color(STONE_D); g.box(x0 - 0.08, yt - 0.04, -0.06, x1 + 0.08, yt + 0.06, 0.06);
-  weather(g, from, H - 0.6, H + 0.4, seed + 1, 0.3, 0.5);
-  g.mat();
-}
-
-// Trụ vuông có đế, thân quét vôi, mũ trụ; trả về cao độ đỉnh mũ để đặt lồng đèn hay nụ sen.
-// panel: có ô câu đối đắp nổi ở mặt trước và mặt sau.
-function post(g, w, H, seed, panel = false) {
-  let from = g.count;
-  g.mat(MAT.stone).color(STONE); g.cube(0, 0, 0, w + 0.34, 0.3, w + 0.34, 'xXYzZ');
-  g.color(STONE_L); g.cube(0, 0.3, 0, w + 0.18, 0.28, w + 0.18, 'xXYzZ');
-  g.mat(MAT.plaster).color(LIME);
-  wallBox(g, -w / 2, 0.58, -w / 2, w / 2, H, w / 2, 'xXzZ');
-  weather(g, from, 0, H, seed, 0.55, 0.5);
-  if (panel) for (const s of [1, -1]) { g.push(); if (s < 0) g.rotY(Math.PI); coupletPanel(g, 0, 1.0, H - 0.25, w * 0.34, w / 2); g.pop(); }
-  from = g.count;
-  g.mat(MAT.stone).color(STONE_L); g.cube(0, H, 0, w + 0.16, 0.12, w + 0.16);
-  g.mat(MAT.plaster).color(LIME_D); g.cube(0, H + 0.12, 0, w + 0.34, 0.14, w + 0.34);
-  weather(g, from, H - 0.4, H + 0.3, seed + 2, 0.2, 0.6);
-  g.mat();
-  return H + 0.26;
-}
-// Nụ sen trên đỉnh trụ.
-function bud(g, y, r) {
-  g.mat(MAT.plaster).color(STONE_L).shade(0.92);
-  spire(g, y, [[r * 0.5, 0], [r, r * 0.8], [r * 0.9, r * 1.35], [r * 0.4, r * 2.05], [0, r * 2.5]], 6);
-  g.mat();
-}
-
 // (a) Nghi môn ngoài.
 function outerGate(g) {
   for (const s of [-1, 1]) {
@@ -321,7 +148,7 @@ export function penTower(g) {
   // vài khóm cây bụi mọc trên núi đá
   const from0 = g.count;
   [[1.9, 1.5, 1.4, 0.5], [-1.6, 1.3, -1.9, 0.55], [-2.2, 0.9, 1.3, 0.5]].forEach(([x, y, z, r], i) => {
-    g.rgb(0.075, 0.2 + i * 0.012, 0.06).sway(0.25); g.ball(x, y + r * 0.5, z, r, 6, 3, 0.8, 0.3, i + 3);
+    for (let k = 0; k < 7; k++) { const a = k * 2.4 + i, u = k ? 0.35 + hash(i, 60 + k) * 0.5 : 0, q = r * (k ? 0.24 + hash(i, 70 + k) * 0.16 : 0.5), v = 0.75 + hash(i * 9 + k, 5) * 0.5; g.rgb(0.034 * v, 0.062 * v, 0.022 * v).sway(0.25); g.ball(x + Math.cos(a) * r * u, y + r * (k ? 0.15 + hash(i, 80 + k) * 0.4 : 0.35), z + Math.sin(a) * r * u, q, 6, 4, 0.75, 0.9, i * 5 + k); }
   });
   for (let i = from0; i < g.count; i++) { const k = 0.5 + 0.6 * (g.nrm[i * 3 + 1] * 0.5 + 0.5); g.col[i * 4] *= k; g.col[i * 4 + 1] *= k; g.col[i * 4 + 2] *= k; }
   g.sway(0);
@@ -394,6 +221,33 @@ function inkSlab(g) {
   g.quad([0.8, 0.57, -0.02], [0.98, 0.58, -0.3], [1.12, 0.6, -0.14], [0.96, 0.59, 0.0]);
   g.gloss(0);
 }
+
+// Nghê đá ngồi trên đầu trụ, mặt nhìn về +z. Gốc: mặt mũ trụ.
+function nghe(g, y, k = 1) {
+  g.push().move(0, y, 0).scale(k); const f = g.count; g.mat(MAT.stone).color(STONE_L).shade(0.95);
+  g.cube(0, 0, 0, 0.5, 0.08, 0.62, 'xXYzZ'); g.ball(0, 0.27, -0.12, 0.23, 8, 5, 0.95); g.push().move(0, 0.42, 0.04).rotX(0.35); g.ball(0, 0, 0, 0.17, 7, 5, 1.45); g.pop();
+  for (const s of [-1, 1]) { g.tube([s * 0.11, 0.42, 0.14], [s * 0.12, 0.08, 0.22], 0.05, 5, 0.045); g.ball(s * 0.19, 0.16, -0.08, 0.12, 6, 4, 1.1); g.tube([s * 0.1, 0.8, 0.02], [s * 0.17, 0.92, -0.03], 0.045, 4, 0.01); }
+  g.ball(0, 0.72, 0.12, 0.15, 8, 5, 0.92); g.cube(0, 0.61, 0.24, 0.16, 0.13, 0.12); g.tube([0, 0.3, -0.32], [0, 0.62, -0.36], 0.07, 5, 0.02); weather(g, f, 0, 1, 77, 0.35, 0.5); g.mat().pop();
+}
+// (b2) Nghi môn nội, giữa Tháp Bút và Đài Nghiên: lối giữa là hai trụ lớn đội nghê, hai bên cửa giả có bức đắp. Gốc: tâm lối.
+// Có mô tả: hai trụ đội nghê, mặt trước hai cửa giả đắp nổi Long môn và Hổ bảng. Ước lượng: vị trí dọc trục, bề rộng, chiều cao; bức đắp chỉ tả khung và khối
+// sóng nước, mây núi, không tạc rồng hổ và không có chữ vì chưa có ảnh đủ rõ.
+export function innerGate(g) {
+  for (const s of [-1, 1]) {
+    g.push().move(s * 1.95, 0, 0); nghe(g, post(g, 0.72, 3.9, 80 + s, true), 0.95); g.pop();
+    sideWall(g, s > 0 ? 2.31 : -4.65, s > 0 ? 4.65 : -2.31, 2.75, 0.4, 84 + s); g.push().move(s * 4.92, 0, 0); bud(g, post(g, 0.54, 2.95, 88 + s), 0.15); g.pop();
+    const cx = s * 3.48, f = g.count; g.mat(MAT.stone).color(STONE_L).shade(0.95); g.box(cx - 0.86, 0.62, 0.2, cx + 0.86, 0.72, 0.29); g.box(cx - 0.86, 2.36, 0.2, cx + 0.86, 2.46, 0.29); for (const e of [-1, 1]) g.box(cx + e * 0.81 - 0.05, 0.72, 0.2, cx + e * 0.81 + 0.05, 2.36, 0.29, 'xXZ');
+    g.mat(MAT.plaster).color(0xbfb59c); slab(g, cx - 0.76, 0.72, cx + 0.76, 2.36, 0.2); g.color(0x9c9680);
+    if (s > 0) { for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const x = cx - 0.56 + i * 0.37 + (k & 1) * 0.12, y = 0.8 + k * 0.17; g.push().move(x, y, 0.23).rotX(Math.PI / 2); g.lathe(0, 0, 0, [[0.17, 0], [0.13, 0.04], [0.09, 0.02]], 7, Math.PI, Math.PI * 2); g.pop(); } // sóng nước dưới Long môn
+      for (const [x, w, h, d, k] of [[-0.5, 0.5, 1.16, 0.035, 0.94], [0.5, 0.5, 1.22, 0.035, 0.94], [-0.56, 0.36, 0.72, 0.06, 1.03], [0.57, 0.34, 0.8, 0.06, 1.03]]) { const X = cx + x, a = [X - w / 2, 0.73, 0.2], b = [X + w / 2, 0.73, 0.2], m = [X, 0.73, 0.23 + d], t = [X - Math.sign(x) * 0.05, 0.73 + h, 0.2 + d * 0.5]; g.color(0xb3aa90).shade(k).tri3(a, m, t); g.shade(k * 0.88).tri3(m, b, t); } // hai vách đá kẹp dòng nước
+      g.color(0xc4bba2); for (const [x, y, k] of [[-0.02, 2.02, 1.1], [0.1, 1.74, 0.7]]) for (const [a, b, r] of [[-0.2, 0, 0.06], [-0.09, 0.035, 0.085], [0.05, 0.02, 0.075], [0.17, -0.005, 0.055]]) g.ball(cx + x + a * k, y + b * k, 0.195, r * k, 8, 4, 0.7); }
+    else { // núi đá lớp sau lớp trước, đắp nổi thành chóp ba mặt; mây là dải mỏng cuộn đầu
+      for (const [x, w, h, d, k] of [[-0.08, 1.24, 0.98, 0.03, 0.92], [0.36, 0.78, 0.7, 0.045, 0.97], [-0.38, 0.76, 0.58, 0.055, 1.02], [0.12, 0.9, 0.34, 0.075, 1.07]]) { const X = cx + x, y = 0.73, a = [X - w / 2, y, 0.2], b = [X + w / 2, y, 0.2], m = [X + w * 0.06, y, 0.2 + d + 0.03], t = [X - w * 0.05, y + h, 0.2 + d * 0.5]; g.mat(MAT.plaster).color(0xb3aa90).shade(k); g.tri3(a, m, t); g.shade(0.86).tri3(m, b, t); }
+      g.color(0xc4bba2); for (const [x, y, k] of [[-0.42, 2.05, 1], [0.38, 1.98, 0.85]]) for (const [a, b, r] of [[-0.2, 0, 0.06], [-0.09, 0.035, 0.085], [0.05, 0.02, 0.075], [0.17, -0.005, 0.055]]) g.ball(cx + x + a * k, y + b * k, 0.195, r * k, 8, 4, 0.7); }
+    weather(g, f, 0.4, 2.6, 92 + s, 0.4, 0.45); g.mat();
+  }
+}
+export const INNER_GATE_Z = -13.4;
 
 // (c) Cổng Đài Nghiên. Gốc: tâm cổng. Lòng cổng thông suốt: x ∈ [-1,25; 1,25].
 export function inkGate(g) {
@@ -536,6 +390,7 @@ export function build(g) {
   g.mat();
   outerGate(g);
   g.push().move(PEN_TOWER.x, 0, PEN_TOWER.z); penTower(g); g.pop();
+  g.push().move(0, 0, INNER_GATE_Z); innerGate(g); g.pop();
   g.push().move(0, 0, INK_GATE_Z); inkGate(g); g.pop();
 
   g.color(0xffffff).gloss(0).glow(0).sway(0).mat();

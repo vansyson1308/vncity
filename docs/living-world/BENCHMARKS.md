@@ -55,3 +55,41 @@ Hai bản đo trong cùng một ngày, trên cùng một máy đang rảnh, cùn
 | Sổ lưu | 11,0 KB | 34,2 KB |
 
 Không lỗi, không khung nào vỡ, không ai ngồi quá giờ hay đứng kẹt quá hạn đặt ra.
+
+## Trục Hồ Gươm, trước và sau (24/12/2026)
+
+Bản mốc `a064937` và bản mới, đo xen kẽ từng lượt trên cùng máy đang rảnh, mỗi cấu hình ba lần, ba vòng chạy nhanh; bảng ghi trung vị. Vẽ bằng phần mềm SwiftShader, khung nhìn 390×844 là cửa sổ giả lập: **không suy ra khung hình trên điện thoại từ các số này.**
+
+`node tools/bench.mjs --dist=… --q=… --size=… --laps=3 [--at=122.5,-270.5]`
+
+| | Phố cổ, Đẹp | Phố cổ, Nhẹ | Băng qua hồ, Đẹp | Băng qua hồ, Nhẹ |
+|---|---|---|---|---|
+| JS mỗi khung, đứng yên, trung vị | 2,9 → 2,7 ms | 1,6 → 1,7 | 2,9 → 3,0 | 1,6 → 1,7 |
+| như trên, p99 | 6,8 → 5,8 | 3,2 → 3,8 | 7,1 → 7,9 | 3,6 → 3,7 |
+| JS mỗi khung, chạy nhanh, trung vị | 2,9 → 2,8 | 2,0 → 1,9 | 2,4 → 2,6 | 1,8 → 1,8 |
+| như trên, p99 | 9,3 → 9,4 | 6,4 → 6,1 | 8,1 → 9,1 | 5,8 → 5,9 |
+| Khung chậm nhất trong ba lượt | 40,9 → 41,9 | 25,1 → 31,0 | 33,5 → 27,7 | 21,4 → 20,4 |
+| Khoảng cách hai khung vẽ | 804 → 797 | 110 → 121 | 1196 → 1095 | 184 → 190 |
+| Khung hình đầu tiên | 16,8 → 17,2 s | 12,4 → 12,9 | 19,5 → 18,1 | 13,3 → 13,6 |
+| Nạp xong mọi ô quanh người chơi | 48,6 → 47,4 s | 14,1 → 14,5 | 63,3 → 58,3 | 14,9 → 15,3 |
+| Bộ nhớ JS cao nhất | 269 → 274 MB | 173 → 175 | 258 → 262 | 162 → 166 |
+| Sau vòng một → sau vòng ba, bản mới | 190 → 191 MB | 96 → 97 | 185 → 186 | 98 → 99 |
+
+- Tải trước khi chơi được: 2.669 → 2.683 KB nén (+14 KB). Lại gần Hồ Gươm không tải thêm byte nào: công trình nạp cùng lúc với các công trình khác.
+- Cả thư mục game nén: 3.310 → 3.324 KB. Đây là tổng thư mục, không phải số phải tải lúc mở.
+- Chênh lệch JS nằm trong dao động giữa các lượt của cùng một bản, trừ p99 ở tuyến băng qua hồ mức Đẹp: ba lượt cũ 7,8 · 8,1 · 9,0, ba lượt mới 7,9 · 9,1 · 9,5. Có thể tăng nhẹ, chưa đủ lượt để chắc.
+- `calls` và `tris` của bench.mjs lấy từ đúng một khung. Mức Đẹp cứ hai khung mới vẽ bóng đổ một lần, nên cùng một bản có lượt ra 194, có lượt ra 255. Muốn so lệnh vẽ thì dùng bảng dưới.
+- Loạt này đo trước ba chỉnh sửa nhỏ cuối: hạ sáng bóng nước ban đêm, bớt gờ mái ở nhà kiểu Pháp, thay ảnh truyện số 7 (lớn hơn 1 KB). Chưa đo lại thời gian sau đó.
+
+Lệnh vẽ và tam giác, đứng yên cùng máy quay, không kể người và xe vì hai lượt không bao giờ đông giống hệt nhau (`node tools/ho_guom_check.mjs anh <thư mục> … --vang`):
+
+| Góc | Nhẹ | Đẹp, khung không vẽ bóng đổ | Đẹp, khung có vẽ bóng đổ |
+|---|---|---|---|
+| Hoàng hôn cạnh Tháp Bút | | +2 lệnh, +17.614 | +4, +35.228 |
+| Bờ bắc nhìn cầu (nặng nhất) | | +2, +17.614 | +4, +35.228 |
+| Bờ hồ nhìn đình | +2, +17.830 | +2, +17.614 | +4, +35.228 |
+| Trong nghi môn | +2, +17.614 | +2, +17.614 | +4, +35.228 |
+| Thấp cạnh cầu | +2, +18.148 | +2, +15.272 | +4, +32.886 |
+| Sát cửa giả nghi môn nội | +2, +17.830 | +3, +54.212 | **+5, +71.826** |
+
+Góc cuối nhảy cao vì một ô phố bên cạnh lọt vào rìa khung nhìn, ô ấy nay có hộp bao rộng hơn; tổng ở đó 404 nghìn, thấp hơn góc nặng nhất (448 nghìn). Tính cả người và xe thì chênh lệch dao động theo đám đông: có góc giảm 34 nghìn, có góc tăng 68 nghìn ở khung vẽ bóng đổ.

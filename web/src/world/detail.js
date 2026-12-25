@@ -70,6 +70,19 @@ vec3 detailColor(float mid, vec3 base, vec3 P, vec3 N, sampler2D nzTex) {
     float fade = clamp(1.7 - px / 0.05, 0.0, 1.0);
     float joint = smoothstep(0.0, 0.035, f.x) * smoothstep(1.0, 0.965, f.x) * smoothstep(0.0, 0.035, f.y) * smoothstep(1.0, 0.965, f.y);
     c = base * mix(0.94, (0.84 + 0.3 * hash12(id)) * mix(0.6, 1.0, joint), fade) * (0.9 + 0.2 * blot);
+  } else if (mid > 14.5) {    // ván cầu sơn son: tim cầu (x = 0) nhiều người đi nên son bong dần, lộ gỗ xám nâu; mép ván mòn lem nhem theo từng tấm
+    float id = floor(P.z / 0.19), h = hash12(vec2(id, 7.0)), f = fract(P.z / 0.19), fade = clamp(1.7 - px / 0.03, 0.0, 1.0), grain = texture2D(nzTex, vec2(P.x * 0.3, P.z * 7.0)).r;
+    float mon = smoothstep(0.92, 0.18, abs(P.x) + (h - 0.5) * 0.34 + (n2.g - 0.5) * 0.5) * (0.62 + 0.38 * grain);
+    c = mix(base * (0.86 + 0.28 * h), vec3(0.2, 0.105, 0.07) * (0.8 + 0.4 * h), mon * 0.72) * (0.8 + 0.4 * grain) * mix(1.0, mix(0.55, 1.0, smoothstep(0.0, 0.04, f) * smoothstep(1.0, 0.96, f)), fade);
+  } else if (mid > 13.5) {    // đá kè hồ: khối dài, phía trên nắng bạc, quanh mép nước sẫm và bám rêu thành ngấn (y cục bộ: mặt nước ở -0,66)
+    vec2 q = uv / vec2(0.84, 0.3); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 id = floor(q), f = fract(q);
+    float fade = clamp(1.7 - px / 0.09, 0.0, 1.0), joint = smoothstep(0.0, 0.025, f.x) * smoothstep(1.0, 0.975, f.x) * smoothstep(0.0, 0.06, f.y) * smoothstep(1.0, 0.94, f.y);
+    c = base * mix(0.94, (0.84 + 0.3 * hash12(id)) * mix(0.55, 1.0, joint), fade) * (0.88 + 0.24 * n2.r);
+    float w = P.y + 0.1 * (n1.g - 0.5) + 0.06 * (n2.b - 0.5); c = mix(c, c * vec3(0.34, 0.38, 0.32), smoothstep(-0.2, -0.36, w)); c = mix(c, vec3(0.06, 0.1, 0.035), smoothstep(-0.42, -0.56, w) * (0.45 + 0.4 * n2.g));
+  } else if (mid > 12.5) {    // sơn son lâu ngày trên cấu kiện chạy theo trục z: mặt trên mòn vì tay vịn, lộ lớp lót nâu dọc thanh; mặt đứng bạc nhẹ theo mảng lớn
+    float al = texture2D(nzTex, vec2(P.z * 0.23, P.x * 5.0 + P.y * 1.7)).r, big = texture2D(nzTex, vec2(P.z * 0.045 + 0.2, P.x * 0.3)).g, near = clamp(1.6 - px / 0.02, 0.0, 1.0);
+    float mon = smoothstep(0.38, 0.58, al * 0.6 + big * 0.4) * smoothstep(0.5, 0.95, N.y), xuoc = smoothstep(0.6, 0.74, al * 0.75 + n2.r * 0.25) * (1.0 - smoothstep(0.5, 0.95, N.y)) * near;
+    c = base * (0.68 + 0.36 * big) * mix(1.0, 0.86 + 0.28 * al, near); c = mix(c, vec3(0.17, 0.062, 0.035) * (0.8 + 0.5 * al), mon * 0.7 + xuoc * 0.6);
   } else if (mid > 11.5) {    // cói, mây đan: nan ngang dọc xen nhau
     vec2 q = uv / vec2(0.035, 0.012), f = fract(q); float fade = clamp(1.7 - px / 0.02, 0.0, 1.0);
     c = base * mix(0.92, (0.72 + 0.4 * abs(sin(f.y * 3.14))) * (0.88 + 0.2 * step(0.5, fract((q.x + floor(q.y)) * 0.5))), fade) * (0.88 + 0.24 * n2.r);
