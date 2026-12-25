@@ -20,6 +20,7 @@ const FinalShader = {
     }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb * uTint;
+      if (!(c.r + c.g + c.b < 60000.0)) c = vec3(0.0);
       c = hnAces(c);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat);
       vec2 q = vUv - 0.5; c *= 1.0 - uVignette * smoothstep(0.25, 0.95, dot(q, q) * 2.2);
@@ -53,6 +54,8 @@ export class Renderer {
       this.composer = new EffectComposer(r, rt);
       this.composer.addPass(new RenderPass(scene, camera));
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.2, 0.55, 1.0);
+      // chốt chặn: một điểm ảnh NaN hay vô cực lọt vào lớp loé sáng là cả khung hình đen. Lọc ở đây và ở lượt cuối thì cùng lắm mất đúng điểm ấy
+      const hp = this.bloom.materialHighPassFilter, doc = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (!hp.fragmentShader.includes(doc)) console.warn('Lớp loé sáng của three đã đổi, chốt chặn NaN không gắn được'); hp.fragmentShader = hp.fragmentShader.replace(doc, `${doc}\n if ( ! ( texel.r + texel.g + texel.b < 60000.0 ) ) texel = vec4( 0.0 );`);
       this.composer.addPass(this.bloom);
       this.final = new ShaderPass(FinalShader); this.composer.addPass(this.final);
     }

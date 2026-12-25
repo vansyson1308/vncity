@@ -12,6 +12,8 @@ export function lint(p, { budget = 6000, ground = true, plainOk = false } = {}) 
     const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (!Number.isFinite(x + y + z)) { nan++; continue; }
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
   }
+  // pháp tuyến 0 hoặc hỏng ở đỉnh đang dùng: shader chia cho 0 thành NaN, lớp loé sáng loang ra đen cả màn hình
+  if (p.nrm) { let n0 = 0, at = null; for (const i of idx) { const l = Math.hypot(p.nrm[i * 3], p.nrm[i * 3 + 1], p.nrm[i * 3 + 2]); if (!(l > 1e-3)) { n0++; at ||= [0, 1, 2].map((k) => +pos[i * 3 + k].toFixed(2)); } } if (n0) out.err.push(`${n0} đỉnh có pháp tuyến 0, đỉnh đầu ở ${at}`); }
   out.size = [x1 - x0, y1 - y0, z1 - z0].map((v) => +v.toFixed(2)); out.minY = +y0.toFixed(2);
   // diện tích theo chất liệu, tam giác suy biến, mặt phẳng trùng nhau (nguy cơ nhấp nháy khi nhìn xa)
   const area = {}; let total = 0, degenerate = 0;
