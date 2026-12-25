@@ -20,6 +20,10 @@ const trenSanDen = (x, z) => x > 29 && x < 41 && z > -222 && z < -194;
 // Bờ đông Hồ Gươm trước Bưu điện: vị trí cây lấy theo bản đồ, còn loài thì bản đồ không ghi. Phía hồ trồng xà cừ già chẻ cành cao, phía lề đường trồng
 // bằng lăng thấp, để từ lối dạo nhìn chếch qua đường thấy mặt đồng hồ và Tháp Hòa Phong (đo bằng tools/bo_ho_r7.mjs nhin).
 const cayBoDong = (x, z) => (z > 200 && z < 300 && x < 134 ? (x > (z > 262 && z < 282 ? 113 : 118) ? 'banglang' : 'xacucao') : null);
+// Chỗ đứng ngắm Tháp Rùa bên bờ tây: nơi đi nhanh tới và đóng dấu. Hành lang nhìn từ sau lưng Minh ra tháp phải thoáng: gốc cây nào rơi vào giữa thì xê dọc bờ
+// ra ngoài mép hành lang, cây kề đó là loài chẻ cành cao (đo bằng tools/bo_ho_r7.mjs rua). Số cây giữ nguyên.
+const NGAM = (() => { const [x, z, tx, tz] = [-69.5, 123.8, 9.65, 102.5], L = Math.hypot(tx - x, tz - z); return { x, z, dx: (tx - x) / L, dz: (tz - z) / L }; })();
+export const thoangRua = (x, z) => { const u = (x - NGAM.x) * NGAM.dx + (z - NGAM.z) * NGAM.dz, v = (z - NGAM.z) * NGAM.dx - (x - NGAM.x) * NGAM.dz; if (u < -9 || u > 16 || Math.abs(v) > 8) return null; const m = Math.max(Math.abs(v), 4.2) * (v < 0 ? -1 : 1) - v; return [x - NGAM.dz * m, z + NGAM.dx * m]; };
 export function genProps(ctx, cx, cz, bld) {
   const W = ctx.world, B = W.bounds, X0 = B.x0 + cx * CS, Z0 = B.z0 + cz * CS, X1 = X0 + CS, Z1 = Z0 + CS;
   const near = new G(), far = new G(), leaf = new G(), extra = { shade: [] };
@@ -34,7 +38,7 @@ export function genProps(ctx, cx, cz, bld) {
   const tia = (x, z) => (ctx.isWater(x + X0, z + Z0) ? 0 : 2.2); // liễu bờ hồ: phía mặt nước để rủ, phía có lối đi thì tỉa lên trên đầu người (và trên máy quay sau lưng)
   const addTree = (x, z, kind, seed) => {
     if (kind !== 'lieu' && trenSanDen(x, z)) kind = 'banglang'; // sân đông đền Ngọc Sơn hẹp: gốc to gần một mét đứng giữa lối là che hết mặt tả vu, nên ở đây chỉ trồng cây thân nhỏ
-    kind = cayBoDong(x, z) || kind;
+    kind = cayBoDong(x, z) || kind; const th = thoangRua(x, z); if (th) { kind = 'xacucao'; if (!ctx.isWater(th[0], th[1])) [x, z] = th; }
     for (const p of placed) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 16) return;
     placed.push([x, z, kind, seed]);
     tree(far, x - X0, z - Z0, seed, kind, 1, CURB); extra.shade.push(x, CURB, z, 0, 0.75, 0.75);
