@@ -96,7 +96,7 @@ Góc cuối nhảy cao vì một ô phố bên cạnh lọt vào rìa khung nhì
 
 ## Vòng 7: từ quảng trường tới kem Tràng Tiền (25/12/2026)
 
-- Bản mốc: `6dd8271`, mã băm `db2e5110602f`. Bản cuối: `1cad382`, mã băm `55967f32a493`. Mã băm do `node tools/ban_dung.mjs <thư mục dist>` tính.
+- Bản mốc: `6dd8271`, mã băm `db2e5110602f`. Bản cuối: `ab02a89`, mã băm `94d00baafa38`. Mã băm do `node tools/ban_dung.mjs <thư mục dist>` tính.
 - Vẽ bằng phần mềm SwiftShader, 4 nhân, không có card đồ hoạ: **không suy ra khung hình trên điện thoại từ các số này.**
 - Đủ từng góc, từng lượt: [vong-7/so-do.json](vong-7/so-do.json).
 
@@ -109,20 +109,20 @@ Góc cuối nhảy cao vì một ô phố bên cạnh lọt vào rìa khung nhì
 | Nhẹ, không người | `qt_bac` 82 (+2) | `hoa_phong_gan` +4 (tổng 78) | `bd_xa` 204.362 (−3.036) | `qt_bac` +14.457 (tổng 170.335) |
 | Đẹp, không người, khung không bóng | `qt_bac` 189 (+6) | `qt_bac` +6 (tổng 189) | `qt_bac` 361.114 (+29.311) | `qt_bac` +29.311 (tổng 361.114) |
 | Đẹp, không người, khung có bóng | `qt_bac` 240 (+7) | `bd_xa` +8 (tổng 234) | `nha_hat` 582.894 (+23.600) | `qt_bac` +38.657 (tổng 575.909) |
-| Đẹp, có người, khung không bóng | `qt_bac` 216 (+4) | `bd_xa` +5 (tổng 213) | `qt_bac` 562.117 (+7.837) | `qt_dong` +21.936 (tổng 439.679) |
-| Đẹp, có người, khung có bóng | `nha_hat` 285 (+3) | `bd_xa` +8 (tổng 282) | `nha_hat` 961.634 (−15.366) | `qt_dong` +51.951 (tổng 798.601) |
+| Đẹp, có người, khung không bóng | `qt_bac` 217 (+5) | `hoang_hon` +5 (tổng 208) | `qt_bac` 563.262 (+8.982) | `qt_dong` +22.782 (tổng 440.525) |
+| Đẹp, có người, khung có bóng | `qt_bac` 285 (+5) | `bd_xa` +8 (tổng 282) | `nha_hat` 958.658 (−18.342) | `qt_dong` +53.641 (tổng 800.291) |
 
 `node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --size=640x360 --vang` (bỏ `--vang` là kể cả người và xe).
 
-- Có người thì chênh lệch lẫn cả dao động của đám đông: `bd_nguoc` giảm 121.594 không phải nhờ tối ưu. Muốn biết công trình mới tốn bao nhiêu thì đọc dòng không người.
-- Góc `qt_dai` lệch máy quay 1 đến 2 m giữa hai bản, vì mặt bằng quảng trường khác đi. Con số ở góc ấy chỉ gần đúng.
+- Có người thì chênh lệch lẫn cả dao động của đám đông: `bd_nguoc` giảm 123.208 không phải nhờ tối ưu. Muốn biết công trình mới tốn bao nhiêu thì đọc dòng không người.
+- Góc `qt_dai` lệch máy quay tới 2 m giữa hai bản, vì mặt bằng quảng trường khác đi. Con số ở góc ấy chỉ gần đúng.
 
 ### Vào chơi
 
 | | Nhẹ 390×844, 9 lượt | Đẹp 1280×720, 5 lượt |
 |---|---|---|
-| Nút Bắt đầu bấm được | 13,48 → 13,42 s (−0,5%) | 14,93 → 15,07 s (+1,0%) |
-| Điều khiển được | 14,02 → 13,92 s (−0,7%) | 16,86 → 17,03 s (+1,0%) |
+| Nút Bắt đầu bấm được | 10,81 → 10,92 s (+1,0%) | 13,59 → 13,20 s (−2,9%) |
+| Điều khiển được | 11,21 → 11,29 s (+0,7%) | 15,35 → 15,06 s (−1,9%) |
 
 `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --lan=9`. Hai bản đo xen kẽ, đảo thứ tự sau mỗi lượt. Trần là +10%.
 
@@ -130,7 +130,7 @@ Dữ liệu phải tải trước khi điều khiển được: 2.683 → 2.704 
 
 ### Chạy nhanh ba vòng
 
-Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba lượt đầu của tuyến phố và cả tuyến hồ đo ở bản `1c6deddf`, trước lần sửa người né máy quay; ba lượt sau của tuyến phố đo ở bản cuối.
+Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba lượt đầu của tuyến phố và cả tuyến hồ đo ở bản `1c6deddf`, trước lần sửa người né máy quay; ba lượt sau của tuyến phố đo ở bản `55967f32`, chỉ khác bản cuối ở màu và pháp tuyến của lõi tán cây. Các số này không đo lại trên bản cuối.
 
 | | Phố, Đẹp | Phố, Nhẹ | Băng qua hồ, Đẹp | Băng qua hồ, Nhẹ |
 |---|---|---|---|---|
