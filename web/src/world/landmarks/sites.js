@@ -4,9 +4,12 @@
 // open: người chơi đi xuyên qua được (cổng, cầu) nên không giữ va chạm của khối nhà OSM.
 // near: chỉ nhận toà nhà trùng tên trong bán kính này quanh at (mặc định không giới hạn). area: khoảng diện tích hợp lệ (m²).
 // fit: lấy hướng theo cạnh thật của toà nhà (góc gần yaw nhất); có fit mà bản đồ không cho đúng MỘT toà hợp lệ thì công trình bị bỏ qua, khối nhà cũ ở lại.
+// dai: lấy hướng theo cạnh dài nhất thay vì trung bình các cạnh. trum: khối nhà khác trong bản đồ nằm TRỌN trong mặt bằng này là bản ghi chồng của cùng toà nhà, thay luôn.
+// poly: va chạm theo đường khép kín [[x, z], ...] (nhà có sảnh lùi, mặt bằng gãy khúc), thêm vào các khối `solid`.
 // lake: dùng chất liệu có đèn trang trí quanh Hồ Gươm (tắt theo giờ, world/hours.js).
 // floor: mặt nền cao đi lên được [x0, z0, x1, z1, cao]; edge: mép nền không bước qua được [x0, z0, x1, z1, cao], tia nhìn vẫn đi qua phía trên.
-import { DINH, DEN, nenFloors } from './mat_bang.js';
+import { DINH, DEN, HOA_PHONG, BUU_DIEN, MUA_ROI, TRANG_TIEN, DKNT, nenFloors } from './mat_bang.js';
+import { pointInRing, segDist2 } from '../../core/util.js';
 
 const H = Math.PI / 2;
 const vuong = (x, z, r) => [x - r, z - r, x + r, z + r];
@@ -34,6 +37,15 @@ export const SITES = [
       [-8.9, -10.8, -3.0, -5.2],
       ...[-1, 1].flatMap((s) => [[1.59, 2.31, 0.36], [2.31, 4.65, 0.2], [4.65, 5.19, 0.27]].map(([a, b, d]) => [Math.min(s * a, s * b), -13.4 - d, Math.max(s * a, s * b), -13.4 + d])), // nghi môn nội, lối giữa rộng 3,18 m
       [1.25, -18.7, 2.7, -17.3], [2.51, -18.56, 3.63, -17.44], [3.46, -18.27, 5.6, -17.73], [-2.7, -18.7, -1.25, -17.3], [-3.63, -18.56, -2.51, -17.44], [-5.6, -18.27, -3.46, -17.73]] },
+  // bờ đông: tháp cổ đi xuyên được bốn mặt, bên kia đường là Bưu điện
+  { id: 'thap_hoa_phong', name: 'Tháp Hòa Phong', at: [115.65, 272.43], near: 20, area: [12, 40], yaw: -H, fit: true, open: true, lake: true, solid: HOA_PHONG.tru },
+  { id: 'buu_dien', name: 'Tòa nhà trung tâm Bưu điện Hà Nội', at: [153.4, 269.8], near: 30, area: [1500, 2500], yaw: -H, fit: true, dai: true, trum: true, open: true, tam: 18,
+    poly: [BUU_DIEN.vong], solid: BUU_DIEN.cot.map(([x, z, r]) => vuong(x, z, r)), floor: BUU_DIEN.nen },
+  { id: 'nha_hat_mua_roi', name: 'Nhà hát Múa rối nước Thăng Long', at: [123.5, -321.6], near: 25, area: [400, 620], yaw: -H, fit: true, dai: true, open: true, tam: 13,
+    poly: [MUA_ROI.vong], solid: MUA_ROI.cot.map(([x, z, r]) => vuong(x, z, r)) },
+  // đài phun, chậu cây và ghế đá ở khoảng trống đầu Hàng Đào; toàn vật thấp nên chỉ khai mép, tia nhìn đi qua phía trên
+  { id: 'dong_kinh_nghia_thuc', at: [-75.85, -347.6], yaw: 0, clear: 0, open: true, lake: true, edge: DKNT.mep },
+  { id: 'trang_tien_plaza', name: 'Tràng Tiền Plaza', at: [122.9, 445.1], near: 30, area: [3000, 4300], yaw: Math.PI, fit: true, dai: true, open: true, tam: 17, poly: [TRANG_TIEN.vong] },
   { id: 'ly_thai_to', at: [218, 122], yaw: -H, clear: 0 },
   { id: 'nha_tho_lon', name: 'Nhà thờ Lớn', at: [-362, 25], yaw: H },
   { id: 'nha_hat_lon', name: 'Nhà hát Lớn', at: [591, 513], yaw: -H },
@@ -56,32 +68,40 @@ function mepNen([x0, z0, x1, z1], y, w, mat) {
 }
 
 // Hướng của một mặt bằng: trung bình hướng các cạnh (nặng theo chiều dài, gộp bốn phía), lấy góc gần yaw0 nhất.
-export function ringYaw(p, yaw0 = 0) {
-  let c = 0, s = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], L = Math.hypot(dx, dz), a = 4 * Math.atan2(dx, dz); c += L * Math.cos(a); s += L * Math.sin(a); }
+export function ringYaw(p, yaw0 = 0, dai = false) {
+  let c = 0, s = 0, M = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], L = Math.hypot(dx, dz), a = 4 * Math.atan2(dx, dz); if (dai) { if (L > M) { M = L; c = Math.cos(a); s = Math.sin(a); } } else { c += L * Math.cos(a); s += L * Math.sin(a); } }
   const y = Math.atan2(s, c) / 4; return y + Math.round((yaw0 - y) / H) * H;
+}
+// Mọi đỉnh của p nằm trong q hoặc cách mép q dưới 0,3 m.
+function namTron(p, q) {
+  for (let i = 0; i < p.length; i += 2) { const x = p[i], z = p[i + 1]; if (pointInRing(x, z, q)) continue; let d = 1e9; for (let k = 0; k < q.length; k += 2) { const j = (k + 2) % q.length; d = Math.min(d, segDist2(x, z, q[k], q[k + 1], q[j], q[j + 1])); } if (d > 0.09) return false; }
+  return true;
 }
 // Tìm vị trí thật trên bản đồ (cần danh sách toà nhà, tức là chạy trong worker hoặc Node). Kết quả là dữ liệu trơn, gửi được sang luồng chính.
 // house: khoá [cx, cz] của ĐÚNG toà nhà được thay; gen/context.js chỉ bỏ toà ấy, nhà trùng tên ở nơi khác vẫn còn. why: lý do không khớp.
 export function resolveSites(world, list = SITES) {
   return list.map((s) => {
-    let x = s.at[0], z = s.at[1], yaw = s.yaw, house = null, ring = null, why = null;
+    let x = s.at[0], z = s.at[1], yaw = s.yaw, house = null, ring = null, why = null, chong = null;
     if (s.name && world.buildings) {
       const same = world.buildings.filter((b) => world.names[b.name] === s.name), ok = same.filter((b) => (!s.near || Math.hypot(b.cx - x, b.cz - z) < s.near) && (!s.area || (b.area >= s.area[0] && b.area <= s.area[1])));
       if (s.fit && ok.length !== 1) why = `${same.length} nhà tên «${s.name}», ${ok.length} nhà đúng chỗ và đúng cỡ`;
-      else { let best = null; for (const b of ok) if (!best || b.area > best.area) best = b; if (best) { x = best.cx; z = best.cz; house = [x, z]; ring = Array.from(best.p); if (s.fit) yaw = ringYaw(best.p, yaw); } }
+      else { let best = null; for (const b of ok) if (!best || b.area > best.area) best = b; if (best) { x = best.cx; z = best.cz; house = [x, z]; ring = Array.from(best.p); if (s.fit) yaw = ringYaw(best.p, yaw, s.dai);
+        if (s.trum) chong = world.buildings.filter((b) => b !== best && namTron(b.p, best.p)).map((b) => [b.cx, b.cz]); } }
       if (why) console.warn('sites:', s.id, why);
     }
-    return { id: s.id, x, z, yaw, names: s.name ? [s.name] : null, house, ring, clear: s.clear ?? 0, open: !!s.open, solid: s.solid || null, paths: s.paths || null, floor: s.floor || null, edge: s.edge || null, lift: s.lift || 0, lake: !!s.lake, fit: !!s.fit, found: !!house, why };
+    return { id: s.id, x, z, yaw, names: s.name ? [s.name] : null, house, chong, ring, clear: s.clear ?? 0, open: !!s.open, solid: s.solid || null, poly: s.poly || null, tam: s.tam || 0, paths: s.paths || null, floor: s.floor || null, edge: s.edge || null, lift: s.lift || 0, lake: !!s.lake, fit: !!s.fit, found: !!house, why };
   });
 }
-export const replaces = (s, b) => !!s.house && Math.abs(b.cx - s.house[0]) < 0.05 && Math.abs(b.cz - s.house[1]) < 0.05;
+const cung = (b, h) => Math.abs(b.cx - h[0]) < 0.05 && Math.abs(b.cz - h[1]) < 0.05;
+export const replaces = (s, b) => !!s.house && (cung(b, s.house) || !!(s.chong && s.chong.some((h) => cung(b, h))));
 
 // Các khối đặc của một công trình (khai báo `solid` trong hệ toạ độ mô hình) đổi ra đoạn va chạm thế giới
 // [ax, az, bx, bz, cao] × n. Dùng chung cho game (landmarks/index.js) và công cụ kiểm tra lối đi (tools/reach_check.mjs).
 export function siteSolids(s) {
-  const col = []; if (!s.solid) return new Float32Array(0);
+  const col = []; if (!s.solid && !s.poly) return new Float32Array(0);
   const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
-  for (const [x0, z0, x1, z1] of s.solid) { const P = [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)]; for (let i = 0; i < 4; i++) col.push(P[i][0], P[i][1], P[(i + 1) % 4][0], P[(i + 1) % 4][1], 8); }
+  for (const R of s.poly || []) R.forEach((p, i) => { const q = R[(i + 1) % R.length], a = W(...p), b = W(...q); col.push(a[0], a[1], b[0], b[1], 8); });
+  for (const [x0, z0, x1, z1] of s.solid || []) { const P = [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)]; for (let i = 0; i < 4; i++) col.push(P[i][0], P[i][1], P[(i + 1) % 4][0], P[(i + 1) % 4][1], 8); }
   return new Float32Array(col);
 }
 // Mép nền cao (đoạn thấp, không che tia nhìn) và mặt nền đi lên được, đổi ra toạ độ thế giới cho Nav.
@@ -111,7 +131,7 @@ export function modelFootprint(pos) {
 }
 // Đoạn va chạm của công trình s có lưới đỉnh pos: theo `solid` nếu có khai, không thì theo mặt bằng mô hình (công trình kín).
 export function siteCollision(s, pos) {
-  if (s.solid) return siteSolids(s);
+  if (s.solid || s.poly) return siteSolids(s);
   if (s.open) return new Float32Array(0);
   const f = modelFootprint(pos); return f ? siteSolids({ ...s, solid: [f] }) : new Float32Array(0);
 }

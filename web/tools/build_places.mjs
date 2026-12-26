@@ -3,6 +3,7 @@
 // → web/public/world/places.json. Chỉ giữ điểm nằm trong khung bản đồ của bản web.
 import fs from 'node:fs';
 import path from 'node:path';
+import { banKinh } from '../src/game/moc.js';
 
 const world = JSON.parse(fs.readFileSync(path.resolve('public/world/hanoi.json'), 'utf8'));
 const [x0, z0, x1, z1] = world.bounds.map((v) => v / 10), O = world.origin;
@@ -48,12 +49,15 @@ for (const f of foods) {
   const th = site('cau_the_huc'), gate = site('ngoc_son_gate');
   let moved = 0;
   for (const it of items) {
-    const radius = it.kind === 'food' ? 7 : it.type === 'lake' || it.type === 'park' ? 26 : 16; // như game/passport.js
+    const radius = banKinh(it);
     const set = (p) => { it.x = p[0]; it.z = p[1]; };
     if (it.id === 'cau_the_huc' && th) { set(fwd(th, 23.1).map((v) => +v.toFixed(1))); it.s = fwd(th, 9).map((v) => +v.toFixed(1)); continue; }        // dấu ở giữa cầu; đi nhanh thì đứng trên cầu, cách đầu bờ 9 m
     // đền Ngọc Sơn: dấu đặt ở sân trước đền, ngay sau lầu Đắc Nguyệt (toạ độ gốc nằm trong lòng đền, không ai đứng tới được);
     // phải qua hết cầu mới vào tầm đóng dấu. Chỗ đứng khi đi nhanh: đầu cầu phía đảo.
-    if (it.id === 'den_ngoc_son' && th) { set(fwd(th, 60).map((v) => +v.toFixed(1))); it.s = R.anchor(...fwd(th, 51), 40, 0.8); continue; }
+    if (it.id === 'den_ngoc_son' && th) { set(fwd(th, 60).map((v) => +v.toFixed(1))); it.s = R.anchor(...fwd(th, 51), 40, 0.8); it.g = [32.7, -220.5]; continue; } // g: mốc chỉ đường ngoài sân, đúng trục cầu, nhìn qua cổng Đắc Nguyệt là thấy; tâm đóng dấu vẫn ở đền
+    // Bưu điện Bờ Hồ: toạ độ OSM của điểm này rơi ra sân sau, phía đông toà nhà. Mặt chính quay ra hồ: tâm dời sang vỉa hè phía tây, trước mặt tháp đồng hồ,
+    // nên dấu nhận được khi tới mặt tiền chứ không phải khi vòng ra sau. id giữ nguyên, ai có dấu rồi thì vẫn có.
+    if (it.id === 'buu_dien_bo_ho') { set([135, 276.4]); it.s = [133.6, 271.4]; continue; }
     if (it.id === 'thap_but_dai_nghien' && gate) set([+gate.x.toFixed(1), +gate.z.toFixed(1)]);
     const q = SITE_OF[it.id] && site(SITE_OF[it.id]);
     if (q) it.s = R.ahead(q.x, q.z, Math.sin(q.yaw), Math.cos(q.yaw), 5);   // đứng trước mặt công trình dựng tay

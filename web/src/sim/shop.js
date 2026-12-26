@@ -170,7 +170,7 @@ export class Shop {
   // sửa xe, rửa xe, cắt tóc: chủ làm một lúc, xong rồi mới tính tiền
   dichVu(q, k, p, S) {
     const g = this.sim.g, P = g.player; if (g.passport.money < p) { g.hud.toast(T('g_poor'), 5); return; }
-    if (q.kind === 'suaxe') { if (P.mode === 'bike') P.toggleBike(); const [x, z] = q.out(1.15, 1.9); if (Math.hypot(P.bikePos.x - P.pos.x, P.bikePos.z - P.pos.z) > 40) return this.mo1(q, null, ['khong_xe']); if (Math.hypot(P.bikePos.x - x, P.bikePos.z - z) > 2.6) { P.bikePos.x = x; P.bikePos.z = z; P.bikePos.yaw = q.yaw + 1.4; P.bikePos.y = undefined; } }
+    if (q.kind === 'suaxe') { if (P.mode === 'bike') { const v = P.toggleBike(); if (v !== 'off') { g.hud.toast(T(v === 'fast' ? 'g_fast' : 'g_chat'), 4); return; } } const [x, z] = q.out(1.15, 1.9); if (Math.hypot(P.bikePos.x - P.pos.x, P.bikePos.z - P.pos.z) > 40) return this.mo1(q, null, ['khong_xe']); if (Math.hypot(P.bikePos.x - x, P.bikePos.z - z) > 2.6) { P.bikePos.x = x; P.bikePos.z = z; P.bikePos.yaw = q.yaw + 1.4; P.bikePos.y = undefined; } }
     this.dong1(); const e = this.sim.bus.emit('mua_hang', { x: q.x, z: q.z, who: 'minh', to: S.pid, mag: 0.5, mon: k }); this.dv = { q, k, p, t: GOODS[k].viec, S, e }; this.loi(q, S, 'lam', {}, 4);
   }
   xongViec() {

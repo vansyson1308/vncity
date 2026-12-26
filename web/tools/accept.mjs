@@ -41,16 +41,18 @@ async function open(name, query) {
     // Giữ phím tiến theo hướng a (rad) trong ms mili giây rồi nhả; trả về quãng đã đi được.
     window.__push = async (a, ms, run = true) => { const g = window.__game, p = g.player.pos, x0 = p.x, z0 = p.z, t0 = performance.now(); g.input.keys.add('w'); if (run) g.input.keys.add('shift'); while (performance.now() - t0 < ms) { g.cam.yaw = a + Math.PI; g.input.lastLook = performance.now(); await new Promise((r) => setTimeout(r, 30)); } g.input.keys.delete('w'); g.input.keys.delete('shift'); return Math.hypot(p.x - x0, p.z - z0); };
     // Đi bộ qua lần lượt các điểm bằng chính bàn phím ảo của game (giữ W, lái bằng hướng camera). Trả về chỉ số điểm bị kẹt, hoặc -1 nếu tới nơi.
+    // Mỗi giây ghi một dòng vào __nhat: giờ máy, số khung game đã chạy, còn xa bao nhiêu, phím, bảng đang mở, hướng máy, mảng phố còn thiếu. Kẹt thì phân biệt được: game không chạy khung nào (máy đuối) hay chạy đủ khung mà người không nhích (bị chặn).
     window.__walk = (pts, run = true) => new Promise((res) => {
-      const g = window.__game; let i = 0, lastMove = performance.now(), lx = g.player.pos.x, lz = g.player.pos.z;
-      const end = (v) => { clearInterval(iv); g.input.keys.delete('w'); g.input.keys.delete('shift'); res(v); };
+      const g = window.__game, N = (window.__nhat = []); let i = 0, lastMove = performance.now(), lx = g.player.pos.x, lz = g.player.pos.z, khung = 0, kLast = 0, ghi = 0, song = true; const t0 = performance.now(), dem = () => { khung++; if (song) requestAnimationFrame(dem); }; requestAnimationFrame(dem);
+      const dong = () => { const p = g.player.pos, [x, z] = pts[Math.min(i, pts.length - 1)]; return { ms: Math.round(performance.now() - t0), khung, game: +g.G.t.toFixed(2), chang: i, at: [+p.x.toFixed(2), +p.z.toFixed(2)], con: +Math.hypot(x - p.x, z - p.z).toFixed(2), phim: [...g.input.keys].join(''), bat: g.input.enabled, bang: g.hud.modal, truyen: !!g.story.busy, may: +g.cam.yaw.toFixed(2), thieu: g.chunks.missingNear(p.x, p.z, 60)[0] }; };
+      const end = (v) => { song = false; clearInterval(iv); g.input.keys.delete('w'); g.input.keys.delete('shift'); N.push(dong()); if (v >= 0) { const d = khung - kLast; window.__viSao = d < 30 ? `máy đuối: chỉ ${d} khung trong 6 giây` : `bị chặn: ${d} khung mà không nhích`; } res(v); };
       const iv = setInterval(() => {
-        const p = g.player.pos, [x, z] = pts[i], d = Math.hypot(x - p.x, z - p.z);
+        const p = g.player.pos, [x, z] = pts[i], d = Math.hypot(x - p.x, z - p.z), now = performance.now(); if (now - ghi > 1000) { ghi = now; N.push(dong()); }
         if (d < 1.3) { if (++i >= pts.length) end(-1); return; }
-        g.cam.yaw = Math.atan2(x - p.x, z - p.z) + Math.PI; g.input.lastLook = performance.now();
+        g.cam.yaw = Math.atan2(x - p.x, z - p.z) + Math.PI; g.input.lastLook = now;
         g.input.keys.add('w'); if (run) g.input.keys.add('shift');
-        if (Math.hypot(p.x - lx, p.z - lz) > 0.4) { lx = p.x; lz = p.z; lastMove = performance.now(); }
-        else if (performance.now() - lastMove > 6000) end(i);
+        if (Math.hypot(p.x - lx, p.z - lz) > 0.4) { lx = p.x; lz = p.z; lastMove = now; kLast = khung; }
+        else if (now - lastMove > 6000) end(i);
       }, 25);
     });
   });
@@ -68,10 +70,10 @@ if (want('a1')) {
     const pts = [f(gate, 0), f(th, -6), f(th, 0), f(th, 23), f(th, 46), it('den_ngoc_son').s];
     const stuck = await window.__walk(pts);
     window.__norender = false;
-    return { stuck, at: [g.player.pos.x, g.player.pos.z].map((v) => +v.toFixed(1)), y: +g.player.y.toFixed(2), got: ['thap_but_dai_nghien', 'cau_the_huc', 'den_ngoc_son'].filter((id) => P.visited.has(id)), pts };
+    return { stuck, viSao: window.__viSao, nhat: window.__nhat, at: [g.player.pos.x, g.player.pos.z].map((v) => +v.toFixed(1)), y: +g.player.y.toFixed(2), got: ['thap_but_dai_nghien', 'cau_the_huc', 'den_ngoc_son'].filter((id) => P.visited.has(id)), pts };
   });
-  console.log('a1', JSON.stringify(r));
-  r.stuck === -1 ? ok('A1: đi bộ từ trước cổng, qua cổng, lên cầu Thê Húc, sang tới đảo') : fail(`A1: kẹt ở chặng ${r.stuck} tại (${r.at})`);
+  { const { nhat, ...q } = r; console.log('a1', JSON.stringify(q)); for (const n of r.stuck === -1 ? [nhat[0], nhat.at(-1)] : nhat) console.log('   ', JSON.stringify(n)); }
+  r.stuck === -1 ? ok('A1: đi bộ từ trước cổng, qua cổng, lên cầu Thê Húc, sang tới đảo') : fail(`A1: kẹt ở chặng ${r.stuck} tại (${r.at}), ${r.viSao}`);
   r.got.includes('cau_the_huc') && r.got.includes('den_ngoc_son') ? ok(`A1: nhận đủ dấu ${r.got.join(', ')}`) : fail(`A1: thiếu dấu, mới có ${r.got.join(', ') || 'không dấu nào'}`);
   await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, 'a1_dao_ngoc_son.png'), timeout: SLOW });
   await page.close();

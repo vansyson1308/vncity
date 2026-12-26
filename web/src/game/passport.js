@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { skyU } from '../engine/sky.js';
 import { lanh } from './noilai.js';
+import { banKinh, moc } from './moc.js';
 
 const SAVE = 'hn-save-v2';
 const COLORS = { landmark: 0x35a7ff, food: 0xff8a2a, culture: 0xff5fa2 };
@@ -11,7 +12,7 @@ export const REWARD = { landmark: 20000, culture: 20000, page: 50000 };
 export class Passport {
   constructor(scene, nav, places) {
     this.nav = nav; this.pages = places.pages;
-    this.items = places.items.map((p) => ({ ...p, radius: p.kind === 'food' ? 7 : p.type === 'lake' || p.type === 'park' ? 26 : 16 }));
+    this.items = places.items.map((p) => ({ ...p, radius: banKinh(p) }));
     this.byId = new Map(this.items.map((i) => [i.id, i]));
     this.visited = new Set(); this.money = 50000; this.rides = 0; this.flags = {};
     this.load();
@@ -36,13 +37,11 @@ export class Passport {
   save() { try { localStorage.setItem(SAVE, JSON.stringify({ visited: [...this.visited], money: this.money, rides: this.rides, flags: this.flags })); return true; } catch { return false; } }
   reset() { this.visited.clear(); this.money = 50000; this.rides = 0; this.flags = {}; this.save(); this.refresh(); }
 
-  // Đặt mốc vào chỗ đi tới được (không nằm trong nhà hay giữa hồ), gọi sau khi biết va chạm quanh đó.
-  place(it, x, z) { it.x = x; it.z = z; }
   refresh() {
     let n = 0; const m = this._m, c = new THREE.Color();
     for (const it of this.items) {
       if (this.visited.has(it.id)) continue;
-      const h = it.kind === 'food' ? 11 : 24; m.makeScale(it.kind === 'food' ? 0.8 : 1.3, h, it.kind === 'food' ? 0.8 : 1.3); m.setPosition(it.x, 0.1, it.z); this.beacons.setMatrixAt(n, m);
+      const h = it.kind === 'food' ? 11 : 24; m.makeScale(it.kind === 'food' ? 0.8 : 1.3, h, it.kind === 'food' ? 0.8 : 1.3); const [gx, gz] = moc(it); m.setPosition(gx, 0.1, gz); this.beacons.setMatrixAt(n, m);
       c.setHex(COLORS[it.kind] || COLORS.landmark); this.col.setXYZ(n, c.r, c.g, c.b); n++;
     }
     this.beacons.count = n; this.beacons.instanceMatrix.needsUpdate = true; this.col.needsUpdate = true;
@@ -75,12 +74,12 @@ export class Passport {
 
   // Ba gợi ý gần nhất chưa tới, ưu tiên khác loại nhau (không liệt kê hết để người chơi khỏi rối).
   suggestions(px, pz, max = 3) {
-    const rest = this.items.filter((i) => !this.visited.has(i.id)).map((i) => ({ it: i, d: Math.hypot(i.x - px, i.z - pz) })).sort((a, b) => a.d - b.d);
+    const rest = this.items.filter((i) => !this.visited.has(i.id)).map((i) => { const [x, z] = moc(i); return { it: i, x, z, d: Math.hypot(x - px, z - pz) }; }).sort((a, b) => a.d - b.d);
     const out = [], kinds = new Set();
     for (const r of rest) { if (out.length >= max) break; if (out.length && kinds.has(r.it.kind) && rest.some((q) => !kinds.has(q.it.kind) && q.d < r.d * 2.5 && !out.includes(q))) continue; out.push(r); kinds.add(r.it.kind); }
     for (const r of rest) { if (out.length >= max) break; if (!out.includes(r)) out.push(r); }
     return out.sort((a, b) => a.d - b.d);
   }
   // Điểm chưa tới gần một vị trí nhất (cho câu "Gần đây: ..." trên thẻ và điểm trả khách).
-  nearestUnvisited(x, z, except) { let best = null, bd = 1e9; for (const i of this.items) { if (this.visited.has(i.id) || i === except) continue; const d = Math.hypot(i.x - x, i.z - z); if (d < bd) { bd = d; best = i; } } return best ? { it: best, d: bd } : null; }
+  nearestUnvisited(x, z, except) { let best = null, bd = 1e9; for (const i of this.items) { if (this.visited.has(i.id) || i === except) continue; const [gx, gz] = moc(i), d = Math.hypot(gx - x, gz - z); if (d < bd) { bd = d; best = i; } } return best ? { it: best, d: bd } : null; }
 }

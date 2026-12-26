@@ -187,3 +187,15 @@ html.may-cham #wait { left: 50%; width: min(94vw, 760px); }
 @media (max-width: 640px) { #chat-text { font-size: 17px; } #chat-cho { flex-direction: column; align-items: stretch; } #chat-cho button { min-height: 44px; } #people-list { grid-template-columns: 1fr; } .nguoi-p, .nguoi-p svg { width: 76px; height: 76px; } }
 @media (max-height: 520px) { #hud.chatting #compass { display: none !important; } #chat { left: auto; right: calc(10px + var(--sr)); transform: none; width: min(410px, 50vw); min-width: 0; animation: none; bottom: 8px; padding: 8px 14px 10px; } #chat-text { font-size: 15.5px; } #chat-cho { flex-direction: row; margin-top: 7px; } #chat-cho:not(:empty) { margin-top: 7px; } }
 @media (prefers-reduced-motion: reduce) { #chat, #chat-me, #chat-text { animation: none; } }
+/* thẻ địa danh thu gọn: một dải sát đáy (màn rộng) hoặc sát đỉnh (màn nhỏ, màn chạm), chừa trống phần giữa khung hình cho Minh và cho công trình vừa tới */
+#card.gon { display: flex; align-items: center; gap: 12px; left: calc(212px + var(--sl)); right: calc(212px + var(--sr)); bottom: calc(10px + var(--sb)); width: fit-content; max-width: 460px; max-height: none; margin: 0 auto; padding: 4px 6px 4px 16px; border-radius: 999px; }
+#card.gon.hidden { display: none; } #card.gon :is(#c-kind, #c-desc, #c-extra, #c-next) { display: none; } #card.gon h2 { order: 1; margin: 0; font-size: calc(16px * var(--fs)); line-height: 1.25; } #card.gon h2::before { content: attr(data-icon) ' '; }
+#card.gon .stampmark { order: 2; position: static; flex: none; border-width: 2px; padding: 1px 8px; font-size: calc(12px * var(--fs)); transform: rotate(4deg); } #card.gon .cardfoot { order: 3; flex: none; margin: 0; gap: 10px; } #card.gon.nhuong #c-hint { display: none; } #card.gon #c-close { border: 0; }
+#card.gon h2 { min-width: 0; overflow-wrap: anywhere; }
+#hud.co-the:not(.co-doc) #street { visibility: hidden; } #hud.co-doc :is(#toast, #caps, #prompt) { display: none; } /* đang mở thẻ ra đọc thì lời nhắn, phụ đề, lời mời đều đợi */
+@media (min-width: 641px) { html.may-cham #card.gon, html.tay-trai.may-cham #card.gon { width: fit-content; max-width: min(460px, calc(100vw - 24vw - 184px)); margin: 0 auto; bottom: calc(10px + var(--sb)); } }
+@media (orientation: portrait) { #hud.co-the :is(#lane-a, #toast, #caps) { display: none; } }
+@media (max-width: 640px), (max-height: 520px), (orientation: portrait) { #card.gon, html.may-cham #card.gon, html.tay-trai.may-cham #card.gon { left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); top: calc(var(--e) + var(--tap) + 8px + var(--st)); bottom: auto; width: fit-content; max-width: min(460px, calc(100% - 24px)); margin: 0 auto; } #card.gon #c-hint { display: none; } #card.gon { padding-left: 12px; gap: 8px; } }
+@media (max-width: 640px) { html.may-cham #card.gon, html.tay-trai.may-cham #card.gon { left: calc(116px + var(--sl)); max-width: none; } #card.gon .stampmark { font-size: calc(10.5px * var(--fs)); padding: 1px 5px; } }
+@media (max-width: 360px) { #card.gon h2 { font-size: calc(13.5px * var(--fs)); } #card.gon .stampmark { display: none; } }
+html.may-cham #card.gon #c-hint { display: none; }

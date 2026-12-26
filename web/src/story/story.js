@@ -143,7 +143,7 @@ export class Story {
 
   // ----- soi ảnh cũ -----
   raise(k) {
-    const g = this.g, f = byK[k]; if (this.busy || this.ride || !f || !this.has(k)) return false; if (g.player.mode === 'bike') { if (Math.abs(g.player.speed) > 3) { g.hud.toast(T('g_fast'), 3); return false; } g.player.toggleBike(); } if (g.player.mode === 'sit') g.player.stand();
+    const g = this.g, f = byK[k]; if (this.busy || this.ride || !f || !this.has(k)) return false; if (g.player.mode === 'bike') { if (Math.abs(g.player.speed) > 3) { g.hud.toast(T('g_fast'), 3); return false; } if (g.player.toggleBike() === 'chat') { g.hud.toast(T('g_chat'), 4); return false; } } if (g.player.mode === 'sit') g.player.stand();
     if (!this.done && f.ch < this.S.ch && f.k !== 11) { g.hud.toast(T('st_past'), 5, 'Minh', '🧢', true); return false; } this.claim(this.done ? MONTH[f.ch] : undefined);
     g.hud.toastT = 0; g.hud.queue.length = 0; $('toast').classList.add('hidden'); this.soi = k; this.k = 0; this.lookT = 0; this.fit = null; this.S.cur = k; this.was = [g.cam.first, g.cam.yaw, g.cam.pitch]; g.cam.first = true; g.cam._first = true; g.cam.pyaw = g.player.yaw; g.cam.yaw = g.player.yaw + Math.PI; g.cam.pitch = 0; g.photoMode(true);
     const im = $('soi-img'); im.innerHTML = ''; if (f.dark) im.className = 'dark'; else { im.className = ''; const i = document.createElement('img'); i.src = oldSrc(k); i.alt = at(backOf(f), lang()); im.append(i); } $('soi').classList.remove('hidden', 'near'); $('hud').classList.add('soi'); $('soi-back').textContent = at(backOf(f), lang()); $('soi-ask').textContent = `📞 ${T('st_ask')}`; this.size(); return true;
@@ -222,7 +222,7 @@ export class Story {
   }
   async bridge() {
     const g = this.g, P = g.player, S = this.S; this.busy = 'cau'; await this.talk.fade('', 600); const q = this.spot(), Y = q.y, at2 = (a, n) => [q.x + q.dx * a + q.nx * n, q.z + q.dz * a + q.nz * n]; this.q = q; q.r.closed = true; const keep = g.traffic.agents.filter((a) => a.y < 5); g.traffic.agents.length = 0; g.traffic.agents.push(...keep);
-    P.speed = 0; if (P.mode === 'bike') P.toggleBike(); P.passenger = false; const [mx, mz] = at2(-1.2, 0.35), [bx, bz] = at2(0, -q.w + 0.55), [kx, kz] = at2(-5.5, -q.w + 0.5); P.bikePos.x = kx; P.bikePos.z = kz; P.bikePos.y = Y; P.bikePos.yaw = Math.atan2(q.dx, q.dz); P.pos.x = mx; P.pos.z = mz; P.y = Y; P.yaw = Math.atan2(bx - mx, bz - mz); P.speed = 0; const face = Math.atan2(q.nx, q.nz);
+    P.speed = 0; if (P.mode === 'bike') P.xuong(); P.passenger = false; const [mx, mz] = at2(-1.2, 0.35), [bx, bz] = at2(0, -q.w + 0.55), [kx, kz] = at2(-5.5, -q.w + 0.5); P.bikePos.x = kx; P.bikePos.z = kz; P.bikePos.y = Y; P.bikePos.yaw = Math.atan2(q.dx, q.dz); P.pos.x = mx; P.pos.z = mz; P.y = Y; P.yaw = Math.atan2(bx - mx, bz - mz); P.speed = 0; const face = Math.atan2(q.nx, q.nz);
     this.stool = g.stool(bx, Y, bz); this.cast = [{ id: 'ba', x: bx, z: bz, yaw: face, clip: 'sit', look: BA, y: Y }]; this.people(999); if (g.sky.hours < 17.2 || g.sky.hours > 18.1) g.jumpTo(17.55); g.weather.jump('clear'); g.weather.left = 1200; g.train.quiet(400);
     { const [cx, cz] = at2(-3.9, 1.0), [ax, az] = at2(0.1, -0.55); this.hold(cx, Y + 1.5, cz, Math.atan2(ax - cx, az - cz), -0.06, 46); } await this.talk.unfade(300); await wait(700); this.busy = null; await this.play2('cau1');
     // tàu qua: tự nó tới, không ai phải đợi lâu

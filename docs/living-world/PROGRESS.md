@@ -62,3 +62,7 @@ Hai bài kiểm mới chơi bằng chính phím bấm trong trình duyệt: `exp
 - **Người ở xa hơn 70 m bước xuyên người ngồi**, vì ngoài khoảng ấy không tính va chạm. Người đang rảo đi trú mưa, đi nhặt đồ cũng vậy. Giờ tính hết tầm nhìn thấy người.
 - **Một xe máy lùi ra đâm vào suốt 13 phút, bấm còi 145 lần**, vì có cái nón lá đổ đúng chỗ người ấy định tấp vào mặc áo mưa. Lệnh tấp lề đè lên lệnh vòng tránh. Giờ vướng thì đỗ luôn tại đó; vòng bảy lần không xong thì gạt món đồ vào lề.
 - **Đêm có người giậm chân tới sáng** giữa đám bàn ghế xô lệch chưa ai dọn, và bạn đưa nhau tới quán thì ngồi lì khi quán đã đóng. Những người ấy còn chiếm suất, làm người quét đường không ra được. Giờ hai giờ sáng ở Cầu Gỗ chỉ còn hai người quét đường và một người đi làm sớm.
+
+## Vòng 7. Từ quảng trường tới kem Tràng Tiền (25/12/2026)
+
+Năm công trình mới, xuống xe an toàn, mốc chỉ đường nhận ở phía hồ, người né máy quay. Lỗi và bài giữ lại ở [ROUND-LOG.md](ROUND-LOG.md), số đo ở [BENCHMARKS.md](BENCHMARKS.md), nguồn và phần ước lượng ở [HO-GUOM.md](HO-GUOM.md).

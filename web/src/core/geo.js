@@ -55,7 +55,10 @@ export class G {
   // Tứ giác phẳng qua 4 điểm [x,y,z] theo chiều ngược kim đồng hồ khi nhìn từ phía mặt trước.
   quad(p0, p1, p2, p3, uv) {
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p3[0] - p0[0], vy = p3[1] - p0[1], vz = p3[2] - p0[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; let l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9) { // góc p0 dẹt (hai đỉnh trùng hoặc thẳng hàng): lấy pháp tuyến theo hai đường chéo. Pháp tuyến 0 là NaN trong shader, qua lớp loé sáng thành đen cả màn hình
+      const ax = p2[0] - p0[0], ay = p2[1] - p0[1], az = p2[2] - p0[2], bx = p3[0] - p1[0], by = p3[1] - p1[1], bz = p3[2] - p1[2]; nx = ay * bz - az * by; ny = az * bx - ax * bz; nz = ax * by - ay * bx; l = Math.hypot(nx, ny, nz); if (l < 1e-9) return this; }
+    nx /= l; ny /= l; nz /= l;
     const a = this.v(p0[0], p0[1], p0[2], nx, ny, nz, uv && uv[0], uv && uv[1]), b = this.v(p1[0], p1[1], p1[2], nx, ny, nz, uv && uv[2], uv && uv[1]);
     const c = this.v(p2[0], p2[1], p2[2], nx, ny, nz, uv && uv[2], uv && uv[3]), d = this.v(p3[0], p3[1], p3[2], nx, ny, nz, uv && uv[0], uv && uv[3]);
     this.idx.push(a, b, c, a, c, d);

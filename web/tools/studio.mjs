@@ -8,6 +8,7 @@ import path from 'node:path';
 import { G } from '../src/core/geo.js';
 import { ALL, BUDGET, PLAIN_OK, buildModel } from '../dev/models.js';
 import { lint } from '../dev/lint.js';
+import { TREES, tree } from '../src/models/street.js';
 
 const args = process.argv.slice(2), opt = {}; const names = [];
 for (let i = 0; i < args.length; i++) { if (args[i] === '--shots') opt.shots = args[++i]; else if (args[i] === '--query') opt.query = args[++i]; else if (args[i] === '--verbose') opt.verbose = true; else names.push(args[i]); }
@@ -43,4 +44,6 @@ if (opt.shots) {
   }
   await browser.close(); await server.close();
 }
+// lõi tán cây: đỉnh nào quay xuống đất thì gần như không nhận sáng, lộ qua kẽ lá thành mảng đen. alpha từ 16/31 trở lên là lõi
+for (const kind of Object.keys(TREES)) { let toi = 0, n = 0; for (const lod of [0, 0.5]) for (let s = 1; s <= 12; s++) { const g = new G(); tree(g, 0, 0, s, kind, lod, 0, new G()); for (let i = 0; i < g.count; i++) { const a = g.col[i * 4 + 3]; if (a > 15.5 / 31 && a < 0.99) { n++; if (g.nrm[i * 3 + 1] < 0) toi++; } } } if (toi || !n) { failed++; console.log(`✗ cây ${kind}: ${toi}/${n} đỉnh lõi tán quay xuống đất`); } }
 if (failed) { console.error(`\n${failed} mô hình có lỗi`); process.exit(1); }

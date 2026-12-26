@@ -2,6 +2,7 @@
 // kiểu cửa, màu vôi, biển hiệu của từng gian; shader (world/facades.js) chỉ việc vẽ theo.
 // Thuộc tính đỉnh: uv = (gian, tầng), fx = [kiểu, hạt giống, số tầng, cờ], var = [lớp tầng trên, lớp tầng trệt, màu vôi, màu biển].
 // Tường giáp nhà bên cạnh là tường trơn; khuất hẳn sau nhà cao hơn thì bỏ, không vẽ.
+import { thuocDay } from './ven_ho.js';
 import earcut from 'earcut';
 import { hash } from '../../core/util.js';
 import { CS, K, CAT, ST } from '../data.js';
@@ -96,8 +97,9 @@ export function genBuildings(ctx, cx, cz) {
         if (y0 > 0 || Lw < 1.9) style = ST.BLANK;
         else if (ri > 0) style = ST.ALLEY;
         else {
-          const rd = ctx.nearestRoad(mx + nx * 2, mz + nz * 2, 15, notDeck);
-          if (rd && (rd.px - mx) * nx + (rd.pz - mz) * nz > 0.5 && rd.d - rd.r.w / 2 < 8) {
+          // mặt nhà cách đường quá 8 m thì coi là mặt sau, trừ những dãy đã khai trong ven_ho.js: nhà quay ra quảng trường, hè rộng hơn 10 m
+          const day = thuocDay(mx, mz, nx, nz), rd = ctx.nearestRoad(mx + nx * 2, mz + nz * 2, day ? 28 : 15, notDeck);
+          if (rd && (rd.px - mx) * nx + (rd.pz - mz) * nz > 0.5 && rd.d - rd.r.w / 2 < (day ? 24 : 8)) {
             road = rd.r; street = !b.solemn && (road.kind <= K.residential || road.kind === K.pedestrian);
             if (st === ST.TUBE) { if (street) shop = true; else style = ST.ALLEY; }
             else if (st === ST.FRENCH) shop = street && hash(b.i, 5) < 0.45;

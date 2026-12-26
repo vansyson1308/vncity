@@ -12,6 +12,8 @@ export function lint(p, { budget = 6000, ground = true, plainOk = false } = {}) 
     const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (!Number.isFinite(x + y + z)) { nan++; continue; }
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
   }
+  // pháp tuyến 0 hoặc hỏng ở đỉnh đang dùng: shader chia cho 0 thành NaN, lớp loé sáng loang ra đen cả màn hình
+  if (p.nrm) { let n0 = 0, at = null; for (const i of idx) { const l = Math.hypot(p.nrm[i * 3], p.nrm[i * 3 + 1], p.nrm[i * 3 + 2]); if (!(l > 1e-3)) { n0++; at ||= [0, 1, 2].map((k) => +pos[i * 3 + k].toFixed(2)); } } if (n0) out.err.push(`${n0} đỉnh có pháp tuyến 0, đỉnh đầu ở ${at}`); }
   out.size = [x1 - x0, y1 - y0, z1 - z0].map((v) => +v.toFixed(2)); out.minY = +y0.toFixed(2);
   // diện tích theo chất liệu, tam giác suy biến, mặt phẳng trùng nhau (nguy cơ nhấp nháy khi nhìn xa)
   const area = {}; let total = 0, degenerate = 0;
@@ -27,7 +29,7 @@ export function lint(p, { budget = 6000, ground = true, plainOk = false } = {}) 
     const d = nx * pos[a] + ny * pos[a + 1] + nz * pos[a + 2];
     const key = `${Math.round(nx * 20)},${Math.round(ny * 20)},${Math.round(nz * 20)},${Math.round(d * 100)}`;
     const bb = [Math.min(pos[a], pos[b], pos[c]), Math.min(pos[a + 1], pos[b + 1], pos[c + 1]), Math.min(pos[a + 2], pos[b + 2], pos[c + 2]), Math.max(pos[a], pos[b], pos[c]), Math.max(pos[a + 1], pos[b + 1], pos[c + 1]), Math.max(pos[a + 2], pos[b + 2], pos[c + 2])];
-    let list = planes.get(key); if (!list) planes.set(key, (list = [])); list.push({ bb, ar, q: Math.floor(t / 2), col: p.col[idx[t * 3] * 4] + p.col[idx[t * 3] * 4 + 1] * 256 + p.col[idx[t * 3] * 4 + 2] * 65536 });
+    let list = planes.get(key); if (!list) planes.set(key, (list = [])); list.push({ bb, ar, n: [Math.abs(nx), Math.abs(ny), Math.abs(nz)], q: Math.floor(t / 2), col: p.col[idx[t * 3] * 4] + p.col[idx[t * 3] * 4 + 1] * 256 + p.col[idx[t * 3] * 4 + 2] * 65536 });
   }
   // hai mảnh khác màu cùng nằm trên một mặt phẳng (lệch dưới 1 cm) và chồng lên nhau: sẽ tranh nhau từng điểm ảnh
   let fight = 0; const fights = [];
@@ -39,7 +41,8 @@ export function lint(p, { budget = 6000, ground = true, plainOk = false } = {}) 
       if (Math.abs((A.col & 255) - (B.col & 255)) + Math.abs(((A.col >> 8) & 255) - ((B.col >> 8) & 255)) + Math.abs((A.col >> 16) - (B.col >> 16)) < 40) continue;
       const ox = Math.min(A.bb[3], B.bb[3]) - Math.max(A.bb[0], B.bb[0]), oy = Math.min(A.bb[4], B.bb[4]) - Math.max(A.bb[1], B.bb[1]), oz = Math.min(A.bb[5], B.bb[5]) - Math.max(A.bb[2], B.bb[2]);
       if (ox < -1e-4 || oy < -1e-4 || oz < -1e-4) continue;
-      const dims = [ox, oy, oz].map((v) => Math.max(v, 0)).sort((a, b) => b - a); // hai chiều lớn nhất của phần chồng
+      // chiếu lên mặt phẳng toạ độ gần song song nhất (bỏ trục pháp tuyến lớn nhất): tường xiên xếp chồng chỉ chạm cạnh nhau thì phần chồng là 0
+      const N = A.n, bo = N[0] >= N[1] && N[0] >= N[2] ? 0 : N[1] >= N[2] ? 1 : 2, dims = [ox, oy, oz].filter((_, k) => k !== bo).map((v) => Math.max(v, 0)); dims[0] /= N[bo];
       if (dims[0] * dims[1] > 0.04) { const f = Math.min(A.ar, B.ar, dims[0] * dims[1]); fight += f; fights.push({ f: +f.toFixed(2), at: [Math.max(A.bb[0], B.bb[0]), Math.max(A.bb[1], B.bb[1]), Math.max(A.bb[2], B.bb[2])].map((v) => +v.toFixed(2)), to: [Math.min(A.bb[3], B.bb[3]), Math.min(A.bb[4], B.bb[4]), Math.min(A.bb[5], B.bb[5])].map((v) => +v.toFixed(2)) }); }
     }
   }

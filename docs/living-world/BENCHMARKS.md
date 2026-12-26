@@ -93,3 +93,58 @@ Lệnh vẽ và tam giác, đứng yên cùng máy quay, không kể người v�
 | Sát cửa giả nghi môn nội | +2, +17.830 | +3, +54.212 | **+5, +71.826** |
 
 Góc cuối nhảy cao vì một ô phố bên cạnh lọt vào rìa khung nhìn, ô ấy nay có hộp bao rộng hơn; tổng ở đó 404 nghìn, thấp hơn góc nặng nhất (448 nghìn). Tính cả người và xe thì chênh lệch dao động theo đám đông: có góc giảm 34 nghìn, có góc tăng 68 nghìn ở khung vẽ bóng đổ.
+
+## Vòng 7: từ quảng trường tới kem Tràng Tiền (25/12/2026)
+
+- Bản mốc: `6dd8271`, mã băm `db2e5110602f`. Bản cuối: `ab02a89`, mã băm `94d00baafa38`. Mã băm do `node tools/ban_dung.mjs <thư mục dist>` tính.
+- Vẽ bằng phần mềm SwiftShader, 4 nhân, không có card đồ hoạ: **không suy ra khung hình trên điện thoại từ các số này.**
+- Đủ từng góc, từng lượt: [vong-7/so-do.json](vong-7/so-do.json).
+
+### Lệnh vẽ và tam giác
+
+29 góc dọc tuyến, cùng máy quay ở hai bản. Trong ngoặc là chênh so với vòng 6. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp +18 lệnh, +60.000. **Mọi góc đều trong trần.**
+
+| Cách đo | Nhiều lệnh nhất | Tăng lệnh nhiều nhất | Nhiều tam giác nhất | Tăng tam giác nhiều nhất |
+|---|---|---|---|---|
+| Nhẹ, không người | `qt_bac` 82 (+2) | `hoa_phong_gan` +4 (tổng 78) | `bd_xa` 204.362 (−3.036) | `qt_bac` +14.457 (tổng 170.335) |
+| Đẹp, không người, khung không bóng | `qt_bac` 189 (+6) | `qt_bac` +6 (tổng 189) | `qt_bac` 361.114 (+29.311) | `qt_bac` +29.311 (tổng 361.114) |
+| Đẹp, không người, khung có bóng | `qt_bac` 240 (+7) | `bd_xa` +8 (tổng 234) | `nha_hat` 582.894 (+23.600) | `qt_bac` +38.657 (tổng 575.909) |
+| Đẹp, có người, khung không bóng | `qt_bac` 217 (+5) | `hoang_hon` +5 (tổng 208) | `qt_bac` 563.262 (+8.982) | `qt_dong` +22.782 (tổng 440.525) |
+| Đẹp, có người, khung có bóng | `qt_bac` 285 (+5) | `bd_xa` +8 (tổng 282) | `nha_hat` 958.658 (−18.342) | `qt_dong` +53.641 (tổng 800.291) |
+
+`node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --size=640x360 --vang` (bỏ `--vang` là kể cả người và xe).
+
+- Có người thì chênh lệch lẫn cả dao động của đám đông: `bd_nguoc` giảm 123.208 không phải nhờ tối ưu. Muốn biết công trình mới tốn bao nhiêu thì đọc dòng không người.
+- Góc `qt_dai` lệch máy quay tới 2 m giữa hai bản, vì mặt bằng quảng trường khác đi. Con số ở góc ấy chỉ gần đúng.
+
+### Vào chơi
+
+| | Nhẹ 390×844, 9 lượt | Đẹp 1280×720, 5 lượt |
+|---|---|---|
+| Nút Bắt đầu bấm được | 10,81 → 10,92 s (+1,0%) | 13,59 → 13,20 s (−2,9%) |
+| Điều khiển được | 11,21 → 11,29 s (+0,7%) | 15,35 → 15,06 s (−1,9%) |
+
+`node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --lan=9`. Hai bản đo xen kẽ, đảo thứ tự sau mỗi lượt. Trần là +10%.
+
+Dữ liệu phải tải trước khi điều khiển được: 2.683 → 2.704 KB nén (**+21 KB**, trần 150). Cả thư mục game: 3.323 → 3.344 KB, là tổng thư mục chứ không phải số phải tải lúc mở.
+
+### Chạy nhanh ba vòng
+
+Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba lượt đầu của tuyến phố và cả tuyến hồ đo ở bản `1c6deddf`, trước lần sửa người né máy quay; ba lượt sau của tuyến phố đo ở bản `55967f32`, chỉ khác bản cuối ở màu và pháp tuyến của lõi tán cây. Các số này không đo lại trên bản cuối.
+
+| | Phố, Đẹp | Phố, Nhẹ | Băng qua hồ, Đẹp | Băng qua hồ, Nhẹ |
+|---|---|---|---|---|
+| JS đứng yên, p50 (ms) | 3,2 → 3,4 | 1,8 → 2 | 2,7 → 2,8 | 1,9 → 1,9 |
+| JS đứng yên, p99 | 6,4 → 6,8 | 4,2 → 4,2 | 6,4 → 6 | 3,9 → 4 |
+| JS chạy nhanh, p50 | 3,4 → 3,1 | 2,2 → 2,3 | 2,4 → 2,4 | 1,9 → 1,8 |
+| JS chạy nhanh, p99 | 10,5 → 10,1 | 7,3 → 7 | 8,4 → 7,9 | 5,9 → 5,4 |
+| Khung hình đầu tiên (s) | 16,4 → 16,5 | 12,3 → 13,6 | 17,1 → 16,8 | 12,3 → 12,7 |
+| Nạp xong mọi ô quanh người chơi (s) | 46,9 → 46,1 | 14,0 → 15,3 | 52,8 → 51,4 | 13,7 → 13,9 |
+| Bộ nhớ JS sau vòng ba (MB) | 189 → 192 | 97 → 99 | 186 → 189 | 99 → 102 |
+| Bộ nhớ JS cao nhất | 269 → 277 | 172 → 176 | 260 → 266 | 161 → 159 |
+
+`node tools/bench.mjs --dist=<bản> --q=… --size=… --laps=3 [--at=122.5,-270.5]`
+
+- Phố mức Nhẹ: khung đầu tiên chậm hơn 10,7%, nạp xong mọi ô chậm hơn 9,6%. Ba lượt sau, đảo thứ tự hai bản, thì còn 6,3% và 5,2%. Hai mốc này đến sau lúc điều khiển được. Có thể chậm hơn thật, các lượt còn chồng lên nhau nên chưa chắc.
+- JS chênh trong dao động giữa các lượt của cùng một bản.
+- Bộ nhớ sau vòng ba tăng 2 đến 3 MB và không phình theo vòng.

@@ -45,9 +45,9 @@ Cập nhật 24/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 ## Trục Hồ Gươm (chi tiết ở HO-GUOM.md)
 
 - Hồ sơ di tích chỉ đọc được qua đoạn trích của công cụ tìm kiếm. Chỗ đứng của nghi môn nội, cao độ các nóc đền, cách xếp tám cột đình và toàn bộ gờ, ban công mặt phố là ước lượng.
-- Điểm đóng dấu đền Ngọc Sơn (23,8; −221,3) nay nằm trong nhà tả vu. Bán kính 16 m nên đứng ngoài sân vẫn đóng dấu được, nhưng cột sáng chỉ chỗ mọc lên từ mái nhà. Chưa dời vì đó là dữ liệu của hộ chiếu.
+- Vòng 7 đã sửa: mốc chỉ đường đền Ngọc Sơn nằm trên mái, xuống xe bị đặt sang phía nước, liễu che Tháp Rùa ở chỗ ngắm quen. Người dừng chân che máy quay ở đầu cầu nay xích sang bên sau hai giây. Chi tiết ở ROUND-LOG.md.
+- Chữ trên Tháp Hòa Phong để trống; hình đài phun, chậu và ghế ở quảng trường là giả định; cạnh mặt đồng hồ Bưu điện chỉ có một nguồn.
+- Nhà hàng Thủy Tạ (−110; −259) vẫn là khối nhà thường.
 - Bóng trên nước của đình, đền, Đắc Nguyệt và Tháp Bút là hình thay thế đơn giản, không soi cây và người. Mức Nhẹ chỉ có bóng cầu.
-- Đoàn khách tham quan hay đứng chắn ngay trước máy quay ở Đài Nghiên và đầu cầu. Có từ trước.
-- Chỗ đứng quen để ngắm Tháp Rùa bên bờ tây (−69,5; 123,8) bị cành liễu che một phần. Có từ trước; khoảnh khắc «Tháp Rùa trong sương» vẫn nhận.
 - Trình duyệt lấy mất rồi trả lại ngữ cảnh WebGL: cảnh vẽ lại được, không lỗi, nhưng lớp lá rụng trên mặt đất không hiện lại. Bản cũ cũng vậy. Đi chỗ khác rồi quay về có hiện lại không thì chưa thử.
-- Trên phố Đồng Xuân, quanh (−263 tới −331; −988,6), có một đoạn chắn vô hình; xuống xe sát mép hồ có thể bị đặt sang phía nước. Hai lỗi này có từ bản 5, chưa sửa ở đợt này.
+- Trên phố Đồng Xuân, quanh (−263 tới −331; −988,6), có một đoạn chắn vô hình. Có từ bản 5, vòng 7 chưa đụng tới.

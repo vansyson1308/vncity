@@ -8,6 +8,7 @@ import path from 'node:path';
 import { launch } from './postcards.mjs';
 import { Buffer } from 'node:buffer';
 import { openGame, pilot } from './ride_lib.mjs';
+import { banDung } from './ban_dung.mjs';
 
 const B = [83.5, -215.5], D = [-0.99524, -0.09736]; // đầu cầu phía bờ, hướng tim cầu ra đảo (world/landmarks/sites.js)
 const cau = (d, l = 0) => `${(B[0] + D[0] * d - D[1] * l).toFixed(2)},${(B[1] + D[1] * d + D[0] * l).toFixed(2)}`, RA = -1.668, VE = 1.4734;
@@ -25,6 +26,27 @@ export const GOC = {
   gam_cau: 'h=9&at=85.2,-206.6&yaw=-2.1&pitch=-0.02',
   sau_dac_nguyet: 'h=16&at=32.7,-220.5&yaw=-0.75&pitch=0.02',
   san_dong: 'h=9&at=35.9,-207&yaw=-1.75&pitch=0',
+  // vòng 7: sân đông nhìn chiều ngược lại, và lệch hai bên lối đi 2 m
+  san_dong_nguoc: 'h=9&at=35.9,-207&yaw=1.39&pitch=0',
+  san_dong_bac: 'h=9&at=35.5,-209&yaw=-1.75&pitch=0',
+  san_dong_nam: 'h=9&at=36.3,-205&yaw=-1.75&pitch=0',
+  san_dong_xuong: 'h=9&at=35.2,-212&yaw=-0.1&pitch=0',
+  san_dong_len: 'h=9&at=33.4,-198&yaw=3.0&pitch=0',
+  // vòng 7: cụm Bưu điện và Tháp Hòa Phong
+  hoa_phong_cheo: 'h=16&at=109,268&yaw=1.6&pitch=-0.1',
+  hoa_phong_gan: 'h=9&at=111.4,279&yaw=2.55&pitch=-0.02',
+  hoa_phong_chan: 'h=9&first&at=112,268.4&yaw=0.95&pitch=0.05',
+  qua_vom: 'h=16&first&at=121.5,273.3&yaw=-1.7&pitch=0',
+  bd_nguoc: 'h=9&at=132,257&yaw=-0.83&pitch=0.02',
+  bd_sanh: 'h=16&at=136.5,239.5&yaw=1.436&pitch=-0.1',
+  bd_can: 'h=16&first&at=139.4,247.2&yaw=2.3&pitch=0.02',
+  bd_xa: 'h=16&at=112,345&yaw=2.82&pitch=-0.05',
+  bd_bac: 'h=16&at=114,212&yaw=0.75&pitch=-0.12',
+  qt_bac: 'h=16&at=-88,-395&yaw=0.4&pitch=-0.05', qt_ho: 'h=16&at=-60,-324&yaw=3.4&pitch=-0.05', qt_dai: 'h=16&at=-66,-337&yaw=-2.4&pitch=-0.12', qt_dong: 'h=16&at=60,-318&yaw=1.9&pitch=0', nha_hat: 'h=16&at=101,-318&yaw=1.95&pitch=0.05', nha_hat_dem: 'h=19.5&at=88,-311&yaw=1.95&pitch=0.05',
+  plaza_goc: 'h=16&at=95,385&yaw=0.75&pitch=0.05', plaza_khay: 'h=16&at=60,372&yaw=1.35&pitch=0.03', plaza_dem: 'h=19.5&at=95,385&yaw=0.75&pitch=0.05', kem: 'h=16&at=160,384&yaw=1.3&pitch=0', dong_ho: 'h=17.75&first&at=128,252&yaw=2.1&pitch=-0.72&zoom=0.5',
+  bd_dem: 'h=19.5&at=109,268&yaw=1.6&pitch=-0.1',
+  khay_re: 'h=16&at=84,352.5&yaw=0.55&pitch=-0.04', // đang đi trên Hàng Khay, sắp rẽ sang Tràng Tiền
+  mua_phong: 'h=16&wx=rain&at=109,268&yaw=1.6&pitch=-0.1', mua_nha_hat: 'h=19.5&wx=rain&at=88,-311&yaw=1.95&pitch=0.05', mua_plaza: 'h=19.5&wx=rain&at=95,385&yaw=0.75&pitch=0.05', mua_quang_truong: 'h=19.5&wx=rain&at=-66,-337&yaw=-2.4&pitch=-0.12',
   mat_nam: 'h=10&at=22.6,-195&yaw=3.29&pitch=0',
   dinh_gan: 'h=9&at=31.6,-187.6&yaw=-1.5&pitch=0.02',
   dinh_nam: 'h=16&at=13.9,-193&yaw=1.05&pitch=0.02',
@@ -71,6 +93,7 @@ async function anh() {
         return { may: [r(c.position.x), r(c.position.y), r(c.position.z)], fov: r(c.fov), minh: [r(g.player.pos.x), r(g.player.y), r(g.player.pos.z)], calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, tinh: T, khong: K[0], bong: K.at(-1) }; }, 'vang' in opt);
     } catch (e) { page.loi.push(e.message.split('\n')[0]); } console.log(k.padEnd(15), JSON.stringify(may[k] || null), page.loi.length ? 'LỖI ' + page.loi.join(' | ') : ''); await page.context().close(); }
     await close(); }));
+  may._ban = { ...banDung(opt.dist), lenh: `node tools/ho_guom_check.mjs ${args.join(' ')}`, ghi_chu: 'may: máy quay thật sau va chạm; khong/bong: [lệnh vẽ, tam giác] ở khung không vẽ và có vẽ bóng đổ; tinh: chỉ phố, cây, công trình' }; // ma_nguon là HEAD lúc chụp, bam là nội dung bản dựng
   fs.writeFileSync(path.join(out, 'may.json'), JSON.stringify(may, null, 1));
 }
 
@@ -117,13 +140,20 @@ const BAI = {
       const r = await p.evaluate(async ([x, z]) => { const g = window.__game; window.__norender = false; g.player.teleport(x, z); await new Promise((q) => setTimeout(q, 1500)); let den = 0, gan = 9; for (let k = 0; k < 12; k++) { g.cam.yaw = (k / 12) * 6.2832; g.input.lastLook = performance.now(); den = Math.max(den, await window.__dark()); gan = Math.min(gan, g.cam.close); } return { den, gan, y: g.player.y, at: [g.player.pos.x, g.player.pos.z] }; }, [x, z]);
       dung(r.den < 0.5, `xoay 360° ${ten}: khung tối nhất ${(r.den * 100).toFixed(0)}% điểm đen, máy quay gần nhất ${r.gan.toFixed(2)} m, y ${r.y.toFixed(2)}`); } return p.loi;
   },
-  async va({ url, browser }) {
-    const p = await mo(browser, url, 'q=low&h=10&at=30,-196'); await gan(p);
-    const r = await p.evaluate(async () => { const g = window.__game, S = (id) => g.sites.find((s) => s.id === id); window.__norender = true; const out = []; const W = (s, x, z) => [s.x + Math.cos(s.yaw) * x + Math.sin(s.yaw) * z, s.z - Math.sin(s.yaw) * x + Math.cos(s.yaw) * z];
-      const day = async (ten, [x, z], [tx, tz], ms = 1300) => { g.player.teleport(x, z, 0, false); await new Promise((q) => setTimeout(q, 120)); await window.__push(Math.atan2(tx - x, tz - z), ms, false); const q = g.player.pos; out.push({ ten, at: [q.x, q.z], con: Math.hypot(q.x - tx, q.z - tz), nuoc: g.world.water.some((w) => { const I = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }; return I(w.p, q.x, q.z) && !(w.holes || []).some((h) => I(h, q.x, q.z)); }) }); };
-      const d = S('dinh_tran_ba'), t = S('den_ngoc_son_dien'), n = S('ngoc_son_gate'); for (const a of [-1, 1]) for (const b of [-1, 1]) await day('cột ngoài đình', W(d, a * 2.95, b * 3.5 - b * 1.6), W(d, a * 2.95, b * 3.5));
-      await day('mép nền đình phía đông', W(d, 5.2, 0), W(d, 0, 0)); await day('cửa tiền tế', W(t, 0.8, 11.6), W(t, 0.8, 8)); await day('cửa giả nghi môn nội', W(n, 3.4, -11.5), W(n, 3.4, -13.4)); await day('kè nam đảo', [29, -183.5], [29, -170], 2200); await day('kè bờ hồ', [97, -203.6], [90, -190], 2200); return out; });
-    for (const q of r) dung(q.con > 0.3 && !q.nuoc, `tì vào ${q.ten}: dừng cách tâm vật ${q.con.toFixed(2)} m, ${q.nuoc ? 'RƠI XUỐNG NƯỚC' : 'vẫn trên bờ'}`); return p.loi;
+  // Tì vào vật rồi giữ phím: phải thật sự tới sát mặt vật, dừng ở đúng phía, từng bước đều không lọt sang bên kia. Bước theo nhịp của bài nên máy chậm không được tính là "đã chặn".
+  async va() {
+    const { page: p, errs, close } = await openGame('q=low&h=10&wx=clear&at=30,-196', { w: 640, h: 360 }); try {
+    const r = await p.evaluate(() => { const g = window.__game, S = (id) => g.sites.find((s) => s.id === id), out = [], nuoc = (x, z) => g.nav.isWater(x, z) && !g.nav.deckAt(x, z, 0); const W = (s, x, z) => [s.x + Math.cos(s.yaw) * x + Math.sin(s.yaw) * z, s.z - Math.sin(s.yaw) * x + Math.cos(s.yaw) * z];
+      // mat: khoảng cách từ chỗ xuất phát tới mặt vật, đo bằng tia của bản đồ va chạm, hoặc tới mép nước, độc lập với việc người có tới đó không
+      const day = (ten, [x, z], [tx, tz], s = 2.4, loai = 'vat', phim = 'w') => { g.player.teleport(x, z, 0, false); window.__keys(''); window.__step(4, 1 / 30); x = g.player.pos.x; z = g.player.pos.z; const L = Math.hypot(tx - x, tz - z), dx = (tx - x) / L, dz = (tz - z) / L, y = g.player.y; let mat = null;
+        if (loai === 'nuoc') { for (let d = 0; d < 14; d += 0.02) if (nuoc(x + dx * d, z + dz * d)) { mat = d; break; } } else if (loai === 'bac') { for (let d = 0; d < 9; d += 0.02) if (g.nav.groundY(x + dx * d, z + dz * d, y + 0.6) > y + 0.3) { mat = d; break; } } else if (loai === 'vat') { const h = g.nav.raycast(x, z, dx, dz, 9, y + 1); mat = h < 9 ? h : null; }
+        const buoc = []; let uot = 0; for (let i = 0; i < Math.round(s * 30); i++) { g.cam.yaw = Math.atan2(dx, dz) + Math.PI; g.input.lastLook = performance.now(); window.__keys(phim); window.__step(1, 1 / 30); const q = g.player.pos; buoc.push([(q.x - x) * dx + (q.z - z) * dz, (q.x - x) * -dz + (q.z - z) * dx]); if (nuoc(q.x, q.z)) uot++; } window.__keys('');
+        out.push({ ten, loai, phim, mat, toi: Math.max(...buoc.map((b) => b[0])), cuoi: buoc.at(-1)[0], ngang: buoc.at(-1)[1], uot, dai: Math.hypot(...buoc.at(-1)) }); };
+      const d = S('dinh_tran_ba'), t = S('den_ngoc_son_dien'), n = S('ngoc_son_gate'); for (const a of [-1, 1]) for (const b of [-1, 1]) day(`cột ngoài đình (${a}, ${b})`, W(d, a * 2.95, b * 3.5 - b * 1.6), W(d, a * 2.95, b * 3.5));
+      day('mép nền đình phía đông', W(d, 5.2, 0), W(d, 0, 0), 2.4, 'bac'); day('cửa tiền tế', W(t, 0.8, 11.6), W(t, 0.8, 8)); day('cửa giả nghi môn nội', W(n, 3.4, -11.5), W(n, 3.4, -13.4)); day('kè nam đảo', [29, -183.5], [29, -170], 3, 'nuoc'); day('kè bờ hồ', [97, -203.6], [90, -190], 4, 'nuoc');
+      day('đối chứng, không bấm phím', [35.9, -207], [35.9, -200], 2, 'yen', ''); day('đối chứng, cùng phím ấy ở chỗ trống', [35.9, -207], [35.2, -212], 2, 'trong'); day('đi song song mép kè', [100.5, -203], [100.5 + 7, -203 + 9], 3, 'trong'); return out; });
+    for (const q of r) { const m = `${q.ten}: `; if (q.loai === 'yen') dung(q.dai < 0.03, `${m}người đứng yên, lệch ${q.dai.toFixed(3)} m`); else if (q.loai === 'trong') dung(q.cuoi > 2.2 && !q.uot, `${m}đi được ${q.cuoi.toFixed(2)} m, không vướng, không ướt`);
+      else dung(q.mat !== null && !q.uot && q.toi <= q.mat - 0.05 && q.toi >= q.mat - 0.75 && (q.mat < 0.8 || q.toi > 0.3), `${m}mặt vật cách ${q.mat === null ? '? (không thấy vật)' : q.mat.toFixed(2)} m, đi xa nhất ${q.toi.toFixed(2)} m, dừng còn ${(q.mat - q.toi).toFixed(2)} m, đúng phía, ${q.uot ? 'RƠI XUỐNG NƯỚC' : 'không ướt'}`); } return errs; } finally { await close(); }
   },
   async khoanhkhac({ url, browser }) {
     for (const [id, q] of [['thap_rua_suong', 'h=6.3&wx=mist&at=-69.5,123.8&yaw=1.834&pitch=0.03'], ['the_huc_den', 'h=17.9&at=101,-231.4&yaw=-1.22&pitch=0.02']]) { const p = await mo(browser, url, `q=low&${q}`, [640, 360]); await ve(p, 6);
@@ -141,8 +171,8 @@ const BAI = {
     console.table(r.map(({ hien, ...q }) => q)); const a = r[1], b = r.at(-1); dung(new Set(r.map((q) => q.hien)).size === 1 && r[0].hien.split(',').length === 4 && !/:0/.test(r[0].hien), `ra vào ba vòng: bốn công trình đều hiện đúng một bản (${a.hien})`); dung(Math.abs(b.geo - a.geo) <= 6 && b.tex <= a.tex + 2, `sau vòng khởi động, hai vòng nữa không phình: hình học ${a.geo} → ${b.geo}, texture ${a.tex} → ${b.tex}, bộ nhớ JS ${a.heap} → ${b.heap} MB`); return p.loi;
   },
   async muc({ url, browser }) {
-    const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } }), p = await ctx.newPage(), loi = []; p.on('pageerror', (e) => loi.push(e.message)); p.on('dialog', (d) => d.accept()); await p.goto(`${url}?shot&dpr=1&q=low&h=10&at=35.9,-207`); const san = () => p.waitForFunction(() => window.__ready === true, null, { timeout: 200000 }); await san();
-    for (const q of ['medium', 'high', 'low']) { await p.evaluate((q) => { window.__cu = 1; window.__norender = true; document.querySelector(`#s-quality button[data-q="${q}"]`).click(); }, q); await p.waitForFunction(() => !window.__cu, null, { timeout: 60000 }); await san(); const r = await p.evaluate(() => { const g = window.__game; return [localStorage.getItem('hn-quality'), g.landmarks.filter((l) => /dinh_tran|son_dien/.test(l.mesh.name)).length, g.nav.floors.length, g.R.r.getContext().getError()]; }); dung(r[0] === q && r[1] === 2 && r[2] === 2 && r[3] === 0, `đổi sang ${q} bằng nút Cài đặt: đình và đền có mặt, nền đi được, không lỗi WebGL`); } await ctx.close(); return loi;
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } }), p = await ctx.newPage(), loi = []; p.on('pageerror', (e) => loi.push(e.message)); p.on('dialog', (d) => d.accept()); await p.goto(`${url}?shot&dpr=1&q=low&h=10&at=35.9,-207`); const san = () => p.waitForFunction(() => window.__ready === true, null, { timeout: 200000 }); await san(); const nen = () => p.evaluate(() => { const g = window.__game; return g.sites.filter((s) => s.floor).map((s) => { const [a, b, c, d] = s.floor.reduce((m, q) => (q[4] > m[4] ? q : m)), x = (a + c) / 2, z = (b + d) / 2, k = Math.cos(s.yaw), n = Math.sin(s.yaw); return `${s.id}:${g.nav.groundY(s.x + x * k + z * n, s.z - x * n + z * k, 9).toFixed(2)}`; }).join(' '); }), nen0 = await nen();
+    for (const q of ['medium', 'high', 'low']) { await p.evaluate((q) => { window.__cu = 1; window.__norender = true; document.querySelector(`#s-quality button[data-q="${q}"]`).click(); }, q); await p.waitForFunction(() => !window.__cu, null, { timeout: 60000 }); await san(); const r = await p.evaluate(() => { const g = window.__game; return [localStorage.getItem('hn-quality'), g.landmarks.filter((l) => /dinh_tran|son_dien/.test(l.mesh.name)).length, new Set(g.nav.floors.map((f) => `${f.x},${f.z}`)).size === g.nav.floors.length, g.R.r.getContext().getError()]; }), n1 = await nen(); dung(r[0] === q && r[1] === 2 && r[2] && n1 === nen0 && /den_ngoc_son|dinh/.test(nen0) && r[3] === 0, `đổi sang ${q} bằng nút Cài đặt: đình và đền có mặt, mọi nền cao còn đúng và không trùng (${n1}), không lỗi WebGL`); } await ctx.close(); return loi;
   },
   // trình duyệt lấy mất ngữ cảnh WebGL rồi trả lại (điện thoại chuyển ứng dụng): hình phải vẽ lại được
   async gl({ url, browser }) {
