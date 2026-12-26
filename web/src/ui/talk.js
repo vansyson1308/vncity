@@ -21,14 +21,15 @@ export class Talk {
     $('talk').addEventListener('click', (e) => { if (e.target.closest('#talk-skip')) { this.skipping = true; this.next(); } else if (!e.target.closest('button')) this.next(); });
     addEventListener('keydown', (e) => { if (!this.open || !this.picks || !/^[1-4]$/.test(e.key)) return; const b = this.picks[+e.key - 1]; if (b) b.click(); });
   }
+  // Câu vừa hiện thì 220 ms đầu chưa nhận bấm (chống bấm đúp nuốt mất câu). Dòng chỉ dẫn ở góc hộp đậm lên đúng lúc ấy (ui.css, #talk-more), nên nhìn là biết bấm được chưa
   next() { if (!this.open || this.picks || !this.go || performance.now() - this.at < 220) return; const g = this.go; this.go = null; g(); }
   name(who, L) { return at([WHO[who][1], WHO[who][2]], L); }
   // hiện một lượt; trả về giá trị nút đã chọn nếu có lựa chọn
   async say([who, vi, en, x = {}], last = false) {
     if (this.skipping && !x.cho) return null; this.open = true; const L = lang(), box = $('talk'), W = WHO[who], pic = $('talk-pic'), ch = $('talk-cho'); box.classList.remove('hidden');
-    box.className = `paper who-${who}${x.big ? ' big' : ''}${x.think ? ' think' : ''}`; $('talk-face').textContent = W[0]; $('talk-who').textContent = this.name(who, L); $('talk-text').textContent = L === 'en' ? en : vi; $('talk-text').style.animation = 'none'; void box.offsetWidth; $('talk-text').style.animation = '';
+    box.className = `paper who-${who}${x.big ? ' big' : ''}${x.think ? ' think' : ''}`; $('talk-face').textContent = W[0]; $('talk-who').textContent = this.name(who, L); $('talk-text').textContent = L === 'en' ? en : vi; for (const k of ['talk-text', 'talk-more']) $(k).style.animation = 'none'; void box.offsetWidth; for (const k of ['talk-text', 'talk-more']) $(k).style.animation = '';
     pic.innerHTML = ''; if (x.k !== undefined) { if (x.side === 'pair') pic.append(print(x.k, 'old'), print(x.k, 'mine')); else pic.append(print(x.k, x.side || 'old')); } pic.classList.toggle('hidden', x.k === undefined);
-    ch.innerHTML = ''; this.picks = null; $('talk-more').classList.toggle('hidden', !!x.cho); $('talk-more').textContent = last ? '■' : '▸'; $('talk-skip').classList.toggle('hidden', !!x.cho); $('talk-skip').textContent = T('skip'); this.at = performance.now(); if (this.audio && who !== 'giay') this.audio.click();
+    ch.innerHTML = ''; this.picks = null; $('talk-more').classList.toggle('hidden', !!x.cho); $('talk-more').textContent = T(this.input.device === 'touch' ? (last ? 't_endT' : 't_nextT') : last ? 't_end' : 't_next'); $('talk-skip').classList.toggle('hidden', !!x.cho); $('talk-skip').textContent = T('skip'); this.at = performance.now(); if (this.audio && who !== 'giay') this.audio.click();
     if (x.cho) { this.skipping = false; if (document.pointerLockElement) document.exitPointerLock(); return new Promise((res) => { this.picks = x.cho.map(([v, e2, , val], i) => { const b = el('button', 'ghost', `${this.input.touch ? '' : `${i + 1}. `}${L === 'en' ? e2 : v}`); b.addEventListener('click', () => { this.picks = null; res(val); }); ch.append(b); return b; }); ch.tabIndex = -1; ch.focus({ preventScroll: true }); }); }
     await new Promise((r) => { this.go = r; }); return null;
   }

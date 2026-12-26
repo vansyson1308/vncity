@@ -141,7 +141,7 @@ html.tuong-phan .chip, html.tuong-phan .round, html.tuong-phan #toast, html.tuon
 /* ----- truyện: bảng thoại, tấm ảnh, soi ảnh cũ, phong bì, bưu thiếp ----- */
 #talk { position: fixed; z-index: 24; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); box-sizing: border-box; display: flex; gap: 16px; align-items: center; min-height: 124px; padding: 16px 20px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #talk-body { flex: 1; min-width: 0; } .talkhead { display: flex; align-items: center; gap: 8px; } #talk-face { font-size: calc(24px * var(--fs)); } #talk-who { color: var(--ink); font-size: calc(14px * var(--fs)); } #talk-text { margin: 6px 26px 0 0; font-size: calc(19px * var(--fs)); line-height: 1.45; animation: says .28s ease-out; } @keyframes says { from { opacity: 0; transform: translateY(5px); } }
-#talk-more { position: absolute; right: 18px; bottom: 12px; color: var(--ink); font-size: calc(18px * var(--fs)); animation: blink 1.4s infinite; } @keyframes blink { 50% { opacity: .25; } } #talk-skip { position: absolute; right: 10px; top: 8px; font-size: calc(12px * var(--fs)); padding: 7px 11px; opacity: .6; background: none; }
+#talk-more { position: absolute; right: 18px; bottom: 12px; color: var(--ink); font-weight: 600; font-size: calc(13px * var(--fs)); animation: bam-duoc .14s .22s both; } @keyframes bam-duoc { from { opacity: .28; } } #talk-skip { position: absolute; right: 10px; top: 8px; font-size: calc(12px * var(--fs)); padding: 7px 11px; opacity: .6; background: none; }
 #talk-cho { outline: none; display: flex; gap: 10px; flex-wrap: wrap; } #talk-cho:not(:empty) { margin-top: 12px; } #talk-cho button { background: var(--ink); color: #fff; min-height: 44px; font-size: calc(15.5px * var(--fs)); }
 #talk.who-giay #talk-text { font-style: italic; color: #1b2f63; font-size: calc(20px * var(--fs)); } #talk.who-giay .talkhead { display: none; } #talk.think #talk-text { font-style: italic; color: var(--muted); }
 #talk-pic { display: flex; gap: 8px; flex: none; } #talk-pic .print { width: 132px; } #talk.big { flex-direction: column; align-items: stretch; } #talk.big #talk-pic { justify-content: center; } #talk.big #talk-pic .print { width: min(46vh, 78vw, 420px); }
@@ -169,8 +169,8 @@ html.may-cham #wait { left: 50%; width: min(94vw, 760px); }
 /* ngón tay cần chỗ: nút nào cũng cao ít nhất 40 điểm ảnh */
 @media (pointer: coarse) { .ghost.small, .primary.small, #wait button, #talk-skip, #topleft button.chip { min-height: 44px; } #talk-skip { padding: 9px 14px; opacity: .75; } }
 /* máy đặt "giảm chuyển động": hiện thẳng trạng thái cuối, thôi nhấp nháy */
-@media (prefers-reduced-motion: reduce) { #talk-text, #talk-more, #b-env.new, .lantern, #toast, #card { animation: none !important; } .print.dot img { animation-duration: .01s; } #soi-img { transition: none; } }
-@media (max-width: 640px) { #talk-skip { top: auto; right: 42px; bottom: 7px; } #talk-text { margin: 6px 0 20px; } }
+@media (prefers-reduced-motion: reduce) { #talk-text, #b-env.new, .lantern, #toast, #card { animation: none !important; } .print.dot img { animation-duration: .01s; } #soi-img { transition: none; } }
+@media (max-width: 640px) { #talk-skip { top: auto; right: auto; left: 8px; bottom: 4px; } #talk-text { margin: 6px 0 20px; } }
 #talk-pic .print.back { width: 170px; aspect-ratio: auto; min-height: 132px; }
 
 /* trò chuyện với người phố: mẩu giấy nhẹ ở cuối màn hình, bong bóng thoại trên đầu người, sổ người quen */
