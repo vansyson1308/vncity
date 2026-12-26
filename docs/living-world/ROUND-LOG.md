@@ -287,9 +287,36 @@ Bản `8913406` lại đỏ một mục trên CI: `oto_vong`, ô tô biến mấ
 
 Trên CI: `100fd5e` đỏ, `a6bf251` xanh trọn nhưng bị thay vì còn lỗi xe, `8913406` đỏ ở `oto_vong`. Kết quả của SHA cuối ghi ở PR, không ghi ở đây vì sửa trang này là đổi SHA. Không đo lại góc nhìn: từ bản đã đo tới bản cuối không có thay đổi giao diện hay mã vẽ.
 
+### R9.2: lượt `main` đỏ sau khi gộp PR 31
+
+Gộp xong `6ee86bd` (CI xanh), lượt `main` trên `bb52861` đỏ ở `dem_mua`: đụng hạn 1.500 giây lúc đi chiều về. Bước chặn phát hành chạy thật lần đầu và làm đúng việc: trang vẫn là bản vòng 8.
+
+**Em đã bỏ sót một dấu hiệu.** Trong lượt PR xanh trước khi gộp, `dem_mua` mất 1.227 giây, gấp ba lần hai lượt trước. Số ấy có trong nhật ký, em không báo.
+
+| Bài đỏ | Quan sát | Nguyên nhân | Sửa | Kiểm lại |
+|---|---|---|---|---|
+| `dem_mua` hết giờ (`main`) | Cùng một bản dựng: 361, 1.227, rồi trên 1.500 giây. Thêm số đo nhịp rồi chạy lại trên CI: bước game vẫn 3 tới 8 ms, không đợi ô phố, nhưng mỗi lần trả lượt cho trình duyệt mất 0,1 tới 4,9 giây | **Trình duyệt của CI.** Máy dựng chạy Chromium đầy đủ, CI để mặc định nên chạy `chrome-headless-shell`. `dem_mua` cầm chuột, game xin khóa con trỏ, và ở bản rút gọn thì từ lúc khóa được mỗi lần trả lượt chậm hẳn. Đối chứng trên máy dựng: bản rút gọn 105 ms, chặn khóa còn 16 ms; Chromium đầy đủ có khóa vẫn 18 ms; tắt tiếng không đổi gì | Mọi công cụ mở Chromium đầy đủ (`channel: 'chromium'`). Không nới hạn, không bỏ bài | Trên máy dựng, chạy chung với hai bài khác: 90 giây |
+| `oto_vong` (PR 32) | Ô tô đứng kề hông rồi đẩy Minh đi 2,8 m | **Lỗi game, có từ trước vòng 9.** Xe vòng qua người xong, hoặc đợi đèn đỏ ngay cạnh người, thì muốn về làn. Phép hỏi "có vướng ai không" chỉ tính lúc mũi xe tới nơi, nên khi thân xe đang kề hông người thì nó trả lời là không vướng | `Flow.ep()`: chưa qua hết đuôi thì không dạt về phía người (`traffic-flow.js`) | Bài mới `xe_cho.mjs ep`, hai hạt: mỗi hạt 32 xe, bản trước ép 27, đẩy tới 1,75 m; bản sửa ép 0 |
+| `xe`, mục `thu7mua` (PR 32) | Chợ mở lại mà không thấy xe nào qua | **Lỗi bài thử.** Phố mở thật, 0/21 đoạn còn rào, nhưng nửa đêm mưa thì 35 tới 45 giây mới có một xe, mà bài chỉ nhìn 100 giây: cứ chừng mười hai lượt lại có một lượt không thấy | Bài kiểm thẳng cờ rào (chặt hơn trước) và nhìn tới 10 phút | Ba hạt đạt: thấy ba xe sau 17, 29 và 95 giây |
+
+**10. Máy dựng và CI phải chạy cùng một trình duyệt.** Quan sát: mất ba lượt CI đi tìm một chỗ chậm không bao giờ có ở máy dựng. Đổi từ vòng sau: bài xanh mà lâu gấp đôi lần trước thì coi là có chuyện, phải nói ra trước khi xin gộp.
+
+#### Lệnh đã chạy trên bản cuối `0b2cbe82…`
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `npm run build`, `ban_dung.mjs`, `luong_ci.mjs` | thoát 0 |
+| `r9.mjs --jobs=3` | 15/15 bài, 143/143 mục |
+| `pho_co_r8.mjs --jobs=3` | 19/19 bài, 235/235 mục |
+| `pho_co_r8.mjs oto_vong`, thêm hạt 31 và 77 | đạt |
+| `xe_cho.mjs le rao khe mat giao ep thu7mua --hat=20011,31,77` | 21/21 phiên |
+| `npm test` | thoát 0 |
+
+`bo_ho_r7`, `accept`, `life` và kết quả CI của SHA cuối ghi ở PR. Không đo lại góc nhìn và dung lượng: chỉ đổi luật lái xe, không đổi hình hay mã vẽ.
+
 ### Ba kết luận
 
-1. **Xác nhận kỹ thuật: đạt trên máy dựng**, sau ba lượt CI, hai lượt đỏ. Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, ba hạt cho phố cổ, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
+1. **Xác nhận kỹ thuật: đạt trên máy dựng**, sau ba lượt CI, hai lượt đỏ. Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, ba hạt cho phố cổ, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` đã chạy thật một lần và chặn đúng, xem R9.2.
 2. **Thử thiết bị: chưa có.** Bộ đo đã sẵn sàng và đã kiểm trên trình duyệt giả lập, nhưng chưa có số nào từ điện thoại thật.
 3. **Kết quả người chơi: chưa có.** Máy chơi đi được từ nút Bắt đầu tới ô mai, chợ rồi về hồ, cả theo lối lẫn theo mũi tên. Nó biết trước phải mở bản đồ và gõ tên chợ, nên không nói được người mới có làm được không.
 
@@ -300,7 +327,6 @@ Vì mục 2 và 3 còn trống nên vòng 9 **chưa hoàn tất toàn bộ**; ph
 | Mức | Việc | Ở đâu |
 |---|---|---|
 | **Cao** | Chưa đo máy thật, chưa có người mới chơi thử | [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md) |
-| Vừa | Bước chặn phát hành trên `main` chưa chạy thật | `.github/workflows/web.yml` |
 | Vừa | 14 cột sáng chỉ đường đứng sai chỗ, ngoài tuyến | `tools/mau/moc_can_xem.json` |
 | Nhẹ | Xe có sẵn trong phố lúc rào phần lớn biến mất khi khuất mắt | `traffic-flow.js` |
 | Nhẹ | Nhà quanh ngã rẽ cạnh chợ còn là tường trơn; nhà ngay góc Hàng Đào, Hàng Ngang chưa đổi | (−330; −1000), (−158; −584) |

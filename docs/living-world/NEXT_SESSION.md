@@ -26,6 +26,8 @@ Chuyến đầu tiên của người mới (vòng 9): `node tools/r9.mjs` chạy
 
 ## Bẫy đã dính, đừng dính lại
 
+- **Công cụ mới mở trình duyệt thì ghi `channel: 'chromium'`.** Để mặc định, CI chạy `chrome-headless-shell`, và từ lúc game khóa được con trỏ thì trang chậm đi nhiều lần. Muốn dựng lại: `CHROME_PATH=` trỏ vào bản rút gọn ấy.
+- **Xem cả số giây, không chỉ dấu ✓.** Bài xanh mà lâu gấp đôi lần trước là có chuyện: `dem_mua` từng xanh ở 1.227 giây rồi hỏng ngay lượt sau.
 - **Bài thử dời Minh thì phải dời luôn máy quay** (`cam._first = true; cam.update(...)`). Khung kế tiếp game còn hỏi tầm mắt ở chỗ cũ, xe khuất có thể bị gỡ.
 - **Bài chạy theo giờ thật thì đợi theo số khung và quãng đường**, không đợi theo giây: máy CI có lúc chỉ vẽ hai khung mỗi giây.
 - **Trong `Flow.move()`, đọc `a.route` sau `onward()`.** Xe có thể vừa nhận chuyến mới trong chính khung ấy.

@@ -29,7 +29,8 @@ export async function launch(dist = process.env.DIST || 'dist', more = [], { goc
     if (!p.startsWith(DIST) || !fs.existsSync(p)) { hoi.push(req.url); res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
   }).listen(0);
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] });
+  // channel 'chromium': bản Chromium đầy đủ, chạy ẩn. Không nói gì thì Playwright mở bản rút gọn chrome-headless-shell; ở bản ấy, game xin khóa con trỏ xong thì mỗi lần trang trả lượt cho trình duyệt mất trên 100 ms thay vì dưới 20, và bài dem_mua chạy 90 giây thành 25 phút.
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, channel: process.env.CHROME_PATH ? undefined : 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] });
   return { browser, url: `http://localhost:${server.address().port}${goc}`, close: async () => { await browser.close(); server.close(); } };
 }
 

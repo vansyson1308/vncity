@@ -68,7 +68,7 @@ Cập nhật 26/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - `?qc=r9` chỉ có tác dụng sau khi bản vòng 9 được đưa lên trang.
 - La bàn dựng lưới đường ở lần ghim đầu tiên: trên máy dựng mất chừng 0,1 giây, một lần cho cả phiên. Các lần tìm sau 1 tới 8 ms. Chưa biết trên điện thoại là bao lâu.
 - La bàn chỉ lối, không cấm lối: đi bộ vẫn được chỉ qua chợ đêm, và người đi xe vẫn tự chạy vào phố đi bộ được (game cho xe chậm lại).
-- Luồng kiểm mới đã chạy trên PR. Bước chặn (đỏ thì không lên trang) chỉ có ở `main` nên chưa thử thật.
+- Bước chặn (đỏ thì không lên trang) đã chạy thật ở lượt `main` của `bb52861`: `dem_mua` đỏ, trang giữ nguyên bản cũ.
 - Truyện, sau cảnh bà kể sang chiều: màn vừa sáng lại là lời mời đón bà hiện ngay, nên ai đang bấm E dồn thì lên xe luôn, chưa kịp đọc lời nhắc. Có từ trước vòng 9, chưa đổi vì đụng nhịp truyện. `story.mjs` mục f vì thế thỉnh thoảng đỏ khi máy bận.
 - Xe đi ra khỏi bản đồ ở cổng rìa có thể tan trước mắt nếu người chơi đứng ngay đó: một và hai xe trong 90 giây ở hai cổng đã thử. Giữ xe lại thì chúng dồn cứng ở cổng (13 xe), nên chưa đổi. Cổng gần chợ nhất cách 512 m.
 - Xe đã ở trong phố lúc rào thì phần lớn biến mất khi khuất mắt người chơi: 142 trên 145 xe ở chợ trong 15 phiên, 3 xe tự lái ra. Vòng 8 đã vậy, chưa đổi.

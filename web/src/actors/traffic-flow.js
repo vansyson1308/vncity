@@ -143,6 +143,12 @@ export class Flow {
     for (let i = Math.floor((mx - h) / 8), i1 = Math.floor((mx + h) / 8); i <= i1; i++) for (let j = Math.floor((mz - h) / 8); j <= j1; j++) for (let b = H[(i * 73 + j * 1021) & 2047]; b; b = b.nx) if (b !== a && b.gx === i && b.gz === j && (b.y - a.y < 2 && a.y - b.y < 2)) o.push(b); return o;
   }
 
+  // Thân xe còn kề hông người w mà dịch ngang D thì có ép vào họ không: tính quãng dạt được từ giờ tới khi đuôi qua hết. pass() không thấy việc này vì nó hỏi chỗ ngang lúc MŨI tới nơi.
+  ep(a, w, D) {
+    const T = TY[a.type], v = a.v; if (w.vat || w.l0 * D <= 0 || w.al > T.hl + w.r + 0.3 || w.al < -T.hl - w.r - 0.2) return false;
+    const t = (w.al + T.hl + w.r + 0.2) / Math.max(v, 0.4), m = Math.min(Math.abs(D), Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + v * 0.3)) * t); return m > 0.02 && Math.abs(w.l0) - T.hw - w.r - m < 0.28;
+  }
+
   // Tốc độ được phép khi lướt qua vật tránh w nếu dịch ngang D mét: chiếu trước chỗ người ấy sẽ đứng lúc mình tới nơi. 99 là khỏi lo.
   pass(a, w, D) {
     const T = TY[a.type], v = a.v, gap = w.al - T.hl - w.r; if (w.al < -T.hl - w.r - 0.2) return 99; const vc = Math.max(v - w.va, 1.6), t = gap > 0 ? gap / vc : 0, rate = Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + v * 0.3)) * t, d = D > rate ? rate : D < -rate ? -rate : D, tt = t + (2 * T.hl + 2 * w.r) / vc;
@@ -196,7 +202,7 @@ export class Flow {
       for (let j = -K1; j <= K1 + 1; j++) {
         const l = clamp(j === K1 + 1 ? a.want : a.lat + j * step, lo, a.hi), D = l - a.lat; let sc = -Math.abs(l - a.want) * 0.22 - Math.abs(D) * 0.3 - Math.abs(l - a.latT) * 0.15, vv = Math.min(v0, 12);
         for (let i = 0; i < nL; i++) { const E = L[i], q = Math.abs(E.la - D); if (q < E.W + 0.05) { if (E.gap < 0.1 && Math.abs(E.la) > q) { sc -= 8; continue; } const x = Math.max(0, E.v + Math.max(0, E.gap - T.s0) / 1.6); if (x < v0 * 0.6 && E.gap < 14) sc -= (E.W - q) * 0.9; if (x < vv) vv = x; } else if (E.gap < 0.3 && D * E.la > 0 && Math.abs(D) > Math.abs(E.la) - E.W) sc -= 8; }
-        if (W) for (const w of W) { const x = this.pass(a, w, D); if (x < vv) vv = x; } sc += vv; if (sc > best) { best = sc; bl = l; }
+        if (W) for (const w of W) { const x = this.pass(a, w, D); if (x < vv) vv = x; if (this.ep(a, w, D)) sc -= 8; } sc += vv; if (sc > best) { best = sc; bl = l; }
       }
       a.latT = bl;
     }
@@ -207,6 +213,7 @@ export class Flow {
     if (this.train && this.train.active && this.train.near < 400 && this.train.blocks(a.x, a.z, a.y, fx, fz)) { acc = -5; blk = DEN; } // tàu qua: cả phố đứng đợi
     this.errands(a, h, d2, rem); const P = a.stop; if (P) { let d = P.s - a.s; if (P.i > a.i) d = P.i === a.i + 1 ? rem + P.s : 99; if (d < -2 || P.i < a.i) a.stop = null; else if (d < 28) { if (P.i === a.i && !(a.ne > 0)) a.latT = Math.max(a.hi, N.w[e] / 2 - T.hw - 0.12); const x = Math.max(-3.5, idm(Math.max(0.05, d + 0.4), 0)); if (x < acc) acc = x; if (d < 1.2 && v < 0.6) { a.dwell = P.t; a.why = P.why; a.dang = P.why; a.stop = null; } } }
     if (a.dwell > 0) { acc = -4; blk = null; }
+    if (W && W.some((w) => this.ep(a, w, a.latT - a.lat))) a.latT = a.lat; // về làn, tấp lề, giãn khỏi xe bên cạnh: việc gì cũng đợi đuôi xe qua khỏi người đã
     if (blk && blk !== DEN && acc < -1.2 && v > 2 && a.honk <= 0 && d2 < 6400 && this.r() < (h > 22 || h < 6 ? 0.01 : 0.03 + 0.05 * a.bold)) { a.blk = blk; this.beep(a); } // bíp một tiếng báo mình đang tới
     a.acc = acc; a.blk = blk; a.red = blk === DEN || (blk && blk.red && v < 1.5) ? 1 : 0; a.hold = blk && v < 0.4 ? 1 : 0; a.risky = risky;
   }
