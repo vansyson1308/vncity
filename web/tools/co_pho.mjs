@@ -4,6 +4,7 @@
 // pending = 0 hay có một lưới nào đó KHÔNG phải bằng chứng: xét từng ô theo tên, cả cảnh (mesh nằm trong nhóm city) lẫn va chạm (nav.chunks).
 import fs from 'node:fs';
 import path from 'node:path';
+import { Buffer } from 'node:buffer';
 
 export const coPho = () => {
   if (window.__phoO) return; const g = window.__game, C = g.chunks, W = g.world, P = g.player, CS = 128, b = W.bounds; const K = (window.__phoO = { vet: [], doi: [], hong: null, lan: 0, doiMax: 0, doiTong: 0, cach: [], nhan: 0, may0: performance.now(), game: 0 });
