@@ -39,10 +39,10 @@ export class Shell {
   back() { const { hud, input: I, G, settings } = this.g; if (hud.cardOpen) hud.hideCard(); else if (G.started && I.device !== 'touch') settings(); }
   // la bàn: chỗ mình ghim đứng đầu, chỉ theo phố (game/loi.js). Còn 15 m thì nói nó ở phía nào so với hướng đang nhìn, mũi tên vẫn giữ tới tận nơi rồi mới gỡ
   pins(sugs) {
-    const t = this.trail, p = t.pin, P = this.g.player.pos; if (!p || this.g.story.ride) return sugs; const d = Math.hypot(p.x - P.x, p.z - P.z); const go = () => { t.pin = null; this.daToi = null; return sugs; };
+    const t = this.trail, p = t.pin, P = this.g.player.pos; if (!p && this.loi.P) this.loi.quen(); if (!p || this.g.story.ride) return sugs; const d = Math.hypot(p.x - P.x, p.z - P.z); const go = () => { t.pin = null; this.daToi = null; return sugs; };
     if (d < 15 && this.daToi !== p) { this.daToi = p; const a = Math.atan2(p.x - P.x, p.z - P.z) - (this.g.cam.yaw + Math.PI), g = Math.atan2(Math.sin(a), Math.cos(a)), h = Math.abs(g) < 0.6 ? 'h_truoc' : Math.abs(g) > 2.4 ? 'h_sau' : g > 0 ? 'h_trai' : 'h_phai'; this.g.hud.toast(T('m_toi', { p: p.name[lang()] || p.name.vi, h: T(h) }), 5, '', '📌'); }
     if (this.daToi === p && (d < 3.5 || d > 26 || (p.id && this.g.passport.visited.has(p.id)))) return go();
-    const q = this.loi.hoi(P.x, P.z, p, this.g.player.mode === 'bike', this.g.G.t); return [{ x: p.x, z: p.z, d, icon: '📌', name: p.name, kind: 'pin', color: '#ff5fa2', big: true, ...(q ? { con: q.con, toi: q.toi, re: q.re } : {}) }, ...sugs].slice(0, 3);
+    const q = this.loi.hoi(P.x, P.z, p, this.g.player.mode === 'bike', this.g.G.t, this.g.traffic.epoch); return [{ x: p.x, z: p.z, d, icon: '📌', name: p.name, kind: 'pin', color: '#ff5fa2', big: true, ...(q ? { con: q.con, toi: q.toi, re: q.re } : {}) }, ...sugs].slice(0, 3);
   }
   hear(type, x, z) { this.caps.hear(type, x, z); }
 

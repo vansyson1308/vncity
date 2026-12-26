@@ -57,6 +57,10 @@ jobs:
         run: node tools/gen_check.mjs
       - name: Xưởng vẽ soát lỗi mọi mô hình thủ tục (ngân sách tam giác, toạ độ hỏng)
         run: node tools/studio.mjs
+      - name: La bàn tính lại lối đúng lúc (4 ca lỗi cũ, và không tìm thừa), bộ đo điện thoại cộng đúng và không giữ đường dẫn
+        run: |
+          node tools/loi_duong.mjs --ra=shots/loi_duong.json
+          node tools/do_may_test.mjs
       - name: Luồng phát hành chặn đúng (đỏ, huỷ, thiếu bản dựng đều không lên Pages)
         run: node tools/luong_ci.mjs
       - run: npm run build

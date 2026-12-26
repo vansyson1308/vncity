@@ -1,8 +1,10 @@
 // Lối tới chỗ đã ghim, theo mạng đường có thật trong bản đồ: la bàn chỉ theo phố thay vì chỉ xuyên nhà, và báo trước chỗ sắp rẽ. Chỉ chạy khi có ghim; lần đầu mới dựng mạng.
+// Lối đang giữ nhớ kèm nó được tính cho ai và lúc nào: đích, đi bộ hay đi xe, phiên bản mạng đường (traffic.epoch, tăng mỗi lần lịch phố rào hay mở). Lệch một trong ba là tính lại ngay; còn nguyên thì không tính lại, dù hỏi mỗi khung.
 // Trái hay phải tính từ chính chiều đang đi trên lối, không theo hướng Bắc; đi lạc hay quay đầu thì tìm lại từ chỗ đang đứng.
 const LAC = 26, NHIN = 16, GAN = 32, NOI = 5; // lệch lối quá chừng này mét thì tìm lại; mũi tên nhìn trước chừng này mét; còn chừng này mét thì chỉ thẳng vào đích; đầu lối cụt cách mép lòng phố dưới chừng này mét thì coi là chạm nhau
 export class Loi {
-  constructor(world, nav) { this.w = world; this.nav = nav; this.N = null; this.P = null; this.luc = -9; }
+  constructor(world, nav) { this.w = world; this.nav = nav; this.N = null; this.dem = 0; this.ms = 0; /* đã tìm lối bao nhiêu lần, lần cuối mất mấy ms */ this.quen(); }
+  quen() { this.P = this.hong = null; this.luc = -9; } // gỡ ghim: quên lối cũ
   // Mạng: nút là đầu phố, cạnh là đoạn phố. Bản đồ chỉ nối phố ở hai đầu; lối dạo quanh hồ lại chạm vào GIỮA lòng phố, nên đầu nào cụt thì cắt phố bên cạnh ra tại đó mà nối vào.
   mang() {
     const N = (this.N = new Map()), V = [], M = new Map(), k = (x, z) => Math.round(x * 10) + '_' + Math.round(z * 10), them = (L, q, v) => { const o = L.get(q); if (o) o.push(v); else L.set(q, [v]); }; this.co = (r) => r._lk !== undefined;
@@ -26,11 +28,13 @@ export class Loi {
   // chiếu chỗ đang đứng lên lối: [quãng đã đi, lệch bao xa]
   chieu(x, z) { const { P, cum } = this.P; let s = 0, m = 1e9; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], L = cum[i + 1] - cum[i], dx = (P[i + 1][0] - ax) / L, dz = (P[i + 1][1] - az) / L, u = Math.max(0, Math.min(L, (x - ax) * dx + (z - az) * dz)), d = Math.hypot(ax + dx * u - x, az + dz * u - z); if (d < m - 0.5) { m = d; s = cum[i] + u; } } return [s, m]; }
   tai(s) { const { P, cum } = this.P; let i = 0; while (i < P.length - 2 && cum[i + 1] < s) i++; const t = Math.min(1, Math.max(0, (s - cum[i]) / (cum[i + 1] - cum[i] || 1))); return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t, P[i + 1][2]]; }
-  // hỏi lối: { con: còn bao nhiêu mét, toi: [x, z] mũi tên nhìn vào, re: { goc: 'trai' | 'phai' | 'thang', ten, d } hoặc null }
-  hoi(x, z, dich, xe, luc) {
-    const thang = Math.hypot(dich.x - x, dich.z - z); if (thang < GAN) return { con: thang, toi: [dich.x, dich.z], re: null }; const moi = !this.P || this.P.x1 !== dich.x || this.P.z1 !== dich.z; let c = moi ? [0, 1e9] : this.chieu(x, z);
-    if (moi || (c[1] > LAC && luc - this.luc > 2)) { this.luc = luc; this.P = this.tim(x, z, dich.x, dich.z, xe); if (!this.P) return null; c = this.chieu(x, z); } const s = c[0], con = this.P.dai - s, a = this.tai(s + NHIN); let re = null; const T = this.tai(s + 1), xa = xe ? 95 : 60;
-    for (let i = 1; i + 1 < this.P.P.length && this.P.cum[i] < s + xa; i++) { const q = this.P.cum[i]; if (q < s + 2 || q > this.P.dai - 6) continue; const t = this.tai(q - 7), m = this.P.P[i], o = this.tai(q + 9), h = Math.atan2((m[0] - t[0]) * (o[1] - m[1]) - (m[1] - t[1]) * (o[0] - m[0]), (m[0] - t[0]) * (o[0] - m[0]) + (m[1] - t[1]) * (o[1] - m[1])), ten = o[2]; const doi = ten >= 0 && ten !== T[2]; if (Math.abs(h) < 0.7 && !doi) continue; re = { goc: Math.abs(h) < 0.7 ? 'thang' : h > 0 ? 'phai' : 'trai', ten: ten >= 0 ? this.w.names[ten] : '', d: q - s }; break; }
+  // hỏi lối: { con: còn bao nhiêu mét, toi: [x, z] mũi tên nhìn vào, re: { goc: 'trai' | 'phai' | 'thang', ten, d } hoặc null }. ban: phiên bản mạng đường
+  hoi(x, z, dich, xe, luc, ban = 0) {
+    const thang = Math.hypot(dich.x - x, dich.z - z); if (thang < GAN) return { con: thang, toi: [dich.x, dich.z], re: null };
+    const dung = (o) => !!o && o.x1 === dich.x && o.z1 === dich.z && o.xe === !!xe && o.ban === ban, moi = !dung(this.P); let c = moi ? null : this.chieu(x, z); if (moi && dung(this.hong) && luc - this.luc <= 2) return null; // vừa tìm mà không ra: hai giây sau mới thử lại
+    if (moi || (c[1] > LAC && luc - this.luc > 2)) { const t = performance.now(), nho = { x1: dich.x, z1: dich.z, xe: !!xe, ban }, P = this.tim(x, z, dich.x, dich.z, xe); this.luc = luc; this.dem++; this.ms = performance.now() - t; this.P = P && Object.assign(P, nho); this.hong = P ? null : nho; if (!P) return null; c = this.chieu(x, z); }
+    const s = c[0], con = this.P.dai - s, a = this.tai(s + NHIN); let re = null; const T = this.tai(s + 1), xa = xe ? 95 : 60;
+    for (let i = 1; i + 1 < this.P.P.length && this.P.cum[i] < s + xa; i++) { const q = this.P.cum[i]; if (q < s + 2 || q > this.P.dai - 6) continue; const t = this.tai(q - 7), m = this.P.P[i], o = this.tai(q + 9), h = Math.atan2((m[0] - t[0]) * (o[1] - m[1]) - (m[1] - t[1]) * (o[0] - m[0]), (m[0] - t[0]) * (o[0] - m[0]) + (m[1] - t[1]) * (o[1] - m[1])), ten = o[2]; const doi = ten >= 0 && ten !== T[2]; if (Math.abs(h) < 0.7 && !doi) continue; if (ten < 0 && Math.hypot(m[0] - dich.x, m[1] - dich.z) < GAN) continue; /* ngã rẽ không tên sát đích: tới đó la bàn đã chỉ thẳng vào đích rồi, báo rẽ chỉ gây lúng túng */ re = { goc: Math.abs(h) < 0.7 ? 'thang' : h > 0 ? 'phai' : 'trai', ten: ten >= 0 ? this.w.names[ten] : '', d: q - s }; break; }
     return { con: Math.max(con, thang), toi: [a[0], a[1]], re };
   }
 }

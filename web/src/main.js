@@ -271,7 +271,7 @@ async function boot() {
   // ----- vòng lặp -----
   const dbg = params.has('debug') ? Object.assign(document.body.appendChild(document.createElement('div')), { style: 'position:fixed;left:8px;bottom:'+(params.get('debug') === 'life' ? 46 : 8)+'px;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000;z-index:50;white-space:pre' }) : null;
   const auto = params.get('auto');
-  let last = performance.now(), frames = 0, acc = 0, jsAcc = 0, sugT = 0, sugs = [];
+  let last = performance.now(), frames = 0, acc = 0, jsAcc = 0, sugT = 0, sugKieu = '', sugs = [];
   function loop(now) {
     requestAnimationFrame(loop);
     const dtMs = Math.max(0, now - last), dt = Math.min(dtMs / 1000, 0.05); last = now; G.t += dt; // giờ của khung đầu có thể trước mốc last (vừa tải nặng xong): không cho thời gian chạy lùi
@@ -335,8 +335,8 @@ async function boot() {
 
     // ----- giao diện -----
     if (G.started) {
-      sugT -= dt;
-      if (sugT <= 0) {
+      sugT -= dt; const kieuDi = player.mode + traffic.epoch; // lên xuống xe, phố vừa rào hay mở: la bàn đổi ngay khung này, không đợi nhịp 0,4 giây
+      if (sugT <= 0 || kieuDi !== sugKieu) { sugKieu = kieuDi;
         sugT = 0.4; sugs = passport.suggestions(player.pos.x, player.pos.z).map((s) => ({ x: s.x, z: s.z, d: s.d, icon: s.it.icon, name: s.it.name, kind: s.it.kind }));
         if (fares.state === 'ride') sugs = sugs.filter((q) => q.name !== fares.dest.place.name); // điểm trả khách trùng địa danh gợi ý: chỉ giữ một ô
         if (fares.state === 'ride') sugs = [{ x: fares.dest.x, z: fares.dest.z, d: fares.left || 0, icon: '🏁', name: fares.dest.place.name, kind: 'fare', color: '#3ae07a', big: true }, ...sugs.slice(0, 2)];
