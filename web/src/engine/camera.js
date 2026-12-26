@@ -52,12 +52,14 @@ export class FollowCamera {
       if (hit < ol + 0.5) d = Math.max(0.05, ((hit - 0.35) / ol) * want3);
     }
     // Ô tô, xe buýt đứng giữa ống kính và mình: tiến lại gần mình cho khỏi thành một mảng sơn choán khung hình. Xe đi ngang vụt tới nên lùi tiến có nhịp, không giật.
-    const o = flat > 0.02 ? this.behindCar(tx, ty, tz, dx * d + rx * sideW, dy * d, dz * d + rz * sideW) : 1; this.shy = damp(this.shy ?? 1, o, o < (this.shy ?? 1) ? 6 : 2, dt); if (d * this.shy < d - 0.02) d = Math.max(1.3, d * this.shy);
+    // Nhấc máy lên là nhìn qua được nóc xe con thì nhấc, giữ nguyên khoảng cách; chỉ xe buýt, xe quá sát mới phải tiến lại (vòng 7: đi trước mũi ô tô là máy áp gáy suốt cả đoạn vào quán kem).
+    let o = 1, nang = 0; if (flat > 0.02) { const xe = (h) => this.behindCar(tx, ty, tz, dx * d + rx * sideW, dy * d + h, dz * d + rz * sideW); o = xe(0); if (o < 0.98) for (const h of [0.8, 1.6, 2.4]) if (xe(h) >= 0.98) { nang = h; o = 1; break; } }
+    this.nang = damp(this.nang || 0, nang, nang > (this.nang || 0) ? 7 : 1.6, dt); this.shy = damp(this.shy ?? 1, o, o < (this.shy ?? 1) ? 6 : 2, dt); if (d * this.shy < d - 0.02) d = Math.max(1.3, d * this.shy);
     this.cur = d < this.cur ? d : damp(this.cur, d, 5, dt);
     const c = this.cam, side = sideW * Math.min(1, this.cur / Math.max(0.5, want3));
     const P = this._p || (this._p = { x: 0, z: 0 });
     P.x = tx + dx * this.cur + rx * side; P.z = tz + dz * this.cur + rz * side;
-    const cy = Math.max(player.y + 0.35, ty + dy * this.cur);
+    const cy = Math.max(player.y + 0.35, ty + dy * this.cur + this.nang * Math.min(1, this.cur / Math.max(0.5, want3)));
     if (cy < 9) { // dưới tầm mái nhà: giữ khoảng hở với tường hai bên
       const bx = P.x, bz = P.z; this.nav.collide(P, 0.5, true, player.y > 0.7 ? player.y : 0);
       // nếu bị đẩy sang phía bên kia một bức tường (góc hẹp) thì lui hẳn về sát đầu nhân vật

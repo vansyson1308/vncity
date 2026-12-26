@@ -10,7 +10,7 @@ import { litMaterial } from '../engine/fields.js';
 import { bakePose, appendBaked } from './humans.js';
 import { BIKE, WALK, leanFor, wallHit, stepUp, approach } from './physics.js';
 import { BikeRide } from './bike-ride.js';
-import { choDe, choLen, choXuong, lech, loiThong, XE } from './cho_dung.js';
+import { choDe, choLen, choXuong, lech, loiThong, raKhoiGoc, vuongGoc, XE } from './cho_dung.js';
 import { BikeRig, footDown, handsOn, twist } from './bike-look.js';
 
 // Tốc độ gốc của các đoạn hoạt hình (m/s), đo từ chuyển động gốc trong tệp mô hình.
@@ -89,8 +89,8 @@ export class Player {
     const { x, z } = this.pos;
     if (this.mode === 'bike') {
       if (Math.abs(this.speed) > 3) return 'fast';
-      const q = choXuong(this.nav, x, z, this.yaw, this.y, this.vuong); if (!q) return 'chat';
-      this.xuong(q); return 'off';
+      const e = raKhoiGoc(this.nav, x, z, this.yaw, this.y), q = choXuong(this.nav, e.x, e.z, this.yaw, this.y, this.vuong); if (!q) return 'chat';
+      this.pos.x = e.x; this.pos.z = e.z; this.xuong(q); return 'off';
     }
     if (this.noRide && this.noRide(x, z)) return 'forbidden';
     // xe ngay cạnh, lối tới xe thông thì bước ra chỗ xe; xe ở xa, hay cách một bức tường, một mép kè, thì Minh dắt xe vòng lại chỗ đang đứng
@@ -103,7 +103,7 @@ export class Player {
   xuong(q = this.pos) { const b = this.bikePos; this.mode = 'walk'; b.x = this.pos.x; b.z = this.pos.z; b.y = this.y; b.yaw = this.yaw; this.speed = 0; this.vx = this.vz = 0; this.ride.reset(); this.helmet.visible = false; this.pos.x = q.x; this.pos.z = q.z; }
 
   // xe để lại ngoài phố lúc va chạm của ô phố ấy chưa nạp: Minh tới gần thì xem lại chỗ để một lần
-  soatXe() { const b = this.bikePos; if (this.mode === 'bike' || Math.hypot(b.x - this.pos.x, b.z - this.pos.z) > 50) return; this.xeXa = false; if (lech(this.nav, b.x, b.z, XE, 0) < 0.03) return; const q = choDe(this.nav, b.x, b.z, b.yaw, 0, null, true); if (q) { b.x = q.x; b.z = q.z; b.yaw = q.yaw; b.y = q.y; } }
+  soatXe() { const b = this.bikePos; if (this.mode === 'bike' || Math.hypot(b.x - this.pos.x, b.z - this.pos.z) > 50) return; this.xeXa = false; if (lech(this.nav, b.x, b.z, XE, 0) < 0.03 && vuongGoc(this.nav, b.x, b.z, b.yaw) <= 0) return; const q = choDe(this.nav, b.x, b.z, b.yaw, 0, null, true); if (q) { b.x = q.x; b.z = q.z; b.yaw = q.yaw; b.y = q.y; } }
 
   update(dt, input, camYaw) {
     if (this.xeXa) this.soatXe();
