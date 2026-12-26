@@ -1,7 +1,7 @@
 // Dừng vòng lặp của game rồi bước tay từng khung: bài kiểm chạy đúng mã của game, đúng thứ tự, không chờ đồng hồ thật.
 import { Buffer } from 'node:buffer';
 import { launch } from './postcards.mjs';
-export async function openGame(q, { w = 960, h = 540, touch = false, kho = null } = {}) {
+export async function openGame(q, { w = 960, h = 540, touch = false, kho = null, mang = null } = {}) { // mang(page): chặn, làm chậm đường tải trước khi mở trang
   const { browser, url, close } = await launch(), ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch }), page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 700)); });
   await page.addInitScript(() => {
@@ -16,6 +16,7 @@ export async function openGame(q, { w = 960, h = 540, touch = false, kho = null 
     window.__shot = (qual = 0.85) => { const g = window.__game, c = g.R.r.domElement; for (let i = 0; i < 3; i++) g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); return c.toDataURL('image/jpeg', qual); };
     window.__look = (x, y, z, tx, ty, tz, fov = 40) => { const g = window.__game, c = g.camera; c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(tx, ty, tz); c.fov = fov; c.near = 0.1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); g.scene.updateMatrixWorld(true); };
   });
+  if (mang) await mang(page);
   if (kho) await page.addInitScript((k) => { if (!localStorage.getItem('hn-save-v2')) for (const a in k) localStorage.setItem(a, k[a]); }, kho); // kho: mở như người chơi thật với bản lưu này, không ?shot, không ?fresh
   const ts = new URLSearchParams(q), md = Object.entries({ lang: 'vi', dpr: '1', q: 'medium' }).filter(([k]) => !ts.has(k)).map(([k, v]) => `${k}=${v}`); /* game đọc giá trị đầu tiên của mỗi tham số, nên mặc định chỉ thêm khi bài thử không tự đặt */ await page.goto(`${url}?${[...(kho ? [] : ['shot', 'fresh']), ...md, q].filter(Boolean).join('&')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); await page.evaluate(() => window.__freeze());
   return { page, errs, close };

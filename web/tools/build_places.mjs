@@ -55,6 +55,8 @@ for (const f of foods) {
   const nut = (a, b) => { const P = (t) => W.roads.filter((r) => W.names[r.name] === t).flatMap((r) => [[r.p[0], r.p[1]], [r.p.at(-2), r.p.at(-1)]]), B = P(b); return P(a).find((p) => B.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)); }; // nút hai phố gặp nhau
   // chỗ trên hè gần (x, z) nhất: thoáng, nối ra phố, không phải lòng đường xe chạy; q, xa: còn phải cách điểm q không quá xa
   const he = (x, z, r, q = null, xa = 0) => { let b = null, bd = r; for (let i = -r * 5; i <= r * 5; i++) for (let j = -r * 5; j <= r * 5; j++) { const p = tron([x + i / 5, z + j / 5]), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd && (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) < xa) && !R.nav.onRoad(...p) && R.roomy(...p, 0.8) && R.connected(...p)) { b = p; bd = d; } } return b; };
+  // chỗ đứng khi đi nhanh ở phố hẹp: trên hè, nhìn về q không bị tường che, và sau lưng còn 5 m cho máy quay lùi. Lấy chỗ gần q nhất, cách ít nhất 5 m
+  const thoang = (q, xa) => { let b = null, bd = xa; for (let i = -xa * 4; i <= xa * 4; i++) for (let j = -xa * 4; j <= xa * 4; j++) { const x = q[0] + i / 4, z = q[1] + j / 4, d = Math.hypot(i, j) / 4; if (d < 5 || d >= bd) continue; const p = tron([x, z]), ux = (p[0] - q[0]) / d, uz = (p[1] - q[1]) / d; if (R.nav.onRoad(...p) || !R.roomy(...p, 0.8) || !R.connected(...p) || R.nav.raycast(...p, ux, uz, 5.4, 1.5) < 5.3 || R.nav.raycast(...p, -ux, -uz, d, 1.5) < d - 0.1) continue; b = p; bd = d; } return b; };
   let moved = 0;
   for (const it of items) {
     const radius = banKinh(it);
@@ -71,7 +73,7 @@ for (const f of foods) {
     // chợ Đồng Xuân: tâm trên hè, đúng trước cửa gian giữa (gian giữa lệch tâm toà nhà, xem mat_bang.js DONG_XUAN); đi nhanh thì đứng bên hè đối diện, nhìn trọn ba gian
     if (it.id === 'cho_dong_xuan' && site(it.id)?.found) { const c = site(it.id), q = tron(fwd(c, DONG_XUAN.zf + 2.3, DONG_XUAN.tam)); set(q); it.s = he(...fwd(c, DONG_XUAN.zf + 13, DONG_XUAN.tam), 6, q, radius - 2); continue; }
     // đền Bạch Mã: bản đồ có đúng khối nhà mang tên này, dài 49 m, đầu hẹp quay ra Hàng Buồm. Toạ độ gốc là tâm khối, cách cổng 25 m và gần phố Hàng Giầy hơn: dời ra hè Hàng Buồm trước cổng
-    if (it.id === 'den_bach_ma') { const b = nhaTen('Đền Bạch Mã'), q = b && he(...giua(b, 1), 6); if (q) { set(q); it.s = q; continue; } console.warn('không thấy mặt đền Bạch Mã'); }
+    if (it.id === 'den_bach_ma') { const b = nhaTen('Đền Bạch Mã'), q = b && he(...giua(b, 1), 6); if (q) { set(q); it.s = thoang(q, radius - 2) || q; continue; } console.warn('không thấy mặt đền Bạch Mã'); }
     // phố Tạ Hiện: lời tả nói về ngã tư với Lương Ngọc Quyến, toạ độ gốc lại rơi vào nhà hát cách đó 50 m. Tâm về đúng nút hai phố gặp nhau, mốc và chỗ đứng ở góc hè
     if (it.id === 'pho_ta_hien') { const n = nut('Phố Tạ Hiện', 'Phố Lương Ngọc Quyến'), q = n && he(...n, 12); if (q) { set(tron(n)); it.g = q; it.s = q; continue; } console.warn('không thấy ngã tư Tạ Hiện'); }
     // Ô Quan Chưởng: tâm giữa vòm (đi xuyên qua là nhận dấu), nhưng cột sáng đứng đó thì xuyên vọng lâu: mốc ra hè trước cổng
