@@ -40,7 +40,7 @@ const lo = (g, x, y, z, s, n = 5) => { const c = MUT[(hash(s, 3) * 7) | 0], h = 
 // Tủ ô mai thấp kê ngay cửa của các nhà Hàng Đường: chân tủ dán hộp quà, mặt tủ khay mứt, hàng lọ phía sau. Thấp hơn vai nên từ hai đầu phố đều nhìn thấy mặt khay.
 export const tuOMai = (g, c) => {
   const w = Math.min(2.5, c.x1 + c.e - 0.3), z1 = Math.min(c.out, 0.78), x0 = -c.e + 0.15, k = hash(c.s, 3) * 0.4; if (w < 0.8) return;
-  g.rgb(...GO).box(x0, 0, 0.1, x0 + w, 0.66, z1, 'xXY'); g.rgb(0.92, 0.92, 0.9).quad([x0, 0.08, z1], [x0 + w, 0.08, z1], [x0 + w, 0.62, z1], [x0, 0.62, z1], partUV(CELL.boxes, k, k + 0.12 * w));
+  g.rgb(...GO).box(x0, 0, 0.1, x0 + w, 0.66, z1, 'xXYZ'); const zq = z1 + 0.006; g.rgb(0.92, 0.92, 0.9).quad([x0 + 0.03, 0.1, zq], [x0 + w - 0.03, 0.1, zq], [x0 + w - 0.03, 0.62, zq], [x0 + 0.03, 0.62, zq], partUV(CELL.boxes, k, k + 0.12 * w));
   const n = Math.max(2, Math.round(w / 0.4)), d = Math.min(0.3, (z1 - 0.32) * 0.9); for (let i = 0; i < n; i++) khay(g, x0 + (i + 0.5) * (w / n), 0.66, z1 - d / 2 - 0.02, (w / n) * 0.9, d, c.s + i * 3);
   for (let i = 0; i < Math.min(5, n); i++) lo(g, x0 + 0.12 + i * ((w - 0.24) / (Math.min(5, n) - 1)), 0.66, 0.2, c.s + i * 7);
 };

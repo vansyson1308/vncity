@@ -70,7 +70,7 @@ export const GOC = {
   // vòng 8: bốn phố từ quảng trường tới chợ Đồng Xuân, xuôi và ngược; chỗ từng kẹt; cửa chính; quầy ô mai; chợ đêm. yaw là hướng Minh nhìn
   hang_dao: 'h=10&thu=2&at=-106,-444&yaw=-2.79&pitch=-0.02', hang_dao_ve: 'h=10&thu=2&at=-140,-536&yaw=0.33&pitch=-0.02', hang_ngang: 'h=10&thu=2&at=-172,-613&yaw=-2.68&pitch=-0.02', hang_ngang_ve: 'h=16&thu=2&at=-214,-698&yaw=0.46&pitch=-0.02',
   hang_duong: 'h=10&thu=2&at=-238,-754&yaw=-2.82&pitch=-0.02', hang_duong_ve: 'h=16&thu=2&at=-270,-850&yaw=0.33&pitch=-0.02', dong_xuan: 'h=10&thu=2&at=-300,-930&yaw=-2.66&pitch=-0.02', dong_xuan_ve: 'h=16&thu=2&at=-362,-1034&yaw=0.5&pitch=-0.02',
-  cho_ket: 'h=10&thu=2&at=-324.35,-981&yaw=-2.66', cho_cua: 'h=10&thu=2&at=-334,-1012&yaw=-1.15&pitch=-0.05', o_mai: 'h=10&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03', o_mai_toi: 'h=20&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03',
+  cho_ket: 'h=10&thu=2&at=-324.35,-981&yaw=-2.66', cho_cua: 'h=10&thu=2&at=-345,-1005.9&yaw=1.99&pitch=0.02', o_mai: 'h=10&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03', o_mai_toi: 'h=20&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03',
   cho_dem: 'h=20&thu=5&at=-193.5,-649&yaw=-2.68&pitch=0', cho_dem_ve: 'h=20&thu=5&at=-240,-756&yaw=0.42&pitch=0', cho_dem_mua: 'h=20&thu=5&wx=pour&at=-193.5,-649&yaw=-2.68&pitch=0', cho_dem_cho: 'h=20&thu=5&at=-318,-968&yaw=-2.66&pitch=0', pho_mua: 'h=17&thu=2&wx=pour&at=-238,-754&yaw=-2.82&pitch=-0.02',
 };
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split(/=(.*)/s))), [bai, ...rest] = args.filter((a) => !a.startsWith('--'));
