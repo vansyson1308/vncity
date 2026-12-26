@@ -9,17 +9,21 @@ import { buildContext } from '../src/world/gen/context.js';
 import { genGround } from '../src/world/gen/ground.js';
 import { genBuildings } from '../src/world/gen/buildings.js';
 import { genProps } from '../src/world/gen/props.js';
-import { resolveSites, siteCollision, siteDecks, siteEdges, siteFloors } from '../src/world/landmarks/sites.js';
+import { resolveSites, siteBlocks, siteDecks, siteEdges, siteFloors, siteRings, siteSolids } from '../src/world/landmarks/sites.js';
 import { G } from '../src/core/geo.js';
+import { pointInRing } from '../src/core/util.js';
 
 const world = decodeWorld(JSON.parse(fs.readFileSync(new URL('../public/world/hanoi.json', import.meta.url), 'utf8')));
 const places = JSON.parse(fs.readFileSync(new URL('../public/world/places.json', import.meta.url), 'utf8')).items;
 const sites = resolveSites(world), ctx = buildContext(world, sites), nav = new Nav(world), B = world.bounds;
 for (const d of siteDecks(sites)) nav.addDeck(d);
 for (const f of siteFloors(sites)) nav.addFloor(f);
+export function khoi(ring, id = '') { const X = ring.filter((_, i) => !(i & 1)), Z = ring.filter((_, i) => i & 1); return { id, ring, bb: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)] }; }
+const khoiDac = []; // mọi khối đặc của công trình dựng tay: { id, ring, bb }, mỗi khối một vòng kín
 for (const s of sites) { if (s.why) continue; // va chạm của công trình dựng tay, tính y như trong game (landmarks/index.js)
   const g = new G(); try { (await import(`../src/world/landmarks/${s.id}.js`)).build(g, { lf: new G() }); } catch (e) { console.warn('không dựng được', s.id, e.message); }
-  const col = siteCollision(s, g.pos); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0));
+  const k = siteBlocks(s, g.pos), col = siteSolids(k); if (col.length) nav.addChunk('lm:' + s.id, col, new Float32Array(0));
+  for (const ring of siteRings(k)) khoiDac.push(khoi(ring, s.id));
   const e = siteEdges(s); if (e.length) nav.addChunk('le:' + s.id, e, new Float32Array(0));
 }
 
@@ -32,20 +36,19 @@ function need(x, z) { // nạp va chạm của ô phố chứa (x,z) và các ô
     const b = genBuildings(ctx, cx, cz), p = genProps(ctx, cx, cz, b), g = genGround(ctx, cx, cz);
     let walls = p.extra && p.extra.walls;
     if (g.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + g.ramp.length); if (walls) w.set(walls); w.set(g.ramp, walls ? walls.length : 0); walls = w; }
-    nav.addChunk(k, b.col, g.shore, walls);
+    nav.addChunk(k, b.col, g.shore, walls, p.extra && p.extra.goc);
   }
 }
-// trong lòng khối đặc của một công trình dựng tay (các hình chữ nhật va chạm của nó)
-const modelRects = [];
-for (const c of nav.chunks) if (String(c[0]).startsWith('lm:')) { const sg = c[1].segs; for (let i = 0; i < sg.length; i += 20) modelRects.push([sg[i], sg[i + 1], sg[i + 5], sg[i + 6], sg[i + 10], sg[i + 11], sg[i + 15], sg[i + 16]]); }
-const inModel = (x, z) => modelRects.some((q) => { let s = 0; for (let k = 0; k < 4; k++) { const ax = q[k * 2], az = q[k * 2 + 1], bx = q[(k * 2 + 2) % 8], bz = q[(k * 2 + 3) % 8], c = (bx - ax) * (z - az) - (bz - az) * (x - ax); if (c > 0) s++; else if (c < 0) s--; } return Math.abs(s) === 4; });
+// Trong lòng khối đặc của một công trình dựng tay. Hỏi từng vòng kín một (đường bao lõm, nhiều khối, cột): không cắt vụn, không thay bằng bao lồi.
+// Mép nền, thành cầu, cửa vòm mở không phải khối nên không có mặt ở đây.
+export const trongKhoi = (x, z, ds = khoiDac) => ds.some(({ ring, bb }) => x >= bb[0] && x <= bb[2] && z >= bb[1] && z <= bb[3] && pointInRing(x, z, ring));
 const pt = { x: 0, z: 0 };
 // Đứng được tại (x,z): không bị tường đẩy đi, không ở dưới nước (trừ khi đang trên mặt cầu đi bộ).
 export function standable(x, z) {
   need(x, z); pt.x = x; pt.z = z; nav.collide(pt, R, false, 0);
   if (Math.hypot(pt.x - x, pt.z - z) > 0.02) return false;
   if (nav.deckAt(x, z, 0)) return true;
-  return !nav.isWater(x, z) && !ctx.insideSolid(x, z) && !inModel(x, z);
+  return !nav.isWater(x, z) && !ctx.insideSolid(x, z) && !trongKhoi(x, z);
 }
 // Điểm nằm trong lòng một làn xe của cầu nâng (đi xe lên được: gen_check đã kiểm tra cầu nối liền với mạng đường).
 export const onBridge = (x, z) => !!nav.elevatedAt(x, z, Infinity) && nav.eY > 0.7 && nav.eIn;

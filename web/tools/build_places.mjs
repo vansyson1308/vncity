@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { banKinh } from '../src/game/moc.js';
+import { DONG_XUAN } from '../src/world/landmarks/mat_bang.js';
 
 const world = JSON.parse(fs.readFileSync(path.resolve('public/world/hanoi.json'), 'utf8'));
 const [x0, z0, x1, z1] = world.bounds.map((v) => v / 10), O = world.origin;
@@ -47,6 +48,11 @@ for (const f of foods) {
   const site = (id) => R.sites.find((q) => q.id === id), fwd = (q, d, side = 0) => [q.x + Math.sin(q.yaw) * d + Math.cos(q.yaw) * side, q.z + Math.cos(q.yaw) * d - Math.sin(q.yaw) * side];
   const SITE_OF = { lang_bac: 'lang_bac', cot_co_ha_noi: 'cot_co', cho_dong_xuan: 'cho_dong_xuan', nha_tho_lon: 'nha_tho_lon', nha_hat_lon: 'nha_hat_lon', ga_ha_noi: 'ga_ha_noi', chua_mot_cot: 'chua_mot_cot', o_quan_chuong: 'o_quan_chuong', thap_but_dai_nghien: 'ngoc_son_gate' };
   const th = site('cau_the_huc'), gate = site('ngoc_son_gate');
+  const W = R.world, tron = (p) => p.map((v) => +v.toFixed(1)), nhaTen = (t) => W.buildings.find((b) => W.names[b.name] === t);
+  const giua = (b, i) => { const p = b.p, j = i * 2, k = (j + 2) % p.length; return [(p[j] + p[k]) / 2, (p[j + 1] + p[k + 1]) / 2]; }; // giữa cạnh thứ i của khối nhà
+  const nut = (a, b) => { const P = (t) => W.roads.filter((r) => W.names[r.name] === t).flatMap((r) => [[r.p[0], r.p[1]], [r.p.at(-2), r.p.at(-1)]]), B = P(b); return P(a).find((p) => B.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3)); }; // nút hai phố gặp nhau
+  // chỗ trên hè gần (x, z) nhất: thoáng, nối ra phố, không phải lòng đường xe chạy; q, xa: còn phải cách điểm q không quá xa
+  const he = (x, z, r, q = null, xa = 0) => { let b = null, bd = r; for (let i = -r * 5; i <= r * 5; i++) for (let j = -r * 5; j <= r * 5; j++) { const p = tron([x + i / 5, z + j / 5]), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd && (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) < xa) && !R.nav.onRoad(...p) && R.roomy(...p, 0.8) && R.connected(...p)) { b = p; bd = d; } } return b; };
   let moved = 0;
   for (const it of items) {
     const radius = banKinh(it);
@@ -58,6 +64,14 @@ for (const f of foods) {
     // Bưu điện Bờ Hồ: toạ độ OSM của điểm này rơi ra sân sau, phía đông toà nhà. Mặt chính quay ra hồ: tâm dời sang vỉa hè phía tây, trước mặt tháp đồng hồ,
     // nên dấu nhận được khi tới mặt tiền chứ không phải khi vòng ra sau. id giữ nguyên, ai có dấu rồi thì vẫn có.
     if (it.id === 'buu_dien_bo_ho') { set([135, 276.4]); it.s = [133.6, 271.4]; continue; }
+    // chợ Đồng Xuân: tâm trên hè, đúng trước cửa gian giữa (gian giữa lệch tâm toà nhà, xem mat_bang.js DONG_XUAN); đi nhanh thì đứng bên hè đối diện, nhìn trọn ba gian
+    if (it.id === 'cho_dong_xuan' && site(it.id)?.found) { const c = site(it.id), q = tron(fwd(c, DONG_XUAN.zf + 2.3, DONG_XUAN.tam)); set(q); it.s = he(...fwd(c, DONG_XUAN.zf + 13, DONG_XUAN.tam), 6, q, radius - 2); continue; }
+    // đền Bạch Mã: bản đồ có đúng khối nhà mang tên này, dài 49 m, đầu hẹp quay ra Hàng Buồm. Toạ độ gốc là tâm khối, cách cổng 25 m và gần phố Hàng Giầy hơn: dời ra hè Hàng Buồm trước cổng
+    if (it.id === 'den_bach_ma') { const b = nhaTen('Đền Bạch Mã'), q = b && he(...giua(b, 1), 6); if (q) { set(q); it.s = q; continue; } console.warn('không thấy mặt đền Bạch Mã'); }
+    // phố Tạ Hiện: lời tả nói về ngã tư với Lương Ngọc Quyến, toạ độ gốc lại rơi vào nhà hát cách đó 50 m. Tâm về đúng nút hai phố gặp nhau, mốc và chỗ đứng ở góc hè
+    if (it.id === 'pho_ta_hien') { const n = nut('Phố Tạ Hiện', 'Phố Lương Ngọc Quyến'), q = n && he(...n, 12); if (q) { set(tron(n)); it.g = q; it.s = q; continue; } console.warn('không thấy ngã tư Tạ Hiện'); }
+    // Ô Quan Chưởng: tâm giữa vòm (đi xuyên qua là nhận dấu), nhưng cột sáng đứng đó thì xuyên vọng lâu: mốc ra hè trước cổng
+    if (it.id === 'o_quan_chuong') it.g = he(it.x + 9, it.z - 1, 8, [it.x, it.z], radius - 2) || undefined;
     if (it.id === 'thap_but_dai_nghien' && gate) set([+gate.x.toFixed(1), +gate.z.toFixed(1)]);
     const q = SITE_OF[it.id] && site(SITE_OF[it.id]);
     if (q) it.s = R.ahead(q.x, q.z, Math.sin(q.yaw), Math.cos(q.yaw), 5);   // đứng trước mặt công trình dựng tay

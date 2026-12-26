@@ -51,3 +51,11 @@ export const DKNT = { hoa: 5.3, bon: 4.55, day: [[-1.5, 8.08, 6.9, 5.23], [9.5, 
   const hop = (x, z, a, hw, hd, y) => { const c = Math.cos(a), k = Math.sin(a), P = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [x + u * c + v * k, z - u * k + v * c]); return P.map((p, i) => [...p, ...P[(i + 1) % 4], y]); };
   D.vanh = Array.from({ length: 12 }, (_, i) => [Math.sin(i * B) * D.hoa, Math.cos(i * B) * D.hoa, Math.sin((i + 1) * B) * D.hoa, Math.cos((i + 1) * B) * D.hoa, 0.5]);
   D.mep = [...D.vanh, ...D.chau.flatMap(([x, z, a]) => hop(x, z, a, 0.6, 0.24, 0.6)), ...D.ghe.flatMap(([x, z, a]) => hop(x, z, a, 0.95, 0.24, 0.45))]; }
+
+// ----- vòng 8: chợ Đồng Xuân. Đường bao chép từ bản đồ (9 đỉnh, 6.361 m²) theo hệ toạ độ mô hình khi mặt chính (+z) quay ra phố Đồng Xuân, hướng −66,1°. -----
+// Nhà chợ phía sau rộng 76,6 m, sâu 76,3 m; dãy mặt tiền nhô ra 8,1 m, rộng 59,6 m, lệch tâm 3,3 m. Vòng va chạm nắn các cạnh lệch dưới 0,25 m cho vuông.
+export const DONG_XUAN = { truoc: [-26.5, 33.1], zf: 32, zh: 23.5, zb: -52.85, x0: -34.5, x1: 42.1 };
+{ const D = DONG_XUAN; D.tam = (D.truoc[0] + D.truoc[1]) / 2; D.nua = (D.truoc[1] - D.truoc[0]) / 2;
+  D.vong = [[D.truoc[0], D.zf], [D.truoc[1], D.zf], [D.truoc[1], D.zh], [D.x1, D.zh], [D.x1, D.zb], [D.x0, D.zb], [D.x0, D.zh], [D.truoc[0], D.zh]];
+  D.tru = [[-D.nua + 0.55, 12.6], [-20, 10.2], [-7.5, 10.2], [7.5, 10.2], [20, 10.2], [D.nua - 0.55, 12.6]]; // sáu trụ mặt tiền: [x so với giữa mặt tiền, cao]; chân trụ lồi 0,5 m ra hè nên cũng là khối đặc
+  D.chan = D.tru.map(([x]) => [D.tam + x - 0.65, D.zf - 0.1, D.tam + x + 0.65, D.zf + 0.5]); }

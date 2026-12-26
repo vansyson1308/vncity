@@ -8,7 +8,7 @@
 // poly: va chạm theo đường khép kín [[x, z], ...] (nhà có sảnh lùi, mặt bằng gãy khúc), thêm vào các khối `solid`.
 // lake: dùng chất liệu có đèn trang trí quanh Hồ Gươm (tắt theo giờ, world/hours.js).
 // floor: mặt nền cao đi lên được [x0, z0, x1, z1, cao]; edge: mép nền không bước qua được [x0, z0, x1, z1, cao], tia nhìn vẫn đi qua phía trên.
-import { DINH, DEN, HOA_PHONG, BUU_DIEN, MUA_ROI, TRANG_TIEN, DKNT, nenFloors } from './mat_bang.js';
+import { DINH, DEN, HOA_PHONG, BUU_DIEN, MUA_ROI, TRANG_TIEN, DKNT, DONG_XUAN, nenFloors } from './mat_bang.js';
 import { pointInRing, segDist2 } from '../../core/util.js';
 
 const H = Math.PI / 2;
@@ -50,7 +50,8 @@ export const SITES = [
   { id: 'nha_tho_lon', name: 'Nhà thờ Lớn', at: [-362, 25], yaw: H },
   { id: 'nha_hat_lon', name: 'Nhà hát Lớn', at: [591, 513], yaw: -H },
   { id: 'o_quan_chuong', name: 'Ô Quan Chưởng', at: [-2, -943], yaw: H, open: true, solid: [[-10, -3.5, -2.0, 3.5], [2.0, -3.5, 10, 3.5]] },
-  { id: 'cho_dong_xuan', name: 'Chợ Đồng Xuân', at: [-301, -1025], yaw: -H },
+  // mặt chính nhìn ra phố Đồng Xuân; hướng lấy theo cạnh thật của toà nhà (phố chạy chéo, đặt cứng −90° là góc chợ thò ra lòng đường)
+  { id: 'cho_dong_xuan', name: 'Chợ Đồng Xuân', at: [-300.9, -1025.4], near: 30, area: [5500, 7200], yaw: -H, fit: true, open: true, tam: 14, poly: [DONG_XUAN.vong], solid: DONG_XUAN.chan },
   { id: 'ga_ha_noi', name: 'Ga Hà Nội', at: [-1210, 421], yaw: H },
   { id: 'lang_bac', name: 'Lăng Chủ tịch Hồ Chí Minh', at: [-1815, -881], yaw: H },
   // lift: nâng mô hình để mặt nước ao sen (y = -0,3 trong mô hình) nổi trên nền đất thành một bể xây
@@ -95,13 +96,16 @@ export function resolveSites(world, list = SITES) {
 const cung = (b, h) => Math.abs(b.cx - h[0]) < 0.05 && Math.abs(b.cz - h[1]) < 0.05;
 export const replaces = (s, b) => !!s.house && (cung(b, s.house) || !!(s.chong && s.chong.some((h) => cung(b, h))));
 
-// Các khối đặc của một công trình (khai báo `solid` trong hệ toạ độ mô hình) đổi ra đoạn va chạm thế giới
-// [ax, az, bx, bz, cao] × n. Dùng chung cho game (landmarks/index.js) và công cụ kiểm tra lối đi (tools/reach_check.mjs).
+// Các khối đặc của một công trình, mỗi khối là MỘT vòng kín trong hệ thế giới [x0, z0, x1, z1, ...]: từng đường bao trong `poly`, rồi từng hình chữ nhật
+// trong `solid`. Đây là nguồn duy nhất: tường va chạm (siteSolids) và câu hỏi "có đang ở trong lòng khối không" (tools/reach_check.mjs) đều lấy từ đây,
+// đừng cắt lại dãy đoạn thẳng thành từng bốn cạnh, đường bao nhiều cạnh sẽ vỡ vụn (đúng lỗi của phép kiểm vòng 7).
+export function siteRings(s) {
+  const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), W = ([lx, lz]) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
+  return [...(s.poly || []), ...(s.solid || []).map(([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])].map((R) => R.flatMap(W));
+}
+// Tường quanh các khối ấy: đoạn va chạm thế giới [ax, az, bx, bz, cao] × n.
 export function siteSolids(s) {
-  const col = []; if (!s.solid && !s.poly) return new Float32Array(0);
-  const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), W = (lx, lz) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c];
-  for (const R of s.poly || []) R.forEach((p, i) => { const q = R[(i + 1) % R.length], a = W(...p), b = W(...q); col.push(a[0], a[1], b[0], b[1], 8); });
-  for (const [x0, z0, x1, z1] of s.solid || []) { const P = [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)]; for (let i = 0; i < 4; i++) col.push(P[i][0], P[i][1], P[(i + 1) % 4][0], P[(i + 1) % 4][1], 8); }
+  const col = []; for (const R of siteRings(s)) for (let i = 0; i < R.length; i += 2) { const j = (i + 2) % R.length; col.push(R[i], R[i + 1], R[j], R[j + 1], 8); }
   return new Float32Array(col);
 }
 // Mép nền cao (đoạn thấp, không che tia nhìn) và mặt nền đi lên được, đổi ra toạ độ thế giới cho Nav.
@@ -129,9 +133,9 @@ export function modelFootprint(pos) {
   for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y < 0.7 || y > 3) continue; const x = pos[i], z = pos[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   return x1 > x0 ? [x0, z0, x1, z1] : null;
 }
-// Đoạn va chạm của công trình s có lưới đỉnh pos: theo `solid` nếu có khai, không thì theo mặt bằng mô hình (công trình kín).
-export function siteCollision(s, pos) {
-  if (s.solid || s.poly) return siteSolids(s);
-  if (s.open) return new Float32Array(0);
-  const f = modelFootprint(pos); return f ? siteSolids({ ...s, solid: [f] }) : new Float32Array(0);
+// Khai báo khối đặc thật sự dùng của công trình s có lưới đỉnh pos: theo `solid`, `poly` nếu có khai, không thì theo mặt bằng mô hình (công trình kín).
+export function siteBlocks(s, pos) {
+  if (s.solid || s.poly) return s;
+  const f = s.open ? null : modelFootprint(pos); return { ...s, solid: f ? [f] : null };
 }
+export const siteCollision = (s, pos) => siteSolids(siteBlocks(s, pos));
