@@ -203,3 +203,41 @@ Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba 
 Chênh lệch CPU nằm trong mức dao động giữa các lượt, không coi là nhanh hơn hay chậm hơn. Máy đo không có card đồ hoạ: các số này chỉ để so hai bản, không nói gì về điện thoại.
 
 Lệnh: `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --size=390x844 --lan=3` và `node tools/do_cpu.mjs --dist=<cũ>,<mới> --q=low --lan=5`. Số đầy đủ: [vong-8/so-do.json](vong-8/so-do.json).
+
+## Vòng 9: chuyến đầu tiên của người mới (26/12/2026)
+
+Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
+
+82 góc, gồm cả góc cũ và góc phố cổ, chợ đêm. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
+
+| Cách đo | Tăng tam giác nhiều nhất | Tăng lệnh nhiều nhất | Tổng 82 góc |
+|---|---|---|---|
+| Nhẹ, cảnh không người | `hang_dao_ve` +12.319 | `giua_cau_bo` +3 | 5.671, 10.787.326 → 5.672, 10.848.223 |
+| Nhẹ, cả khung | `hang_dao_ve` +12.547 | `thap_but` +3 | 7.677, 14.515.250 → 7.686, 14.579.754 |
+| Đẹp có bóng, cảnh không người | `hang_dao_ve` +24.666 | `ra_pho` +3 | 17.348, 36.242.518 → 17.351, 36.409.698 |
+| Đẹp có bóng, cả khung | `hang_ngang` +24.740 | `ra_pho` +3 | 21.174, 51.288.626 → 21.166, 51.404.324 |
+
+Hai góc vòng 8 từng vượt trần, thêm hai góc nặng nhất, mức Đẹp, 14 thời điểm mỗi bản, ghép cặp cùng thời điểm:
+
+| Góc | Trung vị vòng 8 → vòng 9 | Cặp tăng nhiều nhất |
+|---|---|---|
+| `kem` | 729.168 → 723.578 | +12.328 |
+| `kem_ngoai` | 679.524 → 680.278 | +15.394 |
+| `hang_ngang` | 861.683 → 905.650 | +54.108 |
+| `hang_dao_ve` | 995.563 → 1.025.981 | +52.944 |
+
+Hai góc phố chỉ còn cách trần chừng 6.000 tam giác ở thời điểm xấu nhất. Vòng sau thêm đồ ở Hàng Ngang hay Hàng Đào thì phải bớt chỗ khác.
+
+| Mục | Vòng 8 | Vòng 9 | Trần |
+|---|---|---|---|
+| Tải bắt buộc, nén gzip | 1.683.992 byte | 1.688.120 byte (+4,0 KiB) | +150 KiB |
+| Tới lúc điều khiển được, Nhẹ 390×844, trung vị 3 lượt xen kẽ | 11.103 ms | 11.252 ms (+1,3%) | +10% |
+| Tới lúc điều khiển được, Đẹp 1280×720 | 14.578 ms | 14.372 ms (−1,4%) | +10% |
+| CPU p95 lúc mở chợ, Nhẹ / Đẹp | 2,6 / 4,3 ms | 2,7 / 4,5 ms | |
+| CPU p99 lúc quay xe, Nhẹ / Đẹp | 6,4 / 7,5 ms | 6,7 / 7,3 ms | |
+| Sau ba vòng phố: hình, ảnh, ô đi được | | 101, 20, 62: vòng ba bằng vòng một | không tăng |
+| Bộ đo `?qc=r9` | | 3,9 KB nén, chỉ tải khi bật | |
+| Dựng lưới đường cho la bàn | | 36 ms một lần, mỗi lần hỏi 1 tới 4 ms | |
+| Một ô phố tới sau khi xin, chạy đúng tốc độ thật | | trung vị 112 ms, lâu nhất 136 ms | |
+
+Lệnh: `node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --vang=nguoi` rồi `node tools/so_goc.mjs <thư mục log> low|high`; `do_nguoi.mjs`, `vao_choi.mjs`, `do_cpu.mjs` như vòng 8.
