@@ -268,6 +268,8 @@ Có một bản sửa phải bỏ: ban đầu em giữ cả xe đi ra khỏi b�
 
 Bản sửa đầu `a6bf251` (dựng ra `b4afae50…`) xanh trọn trên CI, nhưng cùng lúc `pho_co_r8` trên máy dựng đỏ hai mục nên bản ấy không được xin duyệt. Một mục là lỗi giao chuyến ở bảng trên: lúc đầu em chỉ thấy ca máy quay và loại nhầm ca này. Mục kia, `dem_dung` báo rào dựng đè lên người, là do bài soi mỗi nửa giây một lần: game chừa 0,3 m quanh người khi dựng, còn người đi bộ kịp bước thêm khoảng 0,7 m trước lần soi (suy ra từ cách tính, chưa bắt lại được đúng lượt). Nay bài soi ngay khung sau khi dựng.
 
+Bản `8913406` lại đỏ một mục trên CI: `oto_vong`, ô tô biến mất ngay khung đầu ở phố vừa rào; máy dựng thì xanh cả ba hạt. **Lỗi bài thử, đã dựng lại được:** bài dời Minh tới trước mũi xe mà máy quay còn ở chỗ cũ, nên khung kế tiếp game coi xe là khuất mắt; cứ 16 khung game xét gỡ xe khuất trong phố rào một lần. Rơi đúng khung ấy thì cách dựng cũ mất xe 6/6 lần, dời cả máy quay thì còn 12/12. Game không đổi.
+
 **9. Xanh trên máy nhanh chưa phải là xanh.** Quan sát: hai bài chỉ hỏng ở máy chậm hay khi có người đứng đúng chỗ. Đổi từ vòng sau: bài chạy theo giờ thật phải đợi theo số khung; máy chơi phải tránh người bằng cách nhìn quanh, không tạt mù.
 
 Bộ kiểm thử đầy đủ trên bản cuối `452f04a4…` **đang chạy lại, chưa có kết quả** lúc ghi dòng này.
