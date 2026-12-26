@@ -7,15 +7,20 @@ import { hash } from '../../core/util.js';
 import { CURB, ST } from '../data.js';
 import { L } from '../layers.js';
 import { CELL, partUV } from '../signs.js';
+import { mannequin, seal } from './wares.js';
 
 // sau: mặt nhà cách tim đường tối đa bao nhiêu. up: lớp ảnh tầng trên được chọn (world/facades.js: 0 cửa chớp ban công sắt, 1 hai cửa sổ cánh chớp, 2 cửa kính lan can inox, 3 chuồng cọp, 4 ban công đặc).
 // hien: tỉ lệ nhà có mái hiên vải (dựng ở decor.js). noc: nhà cao thấp chênh nhau bao nhiêu ở đường nóc.
 export const TUYEN = [
-  { k: 'dao', ten: 'Hàng Đào', up: [1, 0, 1, 0, 1, 4], hien: 0.86, noc: 0.3, p: [-90, -387, -91, -403, -92, -407, -95, -419, -105, -456, -109, -469, -154, -574, -158, -584] },
-  { k: 'ngang', ten: 'Hàng Ngang', up: [0, 4, 2, 4, 0, 1], hien: 0.42, noc: 0.5, p: [-158, -584, -165, -595, -190, -643, -221, -710, -222, -712, -226, -721] },
+  { k: 'dao', ten: 'Hàng Đào', up: [1, 1, 0, 1, 1, 0], hien: 0.96, noc: 0.3, p: [-90, -387, -91, -403, -92, -407, -95, -419, -105, -456, -109, -469, -154, -574, -158, -584] },
+  { k: 'ngang', ten: 'Hàng Ngang', up: [4, 4, 2, 4, 4, 2], hien: 0.05, noc: 0.5, p: [-158, -584, -165, -595, -190, -643, -221, -710, -222, -712, -226, -721] },
   { k: 'duong', ten: 'Hàng Đường', up: [1, 3, 0, 2, 1], hien: 0.62, noc: 0.42, p: [-226, -721, -229, -730, -263, -830, -268, -844, -282, -885, -285, -894] },
   { k: 'cho', ten: 'Đồng Xuân', up: [3, 4, 2, 3, 4], hien: 0.3, noc: 0.55, p: [-285, -894, -290, -906, -317, -968, -319, -971, -341, -1014, -354, -1036, -358, -1042, -369, -1048] },
 ];
+// Hai phố đầu nhìn thoáng qua dễ lẫn vì cùng bán vải lụa, nên tách bằng hình khối chứ không bằng chữ:
+//   Hàng Đào: cửa chớp gỗ, một vệt mái bạt kẻ sọc sâu gần bằng nhau, từng cụm ma-nơ-canh đứng trên bục đỏ mép cửa.
+//   Hàng Ngang: không bạt; ô văng bê tông sâu chạy ngang trên biển, ban công đặc, súc vải dựng và xếp nằm trước cửa, miệng ngõ tối; tối đến có vệt đèn ống dưới ô văng.
+export const BAT_DAO = [[0.45, 0.02, 0.013], [0.45, 0.02, 0.013], [0.024, 0.19, 0.19]];
 export const SAU = 14;
 const X0T = -369 - SAU, X1T = -90 + SAU, Z0T = -1048 - SAU, Z1T = -387 + SAU;
 // → { t: đoạn, d: cách tim đường } | null
@@ -62,6 +67,7 @@ export function quayHang(g) {
 // hàng dưới bóng đèn treo: tối đến thì tự hắt lại chút ánh đèn (trường đèn chỉ soi mặt đất và người, không soi được mặt khay); ban ngày hệ số này không có tác dụng
 export const hatDen = (g, n0, v) => { for (let i = n0; i < g.count; i++) if (!g.fx[i * 4]) g.fx[i * 4] = v; };
 
+const VAI = [[0.5, 0.05, 0.08], [0.06, 0.12, 0.36], [0.6, 0.42, 0.06], [0.05, 0.28, 0.2], [0.42, 0.14, 0.32], [0.58, 0.55, 0.48]];
 // ----- mặt đứng -----
 const toi = (g, a, b, y0, y1, z) => g.rgb(0.014, 0.015, 0.017).quad([a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z]);
 // miệng ngõ: khoang tối bên hông cửa hàng, khung vữa, bậc đá, một bóng đèn vàng ở sâu trong
@@ -86,6 +92,7 @@ export function matPhoCo(env, PAL) {
         if (N && (f.up === 1 || f.up === L.FR_UP) && i <= 3 && hash(s, 240 + i) < 0.7) { const c = [[0.035, 0.12, 0.075], [0.15, 0.075, 0.03], [0.05, 0.1, 0.14]][(hash(s, 236) * 3) | 0], y0 = y + fh * 0.24, y1 = y + fh * 0.76, U = f.up === 1 ? [[98, 194], [318, 414]] : [[196, 316]]; g.mat(MAT.wood); for (const [u0, u1] of U) { const mo = 0.35 + hash(s + u0, 237 + i) * 1.1; chop(g, (u0 / 512) * W - hw, y0, y1, W * 0.085, -1, mo, c); chop(g, (u1 / 512) * W - hw, y0, y1, W * 0.085, 1, mo, c); } g.mat(MAT.plaster); } }
       // mái hiên bạt ở bản xa cho khớp bản gần
       if (!N && f.shop && f.sign && f.hienVai) { const o = f.hienVai.out, y1 = fh * 0.76, y0 = y1 - 0.45 - o * 0.12; g.mat().rgb(...f.hienVai.c).quad([-hw + 0.1, y0, o], [hw - 0.1, y0, o], [hw - 0.1, y1, 0.04], [-hw + 0.1, y1, 0.04]).quad([-hw + 0.1, y0 - 0.2, o], [hw - 0.1, y0 - 0.2, o], [hw - 0.1, y0, o], [-hw + 0.1, y0, o]).mat(MAT.plaster); }
+      if (k === 'ngang' && f.shop && !phap) { const y = fh * 0.985, o = 1.0 + hash(s, 251) * 0.25; mau(g, 0.86).box(-hw + 0.03, y, 0, hw - 0.03, y + 0.17, o, N ? 'xXYyZ' : 'yZ'); g.mat().rgb(0.05, 0.048, 0.044).quad([hw - 0.08, y - 0.004, o - 0.05], [-hw + 0.08, y - 0.004, o - 0.05], [-hw + 0.08, y - 0.004, 0.02], [hw - 0.08, y - 0.004, 0.02]); if (f.sign) { const n0 = g.count; g.rgb(1, 0.86, 0.66).glow(0.75).box(-hw * 0.62, y - 0.07, o - 0.26, hw * 0.62, y - 0.015, o - 0.2, 'yzZ').glow(0); seal(g, n0, f.flag >> 4); } g.mat(MAT.plaster); }
       if (N) rieng(env, g, f, k, s, hw, fh);
       g.mat().pop();
     }
@@ -95,11 +102,16 @@ export function matPhoCo(env, PAL) {
 function rieng(env, g, f, k, s, hw, fh) {
   const dong = f.gnd === L.SHOP + 1 || f.gnd === L.SHOP + 4 || !f.shop, mo = f.shop && f.sign && !dong, xe = env.bikeAt.has(f), mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2, tren = (lx, lz) => env.onRoad(mx + f.nz * lx + f.nx * lz, mz - f.nx * lx + f.nz * lz, 0.15);
   if (k === 'ngang') {
-    if (dong && hw > 1.4 && hash(s, 241) < 0.7) ngo(g, (hash(s, 242) < 0.5 ? -1 : 1) * (hw - 0.75), 1.05, Math.min(2.55, fh * 0.72), s);
+    if (dong && hw > 1.4 && hash(s, 241) < 0.9) ngo(g, (hash(s, 242) < 0.5 ? -1 : 1) * (hw - 0.75), 1.05, Math.min(2.55, fh * 0.72), s);
     if (mo && (f.flag & 15) === 4 && !xe && !tren(0, 1.1)) { // quầy vải: súc vải dựng đứng hai bên cửa, bàn vải gấp nhô ra, phía sau tối dần
-      const n = 3; g.mat(); for (const e of [-1, 1]) for (let i = 0; i < n; i++) { const c = [[0.5, 0.05, 0.08], [0.06, 0.12, 0.36], [0.6, 0.42, 0.06], [0.05, 0.28, 0.2], [0.42, 0.14, 0.32], [0.58, 0.55, 0.48]][(hash(s + i * 3 + e, 243) * 6) | 0], x = e * (hw - 0.2 - (i % 2) * 0.06), z = 0.14 + i * 0.17, h = 1.25 + hash(s + i, 244) * 0.5; if (e > 0 && hash(s, 11) >= 0.42 && z < 0.6) continue; g.rgb(...c).tube([x, 0.02, z], [x - e * 0.05, h, z - 0.05], 0.07, 5); g.shade(0.6).push().move(x - e * 0.05, h, z - 0.05).disc(0, 0, 0, 0.07, 5, 1).pop(); }
+      const n = 3; g.mat(); for (const e of [-1, 1]) for (let i = 0; i < n; i++) { const c = VAI[(hash(s + i * 3 + e, 243) * 6) | 0], x = e * (hw - 0.2 - (i % 2) * 0.06), z = 0.14 + i * 0.17, h = 1.5 + hash(s + i, 244) * 0.75; if (e > 0 && hash(s, 11) >= 0.42 && z < 0.6) continue; g.rgb(...c).tube([x, 0.02, z], [x - e * 0.05, h, z - 0.05], 0.07, 5); g.shade(0.6).push().move(x - e * 0.05, h, z - 0.05).disc(0, 0, 0, 0.07, 5, 1).pop(); }
       g.mat(MAT.plaster); }
+    if (mo && (f.flag & 15) !== 2 && (f.flag & 15) !== 3 && !xe && !tren(0, 1.7) && hash(s, 252) < 0.6) { // súc vải xếp nằm trên kệ thấp, đầu súc quay ra phố
+      const e = hash(s, 253) < 0.5 || hash(s, 11) >= 0.42 ? -1 : 1, x0 = e * (hw - 0.95), n0 = g.count; g.mat(MAT.wood).rgb(0.2, 0.12, 0.05).box(x0 - 0.5, 0, 0.16, x0 + 0.5, 0.2, 1.02, 'xXYZ').mat(); for (let r = 0, q = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++, q++) { const c = VAI[(hash(s + q * 5, 254) * VAI.length) | 0], x = x0 - 0.36 + r * 0.12 + i * 0.24, y = 0.32 + r * 0.21; g.rgb(...c).tube([x, y, 0.2], [x, y, 1.06], 0.118, 6).push().move(x, y, 1.062).rotX(Math.PI / 2).rgb(0.6, 0.52, 0.38).disc(0, 0, 0, 0.05, 5, 1).rgb(c[0] * 0.75, c[1] * 0.75, c[2] * 0.75).move(0, -0.001, 0).disc(0, 0, 0, 0.118, 6, 1).pop(); }
+      seal(g, n0, f.flag >> 4); g.mat(MAT.plaster); }
   }
+  if (k === 'dao' && mo && !xe && !tren(0, 1.7) && (f.flag & 15) !== 2 && (f.flag & 15) !== 3 && hash(Math.floor((mx * -0.33 - mz * 0.94) / 27), 255) < 0.62) { // cụm ma-nơ-canh: theo từng quãng 27 m, quãng có quãng không
+    const n0 = g.count, z = 1.02, L2 = hash(s, 256) < 0.45 ? 3 : 2; g.mat().rgb(0.34, 0.025, 0.02).box(-hw + 0.12, 0, z - 0.27, -hw + 0.16 + L2 * 0.52, 0.16, z + 0.27, 'xXYZ'); g.push().move(0, 0.16, 0); for (let i = 0; i < L2; i++) mannequin(g, -hw + 0.42 + i * 0.52, z, s + i * 7, hash(s + i, 257) < 0.6); g.pop(); seal(g, n0, f.flag >> 4); g.mat(MAT.plaster); }
   if (k === 'cho') {
     if (mo && !xe && !tren(0, 1.5)) { const n = 2 + ((hash(s, 245) * 3) | 0), e = hash(s, 246) < 0.5 ? -1 : 1; g.mat(MAT.weave); for (let i = 0; i < n; i++) { const x = e * (hw - 0.45 - (i % 2) * 0.62), y = i > 1 ? 0.4 : 0, c = [[0.5, 0.44, 0.3], [0.12, 0.24, 0.4], [0.46, 0.4, 0.33]][(hash(s + i, 247) * 3) | 0]; g.rgb(...c).cube(x, y, 0.72 + (i > 1 ? -0.05 : 0), 0.58, 0.4, 0.42, 'xXYZ'); g.rgb(0.05, 0.05, 0.05).cube(x, y + 0.18, 0.72 + (i > 1 ? -0.05 : 0), 0.6, 0.03, 0.44, 'Z'); } g.mat(MAT.plaster); } // kiện hàng buộc dây chờ chở
     if (f.shop && hash(s, 248) < 0.55 && !(f.hienVai)) { const o = tren(0, 1.9) ? 0.9 : 1.55, y = fh * 0.99; g.mat(MAT.tin).rgb(...[[0.05, 0.13, 0.25], [0.3, 0.29, 0.27], [0.28, 0.09, 0.05]][(hash(s, 249) * 3) | 0]).quad([-hw + 0.1, y - 0.34, o], [hw - 0.1, y - 0.34, o], [hw - 0.1, y, 0.02], [-hw + 0.1, y, 0.02]).shade(0.5).quad([hw - 0.1, y - 0.34, o], [-hw + 0.1, y - 0.34, o], [-hw + 0.1, y, 0.02], [hw - 0.1, y, 0.02]); g.mat().rgb(0.2, 0.2, 0.2); for (const e of [-1, 1]) g.tube([e * (hw - 0.2), y - 0.32, o - 0.05], [e * (hw - 0.2), y - 0.75, 0.04], 0.018, 3); g.mat(MAT.plaster); }
