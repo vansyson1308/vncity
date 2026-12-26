@@ -68,10 +68,10 @@ export class Hud {
     for (let i = 0; i < el.children.length; i++) {
       const c = el.children[i], sg = sugs[i]; if (c._co !== !!sg) { c._co = !!sg; c.style.display = sg ? '' : 'none'; } if (!sg) continue;
       if (c._dau !== (i === 0)) { c._dau = i === 0; c.classList.toggle('first', c._dau); }
-      const ic = c.children[0], nm = c.children[1]; if (ic.textContent !== sg.icon) ic.textContent = sg.icon; const name = sg.name[L] || sg.name.vi; if (nm.textContent !== name) nm.textContent = name;
-      const xa = dist(sg.d); if (c._xa !== xa) { c._xa = xa; c.children[2].textContent = xa; }
+      const re = sg.re && sg.re.ten ? sg.re : null, hinh = re ? { trai: '↰', phai: '↱', thang: '↑' }[re.goc] : sg.icon, ic = c.children[0], nm = c.children[1]; if (ic.textContent !== hinh) ic.textContent = hinh; if (c._re !== !!re) { c._re = !!re; c.classList.toggle('re', c._re); } /* sắp tới ngã rẽ hay sang phố khác thì ô ghim nói chỗ ấy: ↰ Hàng Bạc 40 m */ const name = re ? re.ten : sg.name[L] || sg.name.vi; if (nm.textContent !== name) nm.textContent = name;
+      const xa = dist(re ? re.d : sg.con ?? sg.d); if (c._xa !== xa) { c._xa = xa; c.children[2].textContent = xa; }
       // góc so với hướng nhìn: 0 là thẳng phía trước
-      const a = Math.atan2(sg.x - px, sg.z - pz) - (camYaw + Math.PI);
+      const [tx, tz] = sg.toi || [sg.x, sg.z], a = Math.atan2(tx - px, tz - pz) - (camYaw + Math.PI);
       if (!(Math.abs(a - c._goc) < 0.02)) { c._goc = a; c.children[3].style.transform = `rotate(${-a - Math.PI / 2}rad)`; } // chỉ đụng tới trang khi có gì đổi
     }
   }

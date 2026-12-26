@@ -56,8 +56,16 @@ Cập nhật 26/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 
 - Chưa có người chơi thật thử nhận phố khi tắt HUD. Bảng "nhận ra bằng gì" là nhận xét của người làm.
 - Mặt từng nhà, biển hiệu, loại hàng là dựng lại hợp lý, không theo khảo sát từng số nhà. Không gắn tên nhà cụ thể.
-- Hàng Đào và Hàng Ngang cùng bán vải lụa nên còn dễ nhầm khi chỉ nhìn cửa hàng.
+- Hàng Đào và Hàng Ngang cùng bán vải lụa. Vòng 9 đã tách bằng mái bạt, ma-nơ-canh, ô văng và ban công, nhưng chưa hỏi người chơi nào. Nhà ngay góc ranh giới hai phố chưa đổi.
 - Nhà quanh ngã rẽ cạnh chợ Đồng Xuân còn là tường trơn. Không vào trong chợ được.
 - Giờ mở chợ đêm và giờ quầy ô mai là luật của game, không phải thông tin du lịch.
 - Có người, xe hay khách đứng đúng chỗ thì sạp ấy đợi: có lúc chợ dựng 151 trên 152 sạp. Cố ý để vậy.
 - 14 cột sáng chỉ đường ngoài tuyến còn cắm vào tâm công trình hoặc giữa hồ (danh sách ở `web/tools/mau/moc_can_xem.json`). Điểm vẫn tới được và nhận dấu được.
+
+## Chuyến đầu tiên và phép đo (vòng 9)
+
+- Chưa đo trên điện thoại thật và chưa có người mới nào chơi thử. Phiếu đã sẵn ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md), các ô còn trống.
+- `?qc=r9` chỉ có tác dụng sau khi bản vòng 9 được đưa lên trang.
+- Luồng phát hành mới (đỏ thì không lên trang) mới soát trên tệp, chưa chạy lượt nào trên GitHub.
+- Xe đã ở trong phố lúc rào thì phần lớn biến mất khi khuất mắt người chơi: 142 trên 145 xe ở chợ trong 15 phiên, 3 xe tự lái ra. Vòng 8 đã vậy, chưa đổi.
+- Không có gì trong game nói rằng ô mai ở Hàng Đường, ngoài tên trên bản đồ và biển hiệu. Cố ý để vậy: đi chợ là ý của người chơi, không phải nhiệm vụ.

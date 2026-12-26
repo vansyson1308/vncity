@@ -16,9 +16,12 @@ concurrency:
   group: web-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Dựng ĐÚNG MỘT LẦN. Các việc sau tải lại bản này, so mã băm rồi mới kiểm; bản lên Pages cũng là nó. Nhờ vậy cái được kiểm là cái được phát hành
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      bam: ${{ steps.bam.outputs.bam }}
     defaults:
       run:
         working-directory: web
@@ -54,7 +57,21 @@ jobs:
         run: node tools/gen_check.mjs
       - name: Xưởng vẽ soát lỗi mọi mô hình thủ tục (ngân sách tam giác, toạ độ hỏng)
         run: node tools/studio.mjs
+      - name: Luồng phát hành chặn đúng (đỏ, huỷ, thiếu bản dựng đều không lên Pages)
+        run: node tools/luong_ci.mjs
       - run: npm run build
+      - name: Băm bản dựng
+        id: bam
+        run: |
+          mkdir -p shots
+          node tools/ban_dung.mjs dist | tee shots/ban_dung.json
+          echo "bam=$(node -p "JSON.parse(require('fs').readFileSync('shots/ban_dung.json','utf8')).bam")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ban-dung
+          path: web/dist
+          include-hidden-files: true
+          if-no-files-found: error
       - run: npx playwright install --with-deps chromium
       - name: Thành phố sống (người, trí nhớ, chuyện phố, quán xá, đồ rời, xe cộ); bài âm thanh cần Chromium và bản dựng
         run: npm run life
@@ -72,6 +89,7 @@ jobs:
           path: web/dist
   # Tuyến Hồ Gươm của vòng 7, chạy riêng để không kéo dài việc dựng: đi bộ trọn tuyến, đồng hồ, phố đi bộ, chụp bộ góc nhỏ kèm số đo
   bo-ho:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -85,7 +103,17 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: ban-dung
+          path: web/dist
+      - name: Đúng bản đã dựng (lệch mã băm thì dừng ở đây)
+        env:
+          BAM: ${{ needs.build.outputs.bam }}
+        run: |
+          mkdir -p shots/r7
+          node tools/ban_dung.mjs dist | tee shots/r7/ban_dung.json
+          test -n "$BAM" && grep -q "\"bam\":\"$BAM\"" shots/r7/ban_dung.json
       - run: npx playwright install --with-deps chromium
       - name: Bài chơi của vòng 7 (ROUND-LOG.md ghi mỗi bài giữ lỗi nào)
         run: node tools/bo_ho_r7.mjs --anh=shots/r7
@@ -102,6 +130,7 @@ jobs:
           if-no-files-found: ignore
   # Tuyến Hàng Đào - Hàng Ngang - Hàng Đường - Đồng Xuân của vòng 8: người chơi mới, chạy xe và đi bộ hai chiều, mua ô mai, chợ đêm đóng mở, mất WebGL
   pho-co:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -115,7 +144,17 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: ban-dung
+          path: web/dist
+      - name: Đúng bản đã dựng (lệch mã băm thì dừng ở đây)
+        env:
+          BAM: ${{ needs.build.outputs.bam }}
+        run: |
+          mkdir -p shots/r8
+          node tools/ban_dung.mjs dist | tee shots/r8/ban_dung.json
+          test -n "$BAM" && grep -q "\"bam\":\"$BAM\"" shots/r8/ban_dung.json
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
@@ -123,18 +162,55 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Bài chơi của vòng 8 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
         run: node tools/pho_co_r8.mjs --anh=shots/r8 --jobs=3
-      - name: Băm bản dựng
-        if: always()
-        run: mkdir -p shots/r8 && node tools/ban_dung.mjs dist | tee shots/r8/ban_dung.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pho-co-vong-8
           path: web/shots/r8/
           if-no-files-found: ignore
+  # Vòng 9: chuyến đi đầu tiên từ lời mở tới chợ, tối thứ Bảy mưa, bấm loạn, có phố suốt đường, xe không vào chợ đã đóng, và các bài cố ý hỏng
+  hanh-trinh:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ban-dung
+          path: web/dist
+      - name: Đúng bản đã dựng (lệch mã băm thì dừng ở đây)
+        env:
+          BAM: ${{ needs.build.outputs.bam }}
+        run: |
+          mkdir -p shots/r9
+          node tools/ban_dung.mjs dist | tee shots/r9/ban_dung.json
+          test -n "$BAM" && grep -q "\"bam\":\"$BAM\"" shots/r9/ban_dung.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Bài chơi của vòng 9 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
+        run: node tools/r9.mjs --anh=shots/r9 --jobs=3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hanh-trinh-vong-9
+          path: web/shots/r9/
+          if-no-files-found: ignore
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, bo-ho, pho-co, hanh-trinh]
     runs-on: ubuntu-24.04
     environment:
       name: github-pages

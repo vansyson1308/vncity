@@ -129,7 +129,7 @@ export class Story {
       const r = await this.talk.say(l, i === L.length - 1); if (l[3] && l[3].cho && r !== null) S[l[3].cho[0][2]] = r;
     }
     this.talk.close(); S.seen[id] = 1; if (id === 'lat') peeled[11] = true; if (id === 'ba1') S.ch = 1; if (id === 'ba5') S.ch = 5; if (id === 'het') { S.ch = 6; this.hangPrints(); } this.save(); this.busy = null; g.cam.hold = null; g.cam.fovHold = null; this.vipT = 0; if (GIVE[7] === id || Object.values(GIVE).includes(id)) g.onPrints();
-    if (id === 'mo') { g.hud.toast(T(g.input.touch ? 'st_raiseT' : 'st_raise'), 10, '', '✉️', true); }
+    if (id === 'mo') { g.shell.dan.batDau(); }
     if (id === 'ba5') g.weather.left = Math.min(g.weather.left, 25); if (id === 'thang4') { this.busy = 'doi'; await this.talk.fade(); this.people(0); this.stallShot(); await this.talk.unfade(500); this.busy = null; await this.play('ba5'); } else if (id === 'ba5' && S.got[11]) await this.play('lat'); else if (id === 'lat') { this.busy = 'chieu'; await this.talk.fade(T('st_noon')); g.calm(); g.jumpTo(16.5); g.weather.jump('after'); g.weather.left = 1200; await this.talk.unfade(); this.busy = null; g.hud.toast(T('st_ride'), 7, '', '🛵', true); } else if (id === 'het') g.onEnd();
   }
   // sang mùa: màn tối, đề tên mùa

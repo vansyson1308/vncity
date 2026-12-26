@@ -169,14 +169,14 @@ async function boot() {
     audio.stamp(); if (it.kind !== 'food') setTimeout(() => audio.coin(), 350);
     hud.showCard(it, passport.nearestUnvisited(player.pos.x, player.pos.z, it), player.pos); counts();
     const n = passport.visited.size;
-    if (n === 1 && flag('g_bike')) hud.toast(T(input.touch ? 'g_bikeT' : 'g_bike'), 8);
+    if (n === 1 && flag('g_bike')) { if (!shell.dan.ban) hud.toast(T(input.touch ? 'g_bikeT' : 'g_bike'), 8); } // người mới thì lời này đợi tới lượt (ui/dan.js)
     else if (n === 3 && flag('g_stamp3')) hud.toast(T('g_stamp3'), 6);
     if (passport.complete) setTimeout(() => { hud.open('done'); audio.bell(); }, 2500);
   };
   passport.onPage = (pg) => { setTimeout(() => { hud.toast(T('g_page', { p: T('page_' + pg), m: money(50000) }), 6); audio.coin(); counts(); }, 1800); };
   fares.onEvent = (ev, f, res) => {
     const sc = f.cust ? f.cust.sc : res && res.sc; if (sc && ev !== 'offer') { if (ev === 'pickup') audio.click(); else { audio.coin(); counts(); } if (sc.pho) sim.by.tales.onFare(ev, sc); else story.onFare(ev, sc); return; }
-    if (ev === 'offer') { if (flag('g_fare')) hud.toast(T('g_fare'), 7); }
+    if (ev === 'offer') { if (!shell.dan.ban && flag('g_fare')) hud.toast(T('g_fare'), 7); }
     else if (ev === 'pickup') { audio.click(); hud.toast(`${T('fare_to')} ${f.dest.place.name[lang()] || f.dest.place.name.vi}!`, 4, f.name(lang()), f.cust.face); }
     else if (ev === 'drop') { audio.coin(); counts(); hud.toast(`${'★'.repeat(res.stars)}${'☆'.repeat(5 - res.stars)} ${res.comment} ${money(res.base)}${res.tip ? ' + ' + money(res.tip) : ''}`, 6, '', '💵'); }
   };
@@ -258,7 +258,7 @@ async function boot() {
 
   Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
   const eat = () => { if (!passport.pending) return; if (passport.pending.id === sim.by.quay.mon?.id) { sim.by.quay.mua(); return; } if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
-  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings }));
+  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings })); story.g.shell = shell;
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');
@@ -385,6 +385,7 @@ async function boot() {
     }
   }
   window.__game = { sim, shell, story, train, waitBar, season, hours, moments, fields, weather, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
+  if (params.get('qc') === 'r9') import('./qc/do_may.js').then((m) => { G.qc = new m.DoMay(window.__game); }); // đo máy thật, tắt thì không tải gì thêm (docs/living-world/vong-9/CHOI-THU.md)
   requestAnimationFrame(loop);
 }
 
