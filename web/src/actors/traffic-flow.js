@@ -263,6 +263,7 @@ export class Flow {
     for (const a of A) this.move(a, dt, P, h, (a.x - px) ** 2 + (a.z - pz) ** 2);
   }
   move(a, dt, P, h, d2) {
+    if (a.ep !== this.epoch && this.net.len[a.route[a.i] >> 1] - a.s < 12) a.tt = 0; // phố vừa đổi lịch mà xe sắp tới nút: nghĩ lại ngay, đợi tới lượt thì đã lăn qua rào mất rồi
     if ((a.tt -= dt) <= 0) { a.tt = Math.max(0, a.tt + (d2 < 2025 ? (a.alert ? 0.05 : 0.1) : d2 < 10000 ? 0.16 : 0.3)); this.think(a, h, d2); }
     if (d2 > 10000) { a.ac += dt; if ((this.tick + a.id) & 1) return; dt = a.ac; a.ac = 0; } else if (a.ac) { dt += a.ac; a.ac = 0; }
     const N = this.net, R = a.route, o = this.o; a.v = Math.max(0, a.v + a.acc * dt); if (a.grow < 1) a.grow = Math.min(1, a.grow + dt); if (a.force > 0) a.force -= dt; if (a.hitT > 0) a.hitT -= dt; if (a.honk > 0) a.honk -= dt;

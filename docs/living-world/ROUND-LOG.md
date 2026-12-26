@@ -153,7 +153,7 @@ Lý do: các lỗi chặn đường, sai tiền, kẹt xe dựng lại được 
 
 ## Phát hiện của vòng 9
 
-Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9: `0536cf4c9611fc34a7d30be3e06c8bc3893a94fc082b2a249fd08086246ea7a9` (56 tệp, `npm ci` rồi dựng lại vẫn ra đúng mã này). Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
+Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9: `d88c7a221415dd7802587a73bd12afd59baef7683e655429765594ffb7d7b1d3` (56 tệp). Bản liền trước `0536cf4c…` chỉ khác một dòng trong `traffic-flow.js` (bài học 7); số đo đồ hoạ, tải về và thời gian vào game lấy trên bản đó. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
 
 ### Bảng cho chủ repo
 
@@ -161,8 +161,8 @@ Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuố
 |---|---|---|---|---|---|---|
 | A1 | Bài người mới lúc xanh lúc đỏ trên GitHub | Bấm nhanh 26 lần thì 21 lần rơi vào 220 ms đầu và bị bỏ qua; hộp thoại không hề kẹt | Bài đọc trạng thái hộp thoại rồi mới bấm, báo đúng câu kẹt. Game thêm chữ "Chạm để nghe tiếp ▸" đúng lúc bấm được | `nguoi_moi` 32/32 ở bốn lượt cuối: một mình, hai lượt có hai bài nặng chạy kèm (hạt 20011, 31), và trong trọn bộ ba luồng. Trước đó có hai lượt hỏng do bài, xem mục Lượt hỏng | Nhịp bấm của người thật | `tools/loi_mo.mjs`, `r9.mjs bam_loan` |
 | A2 | Ảnh đi đường dài có đoạn trống phố | Bài bước nhanh hơn luồng dựng phố, chụp trước khi ô phố tới | Bài đi đợi đủ ô phố trong 80 m và ghi lại từng lần đợi. Game không đổi | Tối mưa: 116 lần soi, 0 ô thiếu. Chạy đúng tốc độ thật 60 giây: 0 ô thiếu, một ô phố tới sau 112 ms (trung vị), 136 ms (lâu nhất) | Độ trễ đo trên máy không card đồ hoạ | `tools/co_pho.mjs`, `r9.mjs toc_do_that o_cham ngo_ben` |
-| A3 | Ô tô, xe máy vào chợ đêm sau khi đã rào. **Lỗi game thật** | Tối thứ Sáu, đứng ở mép chợ (phiên `le`), hạt 20011: hai xe vào lúc 18:02 và 18:04, từ Gia Ngư và Hàng Bạc | Lối vòng mà vẫn xuyên phố cấm thì đổi chuyến, không có chuyến thì gửi xe trước rào | 15 phiên, ba hạt: 0 xe vào trái phép. Dựng sẵn 18 xe trước rào, ba hạt: 0 xe lăn vào, 24/24 lượt cắt ngang vẫn qua được | Xe có sẵn trong phố lúc đóng phần lớn biến mất khi khuất mắt, ít xe tự lái ra: vẫn như vòng 8 | `tools/xe_cho.mjs` |
-| A4 | Bài đỏ mà vẫn lên trang | Lượt chạy `main` của vòng 8 đỏ ở phố cổ, trang vẫn được đưa lên | Phát hành phải đợi cả bốn việc xanh và khớp mã băm | Bài soát luồng đạt; luồng của vòng 8 trượt 11 mục | **Chưa chạy trên GitHub** vì vòng này không đẩy | `tools/luong_ci.mjs` |
+| A3 | Ô tô, xe máy vào chợ đêm sau khi đã rào. **Lỗi game thật** | Tối thứ Sáu, đứng ở mép chợ (phiên `le`), hạt 20011: hai xe vào lúc 18:02 và 18:04, từ Gia Ngư và Hàng Bạc | Lối vòng mà vẫn xuyên phố cấm thì đổi chuyến, không có chuyến thì gửi xe trước rào. Xe sắp tới nút lúc vừa rào thì xét lại lộ trình ngay | **Đính chính:** bản `0536cf4c…` vẫn còn khe, 1 trên 8 lượt có một xe lọt vào (bài học 7). Bản cuối: 29 xe đặt sát nút đúng lúc rào, ba hạt, 0 xe lọt (bản trước lọt 10); phiên từng hỏng chạy lại 12 lượt đều đạt; 15 phiên, ba hạt: 0 xe vào trái phép. Dựng sẵn 18 xe trước rào, ba hạt: 0 xe lăn vào, 24/24 lượt cắt ngang vẫn qua được | Xe có sẵn trong phố lúc đóng phần lớn biến mất khi khuất mắt, ít xe tự lái ra: vẫn như vòng 8 | `tools/xe_cho.mjs` |
+| A4 | Bài đỏ mà vẫn lên trang | Lượt chạy `main` của vòng 8 đỏ ở phố cổ, trang vẫn được đưa lên | Phát hành phải đợi cả bốn việc xanh và khớp mã băm | Bài soát luồng đạt; luồng của vòng 8 trượt 11 mục | Đã chạy trên PR, và chính `hanh-trinh` đỏ đã chỉ ra khe ở bài học 7. Bước chặn đưa lên trang chỉ chạy trên `main`, chưa thử | `tools/luong_ci.mjs` |
 | B1 | Người mới không được bảo cách đi, còn lời về tấm ảnh, thẻ dấu, ba gợi ý thì hiện cùng lúc | Ảnh từng giây sau lời mở, 390×844 và 960×540 | Mỗi lúc một lời: đi, rồi tấm ảnh, rồi xe và bản đồ. Lời cất ngay khi đã làm được | 10 tổ hợp khung và ngôn ngữ: đúng một lời, không đè nhau | Người thật có đọc kịp không | `r9.mjs khung khung_phim` |
 | B1 | La bàn chỉ xuyên nhà và mặt hồ; ghim chợ nằm bên kia đường | Ghim chợ ở (−340; −1004), chỗ đứng trước cửa ở (−331; −1008,5) | La bàn chỉ theo phố, báo trước chỗ rẽ; ghim đặt trước cửa; ghim do người chơi tự đặt, bỏ lúc nào cũng được | Lái theo la bàn 791,5 m tới quầy, 239,5 m tới chợ | Người thật có tìm ra bản đồ không | `r9.mjs ngay` |
 | B1 | Nút trên máy tính 40 px; "Bỏ qua" ở 844×390 bị chữ khác chiếm chỗ bấm | `khung` trên bản giữa vòng: 6 trên 10 tổ hợp hỏng | Nới vùng bấm, hình nút giữ nguyên | Trúng đủ 44×44 ở cả 10 tổ hợp | | `r9.mjs khung khung_phim` |
@@ -180,11 +180,13 @@ Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuố
 
 **3. Xe vào chợ (lỗi game).** Quan sát: bài đêm có lúc thấy xe giữa dãy sạp. Giả thuyết: đó là xe có sẵn từ trước khi rào. Phép bác bỏ: ghi từng xe từ lúc sinh ra; hai xe đi từ ngoài vào sau 18 giờ. Kết luận: phép tìm đường chỉ coi phố cấm là đường đắt gấp 40, không phải đường cấm. Giữ lại: `xe_cho.mjs`, năm phiên, ba hạt. Đổi từ vòng sau: nghi có sẵn thì phải có sổ chứng minh.
 
-**4. Phát hành khi đỏ (lỗi quy trình).** Quan sát: phố cổ đỏ mà trang vẫn lên. Giả thuyết: đã có chỗ chặn. Phép bác bỏ: đọc luồng của vòng 8, việc phát hành chỉ đợi khâu dựng. Kết luận: không có gì chặn. Giữ lại: `luong_ci.mjs`, chạy trên luồng cũ thì phải trượt. Chưa xác minh: lượt chạy thật trên GitHub.
+**4. Phát hành khi đỏ (lỗi quy trình).** Quan sát: phố cổ đỏ mà trang vẫn lên. Giả thuyết: đã có chỗ chặn. Phép bác bỏ: đọc luồng của vòng 8, việc phát hành chỉ đợi khâu dựng. Kết luận: không có gì chặn. Giữ lại: `luong_ci.mjs`, chạy trên luồng cũ thì phải trượt. Chưa xác minh: bước chặn trên `main`.
 
 **5. "Đứng yên" chưa phải bằng chứng (lỗi bài thử của chính vòng này).** Quan sát: bài ngón tay bất trắc xanh mười mục, chỉ một mục đỏ là "Minh có đi". Giả thuyết: cần ảo hỏng. Phép bác bỏ: hỏi trang xem chạm trúng gì thì điểm chạm nằm ngoài khung. Kết luận: khung hình truyền sai tham số, mười mục xanh kia không chứng minh gì. Giữ lại: bài nào kiểm "không động đậy" phải kiểm trước là có động đậy được.
 
 **6. Cú nhả tay tới muộn (lỗi bài thử).** Quan sát: chạy ba luồng, sau khi hệ điều hành giật cử chỉ thì Minh trôi 13 cm. Giả thuyết: cần ảo bị kẹt. Phép bác bỏ: 240 lần nhả có ghi trạng thái cần; Minh đi tiếp đúng 4 lần, cả 4 đều là lúc sự kiện chưa tới trang, còn khi đã tới thì lần nào cũng dừng. Kết luận: trình duyệt không đợi trang nhận `touchcancel`. Giữ lại: bài đợi game nhận cú nhả rồi mới đo.
+
+**7. Một lượt xanh chưa chứng minh "không bao giờ" (lỗi game và lỗi kết luận).** Quan sát: lượt GitHub đầu tiên đỏ ở sổ xe tối thứ Bảy, cùng hạt mà máy này đã xanh hai lần. Giả thuyết: máy chậm làm bài kêu nhầm. Phép bác bỏ: chạy lại 8 lượt, 1 lượt có xe máy từ Hàng Mã lăn vào Phố Đồng Xuân đúng 18:00 mà chưa hề xét lại lộ trình. Kết luận: xe nghĩ thưa tới 0,3 giây một lần nhưng lăn ở mọi khung, nên xe ở sát nút lúc rào thì lọt. Bài `rao` không bắt được vì đặt xe từ 1 m trở ra rồi mới đợi rào. Giữ lại: phiên `khe`, đặt xe cách nút 20 cm đúng khung rào, bản cũ trượt 10 trên 29 xe. Đổi từ vòng sau: việc phụ thuộc thời điểm thì dựng đúng thời điểm xấu nhất, đừng trông vào số lượt chạy.
 
 ### Lượt hỏng trong lúc làm
 
@@ -197,25 +199,13 @@ Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuố
 | `qc` chạy ba luồng | 4/5 | Bài thoát trước khi hộp thoại kịp mở, nên không có giao dịch để ghi | Bài |
 | `dem_mua` | 7/8 | Điểm rẽ chọn bằng tay rơi vào giữa dãy nhà | Bài: tìm phố bên thật từ bản đồ |
 | `khung` | 6 trên 10 tổ hợp | Vùng bấm nhỏ hơn 44 px | **Game** |
+| `xe` trên GitHub | 0/1 | Xe ở sát nút lúc rào lọt vào chợ (bài học 7). Nhật ký không in lý do nên phải dựng lại tại máy | **Game**; bài nay in luôn sổ của chiếc vi phạm |
+| `toc_do_that` trên GitHub | 1/2 | 60 giây chỉ vẽ được 121 khung nên Minh mới đi 15 m | Bài: chạy tới khi đủ quãng 70 m |
 
-### Lệnh đã chạy trên bản cuối
-
-Node 22, Chromium, SwiftShader, 4 nhân. Mã nguồn trong `web/src` từ `1c654b1`. Hạt 20011 nếu không ghi khác. Mọi lệnh dưới đây thoát mã 0.
-
-| Lệnh | Giây | Lệnh | Giây |
-|---|---|---|---|
-| `npm test` | 158 | `pho_co_r8.mjs nguoi_moi --jobs=1` | 117 |
-| `npm run life` | 284 | `pho_co_r8.mjs nguoi_moi dem_dung bo_dem --jobs=3`, hạt 20011 và 31 | 252, 251 |
-| `npm run accept` | 313 | `r9.mjs --jobs=3` | 303 |
-| `npm run story` | 145 | `r9.mjs tay`, hạt 20011, 31, 77 | 18 |
-| `ho_guom_check.mjs choi --jobs=1` | 548 | `xe_cho.mjs` | 580 |
-| `bo_ho_r7.mjs` | 1465 | `vao_choi.mjs` Nhẹ, Đẹp | 71, 99 |
-
-`lint`, `studio`, `reach`, `physics`, `moc_test`, `qc_bo_ho`, `xuong_xe_test`, `qc_r8`, `trong_nha_test`, `luong_ci` cũng thoát mã 0. `pho_co_r8.mjs` chạy trọn bộ hai lượt: lượt đầu (`--jobs=2`) 18 bài đạt, riêng `nguoi_moi` hỏng do bài (dòng đầu bảng trên); sửa xong chạy lại trọn bộ (`--jobs=3`) thì 19/19 bài đạt, 382 giây. Số khối giữ từ vòng 8 không đổi: 0 điểm đứng sai trong ba toà nhà, 0 va chạm trên đường 6723 ở ba làn, 44/44 dấu tới được. Danh sách 14 cột sáng ngoại lệ giữ nguyên.
 
 ### Ba kết luận
 
-1. **Độ tin cậy kỹ thuật: đạt trên máy dựng.** Các bài cũ và mới đều xanh, không góc nào trong 82 góc vượt trần. Luồng phát hành mới chưa chạy thật trên GitHub.
+1. **Độ tin cậy kỹ thuật: đạt trên máy dựng.** Các bài cũ và mới đều xanh, không góc nào trong 82 góc vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
 2. **Khả năng hoàn thành chuyến đầu: máy chơi làm được, chưa biết người làm được không.** Bài `ngay` đi từ nút Bắt đầu tới ô mai, chợ rồi về hồ chỉ bằng chạm và vuốt, nhưng nó biết trước phải mở bản đồ và gõ tên chợ.
 3. **Kết quả thực địa: chưa có.** Không có điện thoại và người thử trong phiên này. Mọi phiếu để trống.
 
@@ -226,7 +216,7 @@ Vì mục 3 còn trống nên vòng 9 **chưa hoàn tất toàn bộ**; phần l
 | Mức | Việc | Ở đâu |
 |---|---|---|
 | **Cao** | Chưa đo máy thật, chưa có người mới chơi thử | [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md) |
-| Vừa | Luồng phát hành mới chưa chạy trên GitHub | `.github/workflows/web.yml` |
+| Vừa | Bước chặn phát hành trên `main` chưa chạy thật | `.github/workflows/web.yml` |
 | Vừa | 14 cột sáng chỉ đường đứng sai chỗ, ngoài tuyến | `tools/mau/moc_can_xem.json` |
 | Nhẹ | Xe có sẵn trong phố lúc rào phần lớn biến mất khi khuất mắt | `traffic-flow.js` |
 | Nhẹ | Nhà quanh ngã rẽ cạnh chợ còn là tường trơn; nhà ngay góc Hàng Đào, Hàng Ngang chưa đổi | (−330; −1000), (−158; −584) |
