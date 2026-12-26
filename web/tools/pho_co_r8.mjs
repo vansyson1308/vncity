@@ -172,6 +172,19 @@ const BAI = {
   async dem_khach() { await phienDem('khach'); },
   async dem_re() { await phienDem('re'); },
   // C2. Ngày thường: từ quảng trường chạy xe qua bốn phố, xuống bên phải, sang mua ô mai, lên xe tới chợ, nhận dấu, quay đầu chạy về
+  // Minh đứng yên trước mũi ô tô: ô tô phải vòng qua được, giữ khoảng hở, không đẩy Minh. Thử ở phố thường, phố chợ vừa đóng và đường hai chiều
+  async oto_vong() {
+    for (const [ten, gio, thu, cho] of [['Hàng Ngang ngày thường', 16, 2, [-193.5, -651.5]], ['Hàng Ngang lúc chợ đêm vừa đóng phố', 17 + 58.8 / 60, 4, [-193.5, -651.5]], ['Đinh Tiên Hoàng', 16, 2, null], ['đường hai chiều', 16, 2, 'hai']]) {
+      const G = await moLuu(gio, thu, cho && cho !== 'hai' ? [...cho, 0.4] : cho ? [-193.5, -651.5, 0] : [60, -120, 0], ''), { page } = G; try {
+        const r = await page.evaluate(([dem, hai]) => { const g = window.__game, T = g.traffic, P = g.player, b = (n) => window.__step(n, 1 / 30), dong = (q) => !!T.net.R[q.route[q.i] >> 1].closed; let a = null;
+          if (hai) { const N = T.net, o = [0, 0, 0, 0]; let m = null, md = 1e9; for (let e = 0; e < N.ne; e++) { if (N.one[e] || N.kind[e] > 2 || N.len[e] < 60 || N.w[e] < 6 || !N.main[N.ends[e * 2]]) continue; N.along(e * 2, N.len[e] / 2, o); const d = Math.hypot(o[0] - P.pos.x, o[1] - P.pos.z); if (d < md) { md = d; m = [o[0], o[1]]; } } if (!m) return { loi: 'không có đường hai chiều' }; P.teleport(m[0] + 9, m[1] + 9, 0); }
+          for (let i = 0; i < 9000 && !a; i++) { b(1); if (dem && !g.hours.on.cho_dem) continue; a = T.agents.find((q) => (q.type === 3 || q.type === 4) && !q.dwell && q.v > 2 && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < (hai ? 260 : 130) && T.net.len[q.route[q.i] >> 1] - q.s > (hai ? 24 : 34) && dong(q) === dem && (!hai || !T.net.one[q.route[q.i] >> 1])) || null; } if (!a) return { loi: 'không gặp ô tô nào' };
+          const s = Math.sin(a.yaw), c = Math.cos(a.yaw); const o = [0, 0, 0, 0]; T.net.at(a.route, a.i, a.s + 14, a.lat, o); P.pos.x = o[0]; P.pos.z = o[1]; /* đúng trên đường xe sắp đi */ P.bikePos.x = a.x - s * 60; P.bikePos.z = a.z - c * 60; g.cam.yaw = a.yaw; const x0 = P.pos.x, z0 = P.pos.z, hl = a.type === 4 ? 2.2 : 2.15; let t = 0, ho = 99, day = 0, qua = false;
+          while (t < 45 && !qua) { b(1); t += 1 / 30; if (!T.agents.includes(a)) return { loi: 'ô tô biến mất trước mặt Minh', t }; const dx = P.pos.x - a.x, dz = P.pos.z - a.z, sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), f = dx * sy + dz * cy; ho = Math.min(ho, Math.hypot(Math.max(0, Math.abs(f) - hl), Math.max(0, Math.abs(dx * cy - dz * sy) - 0.9)) - 0.24); day = Math.max(day, Math.hypot(P.pos.x - x0, P.pos.z - z0)); qua = f < -3.5; }
+          return { qua, t: +t.toFixed(1), ho: +ho.toFixed(2), day: +day.toFixed(2), motChieu: !!T.net.one[a.route[a.i] >> 1], rong: T.net.R[a.route[a.i] >> 1].w, tai: [+a.x.toFixed(1), +a.z.toFixed(1)] }; }, [thu === 4, cho === 'hai']);
+        dung(r.qua && r.ho > 0.15 && r.ho < r.rong / 2 /* xe rẽ mất, không đi ngang Minh, thì không tính */ && r.day < 0.1, `${ten}: ô tô gặp Minh đứng yên giữa đường thì vòng qua ${JSON.stringify(r)}`);
+      } finally { await G.close(); } }
+  },
   async xe_ngay() {
     const G = await moLuu(9.3, 2, [-88.6, -372, Math.PI], '&bike'), { page } = G; try { await page.evaluate(neXe); await page.evaluate(() => { const g = window.__game; if (g.player.mode !== 'bike') g.player.toggleBike(); window.__step(5, 1 / 30); }); await page.evaluate(mayDi);
       const sQ = chieu([QUAY.x, QUAY.z]), T0 = await page.evaluate(() => window.__game.passport.money), A = await chang(page, docPho(1.9, false, 0, sQ - 2), { vmax: 7, xa: 3, han: 300 }); if (!dung(A.ok && !A.ket, `chạy từ quảng trường tới ngang quầy ô mai ${JSON.stringify(A)}`)) { await xongDi(page, 'chiều đi', 1); return; }
@@ -231,7 +244,7 @@ const BAI = {
   },
 };
 // số mục tối thiểu mỗi bài: bài lỡ bỏ sót phần kiểm (thoát sớm, dòng bị ghi chú nuốt mất) thì báo hỏng, không được in "đạt cả"
-const DU = { cho_ket: 3, cho_quanh: 11, cho_kin: 4, kem: 18, omai_di: 14, omai_tien: 16, omai_khach: 6, dem_di: 16, dem_dung: 18, dem_dau: 18, dem_khach: 19, dem_re: 18, xe_ngay: 13, xe_nguoc: 4, bo_dem: 7, vong_cho: 1, mat_webgl: 2, nguoi_moi: 24 };
+const DU = { oto_vong: 4, cho_ket: 3, cho_quanh: 11, cho_kin: 4, kem: 18, omai_di: 14, omai_tien: 16, omai_khach: 6, dem_di: 16, dem_dung: 18, dem_dau: 18, dem_khach: 19, dem_re: 18, xe_ngay: 13, xe_nguoc: 4, bo_dem: 7, vong_cho: 1, mat_webgl: 2, nguoi_moi: 24 };
 export { BAI, dung, so };
 const chinh = import.meta.url === `file://${process.argv[1]}`, song = Number(opt.jobs || 1);
 // --jobs=n: mỗi bài một tiến trình riêng, n bài cùng lúc; mỗi bài có thư mục ảnh, log và số liệu riêng, cuối cùng gộp vào <anh>/r8.json. Bài đếm bước game nên máy bận chỉ làm chậm, không đổi kết quả.
