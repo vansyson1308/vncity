@@ -385,6 +385,7 @@ async function boot() {
     }
   }
   window.__game = { sim, shell, story, train, waitBar, season, hours, moments, fields, weather, audio, G, setLang, chunks, sky, nav, world, cam, R, scene, camera, player, input, traffic, crowd, passport, fares, hud, landmarks, sites, warp, get warping() { return !!warpTo; }, ready: true };
+  if (params.get('qc') === 'r9') import('./qc/do_may.js').then((m) => { G.qc = new m.DoMay(window.__game); }); // đo máy thật, tắt thì không tải gì thêm (docs/living-world/vong-9/CHOI-THU.md)
   requestAnimationFrame(loop);
 }
 
