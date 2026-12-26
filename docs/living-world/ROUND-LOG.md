@@ -153,7 +153,7 @@ Lý do: các lỗi chặn đường, sai tiền, kẹt xe dựng lại được 
 
 ## Phát hiện của vòng 9
 
-Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9, gồm cả phần sửa R9.1 ở cuối mục này: `b4afae50dbf8f9af5c64cb826a729e894a1968a59f7203b513eb14c4cd48f59c` (56 tệp). Bảng dưới đây ghi lúc bản còn là `0536cf4c…`; chỗ nào đo lại trên bản cuối thì nói rõ ở mục R9.1. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
+Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9, gồm cả phần sửa R9.1 ở cuối mục này: `452f04a4b1dd2d3b6f96daaccfedbdaea5effefe6d7b5e90223d5927faa49d9e` (56 tệp). Bảng dưới đây ghi lúc bản còn là `0536cf4c…`; chỗ nào đo lại trên bản cuối thì nói rõ ở mục R9.1. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
 
 ### Bảng cho chủ repo
 
@@ -225,7 +225,7 @@ Có thêm hai chỗ chỉnh nhỏ: gỡ ghim thì quên lối cũ, và khi khôn
 
 #### Lệnh đã chạy trên bản cuối
 
-Bảng này là lượt chạy trên bản `21c51e6e…` (SHA `100fd5e`), cài lại bằng `npm ci`. Cột cuối ghi cả lượt hỏng. Lên CI thì bản ấy đỏ; bảng của bản cuối `b4afae50…` nằm ở mục tiếp theo.
+Bảng này là lượt chạy trên bản `21c51e6e…` (SHA `100fd5e`), cài lại bằng `npm ci`. Cột cuối ghi cả lượt hỏng. Lên CI thì bản ấy đỏ; bảng của bản cuối `452f04a4…` nằm ở mục tiếp theo.
 
 | Lệnh | Kết quả |
 |---|---|
@@ -253,11 +253,12 @@ Máy dựng rảnh, 60 giây game, lên xuống xe 12 lần, hai lượt mỗi b
 
 #### CI đỏ trên `100fd5e` và bản sửa sau đó
 
-Máy dựng xanh hết nhưng CI thì không: `ci`, `build`, `bo-ho` xanh, `pho-co` 18/19 bài và `hanh-trinh` 13/15 bài. Trang không được phát hành. Ba nguyên nhân riêng:
+Máy dựng xanh hết nhưng CI thì không: `ci`, `build`, `bo-ho` xanh, `pho-co` 18/19 bài và `hanh-trinh` 13/15 bài. Trang không được phát hành. Các nguyên nhân:
 
 | Bài đỏ | Quan sát | Nguyên nhân | Sửa | Kiểm lại |
 |---|---|---|---|---|
-| `dem_dau`, một xe biến mất trước mắt | `BIEN_TRUOC_MAT: 1`; bốn hạt trên máy dựng đều xanh | **Lỗi game, có từ trước vòng 9.** Xe tới nơi lúc khuất mắt được đánh dấu bỏ, sang khung sau mới gỡ. Máy quay kịp quay sang trong một khung ấy thì xe tan trước mắt. Suy ra bằng loại trừ, chưa dựng lại đúng chiếc xe trên CI | Khung gỡ mà xe đang trong tầm mắt thì xe tấp lề, rồi đi tiếp hoặc được gỡ lúc khuất | Bài mới `xe_cho.mjs mat` dựng đúng khung ấy: bản cũ tan 16/16, bản mới 0/16 |
+| `dem_dau`, một xe biến mất trước mắt | `BIEN_TRUOC_MAT: 1`. Sau đó `dem_di` trên máy dựng cũng gặp, và lần này bộ ghi kể đủ: xe đứng ở cuối chuyến cũ, vừa nhận chuyến ra khỏi bản đồ, bị gỡ khi cách 97 m trong tầm mắt | **Lỗi game, đã có trong bản vòng 8.** Xe hết lúc nghỉ thì nhận chuyến mới, nhưng phần còn lại của khung ấy vẫn tính trên đường cũ. Đường cũ một khúc thì xe bị gỡ ngay; đường cũ dài thì xe nhảy về đầu đường cũ một khung (đo được 164 tới 255 m ở Cầu Gỗ và Gia Ngư). Chưa chắc xe trên CI là đúng ca này, vì nhật ký lượt ấy chưa ghi chi tiết | Đọc đường sau khi đã nhận chuyến mới | Bài mới `xe_cho.mjs giao`: bản trước 7 xe tan và 12 xe nhảy chỗ trên 24, bản cuối 0 và 0 |
+| (tìm thấy khi lần theo lỗi trên) | Xe tới nơi lúc khuất, khung sau máy quay kịp quay sang thì tan trước mắt | **Lỗi game**, hiếm | Xe đang trong tầm mắt thì tấp lề, rồi đi tiếp hoặc được gỡ lúc khuất | Bài mới `xe_cho.mjs mat`: bản trước tan 16/16, bản cuối 0/16 |
 | `qc`, đứng 3 giây chỉ thêm 4 khung | Máy CI vẽ khoảng 2 khung mỗi giây | **Lỗi bài thử:** đợi theo giây trên máy chậm | Đợi theo số khung và quãng đường thật, có hạn 90 giây. Mức đòi hỏi giữ nguyên | Đạt trên máy dựng |
 | `dem_mua`, quá hạn 900 giây | Vòng chạy lại trên máy dựng cũng đỏ một lượt, 3/8: Minh giằng co 40 lần cạnh quầy ô mai, sau lưng hai khách | **Lỗi bài thử:** gặp người đứng chắn thì bài tạt mù sang bên, đâm vào sạp rồi quay lại lối cũ. Dựng lại được ở Hàng Đào: 2 trên 43 lượt đi dọc phố không tới nơi, và cả hai lần đều đo thấy còn hướng đi ra, nên người chơi không bị nhốt. Lượt trên CI không rõ là giằng co hay chỉ chậm | Bài dò một lối vòng quanh người và sạp như người thật; bị vây kín thì đứng đợi. Vẫn đỏ nếu đứng im quá 6 giây. Hạn mỗi tiến trình 900 → 1.500 giây | 51 lượt đi dọc phố trên ba hạt: tới nơi cả 51 |
 
@@ -265,9 +266,11 @@ Có một bản sửa phải bỏ: ban đầu em giữ cả xe đi ra khỏi b�
 
 `life` cũng đỏ một lượt trên bản mới ở mục âm thanh: bài so trung bình tiếng còi ở chỗ thoáng với chỗ khuất, mà hai nhóm nằm ở hướng khác nhau nên lệch ngược 0,01. Nay bài so từng chỗ khuất với chính chỗ ấy khi bỏ nhà che, chặt hơn trước.
 
+Bản sửa đầu `a6bf251` (dựng ra `b4afae50…`) xanh trọn trên CI, nhưng cùng lúc `pho_co_r8` trên máy dựng đỏ hai mục nên bản ấy không được xin duyệt. Một mục là lỗi giao chuyến ở bảng trên: lúc đầu em chỉ thấy ca máy quay và loại nhầm ca này. Mục kia, `dem_dung` báo rào dựng đè lên người, là do bài soi mỗi nửa giây một lần: game chừa 0,3 m quanh người khi dựng, còn người đi bộ kịp bước thêm khoảng 0,7 m trước lần soi (suy ra từ cách tính, chưa bắt lại được đúng lượt). Nay bài soi ngay khung sau khi dựng.
+
 **9. Xanh trên máy nhanh chưa phải là xanh.** Quan sát: hai bài chỉ hỏng ở máy chậm hay khi có người đứng đúng chỗ. Đổi từ vòng sau: bài chạy theo giờ thật phải đợi theo số khung; máy chơi phải tránh người bằng cách nhìn quanh, không tạt mù.
 
-Bộ kiểm thử đầy đủ trên `b4afae50…` **đang chạy lại, chưa có kết quả** lúc ghi dòng này.
+Bộ kiểm thử đầy đủ trên bản cuối `452f04a4…` **đang chạy lại, chưa có kết quả** lúc ghi dòng này.
 
 ### Ba kết luận
 

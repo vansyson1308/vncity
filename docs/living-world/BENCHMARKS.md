@@ -206,7 +206,7 @@ Lệnh: `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --size=390x844 --l
 
 ## Vòng 9: chuyến đầu tiên của người mới (26/12/2026)
 
-Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Sau đó bản `21c51e6e…` đổi cách la bàn nhớ lối, chữ trên ô ghim và bộ đo, không đổi mã vẽ hay đồ đạc; phần đo lại trên bản này ở cuối mục. Bản cuối `b4afae50…` chỉ khác một dòng luật gỡ xe trong `traffic-flow.js`, không đổi mã vẽ, giao diện hay la bàn, nên không đo lại góc nhìn. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
+Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Sau đó bản `21c51e6e…` đổi cách la bàn nhớ lối, chữ trên ô ghim và bộ đo, không đổi mã vẽ hay đồ đạc; phần đo lại trên bản này ở cuối mục. Bản cuối `452f04a4…` chỉ khác hai dòng luật đi và gỡ xe trong `traffic-flow.js`, không đổi mã vẽ, giao diện hay la bàn, nên không đo lại góc nhìn. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
 
 82 góc, gồm cả góc cũ và góc phố cổ, chợ đêm. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
 

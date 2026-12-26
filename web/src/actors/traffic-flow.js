@@ -266,8 +266,9 @@ export class Flow {
     if (a.ep !== this.epoch && this.net.len[a.route[a.i] >> 1] - a.s < 12) a.tt = 0; // phố vừa đổi lịch mà xe sắp tới nút: nghĩ lại ngay, đợi tới lượt thì đã lăn qua rào mất rồi
     if ((a.tt -= dt) <= 0) { a.tt = Math.max(0, a.tt + (d2 < 2025 ? (a.alert ? 0.05 : 0.1) : d2 < 10000 ? 0.16 : 0.3)); this.think(a, h, d2); }
     if (d2 > 10000) { a.ac += dt; if ((this.tick + a.id) & 1) return; dt = a.ac; a.ac = 0; } else if (a.ac) { dt += a.ac; a.ac = 0; }
-    const N = this.net, R = a.route, o = this.o; a.v = Math.max(0, a.v + a.acc * dt); if (a.grow < 1) a.grow = Math.min(1, a.grow + dt); if (a.force > 0) a.force -= dt; if (a.hitT > 0) a.hitT -= dt; if (a.honk > 0) a.honk -= dt;
+    const N = this.net, o = this.o; a.v = Math.max(0, a.v + a.acc * dt); if (a.grow < 1) a.grow = Math.min(1, a.grow + dt); if (a.force > 0) a.force -= dt; if (a.hitT > 0) a.hitT -= dt; if (a.honk > 0) a.honk -= dt;
     if (a.dwell > 0) { a.dwell -= dt; if (a.dwell <= 0) { if (a.over) { a.over = false; this.onward(a, h); } else { a.dang = 'đang chạy'; a.why = ''; if (a.after) { a.palT = a.after; a.after = 0; } } a.latT = a.want; } }
+    const R = a.route; // lấy SAU khi có thể đã nhận chuyến mới (onward đặt lại a.i = 0): cầm đường cũ thì xe tan ngay hoặc nhảy về đầu đường cũ một khung
     if (a.back > 0) { a.back -= dt; a.v = 0; a.s = Math.max(0.05, a.s - 0.55 * dt); } a.s += a.v * dt; let L = N.len[R[a.i] >> 1];
     while (a.s >= L) { if (a.i >= R.length - 1) { a.s = L; if (a.xa || !this.seen(a.x, a.z)) { a.dead = true; this.stats.done++; } else { a.v = 0; if (!(a.dwell > 0)) { a.dwell = 4; a.over = true; } } break; } a.s -= L; const c = N.ends[R[++a.i]]; if (N.deg[c] >= 3) this.stats.cross++; if (a.ran) { a.ran = 0; this.stats.red++; } L = N.len[R[a.i] >> 1]; this.turns(a); }
     if (a.ne > 0) a.ne -= dt; const ml = Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + a.v * 0.3)) * dt, dl = a.latT - a.lat, go = Math.abs(dl) < ml ? dl : Math.sign(dl) * ml; a.lat += go; N.at(R, a.i, a.s, a.lat, o); a.x = o[0]; a.z = o[1]; const r = N.R[R[a.i] >> 1]; a.y = r.elev ? this.height(R[a.i], a.s) : 0;
