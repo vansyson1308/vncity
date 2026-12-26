@@ -12,14 +12,38 @@ const sign = (g) => { // biển tròn xanh có hình người đi bộ, cắm �
   g.color(0xf2f2ee).cyl(0, -0.01, 0, 0.33, 0.33, 0.02, 20, true, true).color(0x1a56b0).gloss(0.3).cyl(0, 0.005, 0, 0.3, 0.3, 0.012, 20, true, false).gloss(0).pop();
   g.color(0xffffff).glow(0.12).ball(0, 2.2, 0.03, 0.04, 8, 5, 1).tube([0, 2.14, 0.03], [0, 1.99, 0.03], 0.026, 5).tube([0, 1.99, 0.03], [-0.08, 1.84, 0.03], 0.018, 4).tube([0, 1.99, 0.03], [0.07, 1.85, 0.03], 0.018, 4).tube([0, 2.12, 0.03], [0.09, 2.03, 0.03], 0.014, 4).tube([0, 2.12, 0.03], [-0.09, 2.04, 0.03], 0.014, 4).glow(0);
 };
-const stall = (g) => { // sạp chợ đêm: khung sắt, bạt che, bàn hàng, dây đèn
+// Sạp chợ đêm: một khung, ba nhóm hàng. Mặt nạ 1 là màu bạt của từng sạp, mặt nạ 0.5 là độ sáng dây đèn của từng sạp.
+const HANG = [0xc6362c, 0xe8b23a, 0x2f7d5b, 0x2d5f9e, 0xd9738f, 0xe9e2d2, 0x7a4a9a, 0x3b3b40];
+const sang = (g, n0, v) => { for (let i = n0; i < g.count; i++) if (!g.fx[i * 4]) g.fx[i * 4] = v; }; // hàng nằm ngay dưới dây đèn thì tối đến tự hắt lại ánh đèn; ban ngày không có tác dụng
+const khung = (g, khan) => {
   g.color(0x8b8f92).gloss(0.4); for (const x of [-1.05, 1.05]) for (const z of [-0.7, 0.7]) g.box(x - 0.018, 0, z - 0.018, x + 0.018, z > 0 ? 2.15 : 2.35, z + 0.018, 'xXzZ'); g.gloss(0);
   g.color(0xffffff, 1).quad([-1.2, 2.12, 0.95], [1.2, 2.12, 0.95], [1.2, 2.4, -0.8], [-1.2, 2.4, -0.8]).quad([1.2, 2.115, 0.95], [-1.2, 2.115, 0.95], [-1.2, 2.395, -0.8], [1.2, 2.395, -0.8]).box(-1.2, 1.95, 0.94, 1.2, 2.13, 0.955, 'zZ');
-  g.color(0xb7b2a4).box(-1.0, 0.05, -0.35, 1.0, 0.74, 0.5, 'xXzZ').color(0xe6e0cf).box(-1.05, 0.74, -0.4, 1.05, 0.78, 0.55);
-  const P = [0xc6362c, 0xe8b23a, 0x2f7d5b, 0x2d5f9e, 0xd9738f, 0xe9e2d2, 0x7a4a9a, 0x3b3b40];
-  for (let i = 0; i < 18; i++) { const h = hash(i, 3), x = -0.92 + (i % 6) * 0.36, z = -0.24 + ((i / 6) | 0) * 0.29; g.color(P[(h * 8) | 0]).cube(x, 0.78, z, 0.2 + h * 0.08, 0.05 + hash(i, 5) * 0.12, 0.18); }
-  for (let i = 0; i < 7; i++) g.color(P[(i * 3) % 8]).box(-0.95 + i * 0.29, 1.45, -0.7, -0.73 + i * 0.29, 1.98, -0.67); // áo treo
-  g.color(0xfff0c8).glow(1).box(-0.85, 2.05, 0.1, 0.85, 2.09, 0.15).glow(0);
+  const n = g.count; g.color(khan).box(-1.0, 0.05, -0.35, 1.0, 0.74, 0.5, 'xXzZ').color(0xe6e0cf).box(-1.05, 0.74, -0.4, 1.05, 0.78, 0.55); sang(g, n, 0.016);
+  g.color(0xfff0c8, 0.5).glow(1).box(-0.85, 2.05, 0.1, 0.85, 2.09, 0.15).glow(0);
+};
+const stall = (g) => { // quần áo: chồng áo gấp trên bàn, hai hàng áo treo sau lưng và đầu sạp
+  khung(g, 0xb7b2a4); const n0 = g.count; for (let i = 0; i < 18; i++) { const h = hash(i, 3), x = -0.92 + (i % 6) * 0.36, z = -0.24 + ((i / 6) | 0) * 0.29; g.color(HANG[(h * 8) | 0]).cube(x, 0.78, z, 0.2 + h * 0.08, 0.05 + hash(i, 5) * 0.12, 0.18); }
+  // áo treo móc: thân, hai tay áo xuôi xuống, cổ khoét; hai mặt vì đi vòng ra sau sạp vẫn thấy
+  const ao = (x, z, r, c, i) => { const y0 = 1.32 + hash(i, 7) * 0.12, w = 0.1 + hash(i, 8) * 0.02; g.push().move(x, 0, z).rotY(r); for (const m of [1, -1]) { const q = (a, b, d, e) => (m > 0 ? g.quad(a, b, d, e) : g.quad(b, a, e, d)), k = 0.012 * m; g.color(c); q([-w, y0, k], [w, y0, k], [w * 0.8, 1.9, k], [-w * 0.8, 1.9, k]); for (const e of [1, -1]) { const A = [w * 0.8 * e, 1.9, k], B = [w * 0.9 * e, 1.74, k], C = [w * 1.75 * e, 1.58, k], D = [w * 2.05 * e, 1.66, k]; if (e > 0) q(B, C, D, A); else q(C, B, A, D); } } g.color(0x2a2320).quad([-0.035, 1.86, 0.016], [0.035, 1.86, 0.016], [0.045, 1.905, 0.016], [-0.045, 1.905, 0.016]).pop(); };
+  for (let i = 0; i < 6; i++) ao(-0.85 + i * 0.34, -0.69, 0, HANG[(i * 3) % 8], i); for (const x of [-1.07, 1.07]) for (let i = 0; i < 2; i++) ao(x, -0.32 + i * 0.44, x > 0 ? 1.571 : -1.571, HANG[(i * 5 + (x > 0 ? 2 : 4)) % 8], i + (x > 0 ? 9 : 12));
+  sang(g, n0, 0.04);
+};
+const sapTui = (g) => { // túi, giày: giá bậc thang bày giày từng đôi, túi treo dây
+  khung(g, 0x4b3a44); const n0 = g.count; for (let b = 0; b < 3; b++) { const y = 0.78 + b * 0.16, z = 0.36 - b * 0.27; g.color(0x5b4632).box(-1.0, 0.78, z - 0.12, 1.0, y + 0.02, z + 0.14, 'xXYZ'); for (let i = 0; i < 6; i++) { const x = -0.84 + i * 0.335, c = HANG[(i * 3 + b * 2 + 1) % 8]; for (const e of [-0.052, 0.052]) g.color(c).box(x + e - 0.04, y + 0.02, z - 0.1, x + e + 0.04, y + 0.075, z + 0.12, 'YZ'); } }
+  for (let i = 0; i < 6; i++) { const x = -0.85 + i * 0.34, y = 1.3 + (i & 1) * 0.1, c = HANG[(i * 5 + 3) % 8]; g.color(c).gloss(0.25).box(x - 0.13, y, -0.72, x + 0.13, y + 0.26, -0.6, 'xXYZ').gloss(0).color(0x2a2320).box(x - 0.08, y + 0.26, -0.67, x - 0.06, 2.2, -0.655, 'Z').box(x + 0.06, y + 0.26, -0.67, x + 0.08, 2.2, -0.655, 'Z'); }
+  sang(g, n0, 0.04);
+};
+const sapAn = (g) => { // ô mai, ăn vặt, đồ chơi: khay chia ô, hàng lọ, chong chóng, bóng nhỏ cắm đầu sạp
+  const M = [0x5a2413, 0x9c5a1c, 0x7d1f1a, 0xb98a2f, 0x4d5a20, 0x8a3b52]; khung(g, 0x8f2a22); const n0 = g.count;
+  for (let i = 0; i < 8; i++) { const x = -0.78 + (i % 4) * 0.52, z = 0.34 - ((i / 4) | 0) * 0.33; g.color(0xd8c7a0).box(x - 0.18, 0.78, z - 0.14, x + 0.18, 0.82, z + 0.14, 'YZ').color(M[(i * 5) % 6]).gloss(0.3).quad([x - 0.15, 0.825, z + 0.11], [x + 0.15, 0.825, z + 0.11], [x + 0.06, 0.9, z], [x - 0.06, 0.9, z]).quad([x + 0.15, 0.825, z - 0.11], [x - 0.15, 0.825, z - 0.11], [x - 0.06, 0.9, z], [x + 0.06, 0.9, z]).gloss(0); }
+  for (let i = 0; i < 7; i++) g.color(M[(i * 7 + 2) % 6]).gloss(0.5).cyl(-0.86 + i * 0.285, 0.78, -0.29, 0.08, 0.08, 0.24, 5, false).gloss(0).color(0xb3261e).cyl(-0.86 + i * 0.285, 1.02, -0.29, 0.085, 0.03, 0.04, 5, false);
+  for (let i = 0; i < 5; i++) { const x = -0.9 + i * 0.45, y = 1.5 + (i % 3) * 0.13, c = HANG[(i * 3 + 1) % 8]; g.color(0xd9d3c4).box(x - 0.006, 0.78, -0.66, x + 0.006, y, -0.648, 'Z').color(c); for (let k = 0; k < 4; k++) { const a = k * 1.571 + i; g.quad([x, y, -0.64], [x + Math.cos(a) * 0.13, y + Math.sin(a) * 0.13, -0.64], [x + Math.cos(a + 0.45) * 0.13, y + Math.sin(a + 0.45) * 0.13, -0.63], [x + Math.cos(a + 0.9) * 0.08, y + Math.sin(a + 0.9) * 0.08, -0.62]); } }
+  sang(g, n0, 0.045);
+};
+const phuBat = (g) => { // tấm ni lông phủ hàng khi mưa: trùm kín mặt bàn, buông mép trước và mép sau
+  g.color(0xb9d2dc).gloss(0.8).glow(0.02); const P = [[0.42, 0.66], [1.0, 0.6], [1.1, 0.1], [1.12, -0.42], [0.6, -0.5]]; for (let i = 0; i < 4; i++) { const a = -1.12 + i * 0.56, b = a + 0.56, u = i & 1 ? 0.03 : -0.03; for (let k = 0; k < 4; k++) { const [y0, z0] = P[k], [y1, z1] = P[k + 1]; g.quad([a, y0 - u, z0], [b, y0 + u, z0], [b, y1 + u, z1], [a, y1 - u, z1]); } }
+  for (const e of [1, -1]) for (const q of [[[0.5, 0.63], [0.5, -0.46], [1.12, -0.42], [1.0, 0.6]], [[1.0, 0.6], [1.12, -0.42], [1.12, -0.4], [1.1, 0.1]]]) { const R = q.map(([y, z]) => [1.12 * e, y, z]); if (e > 0) g.quad(...R); else g.quad(R[1], R[0], R[3], R[2]); } // hai đầu bàn cũng buông kín
+  g.glow(0).gloss(0);
 };
 const bouquet = (g, x, y, z, r, seed, leafy = true) => {
   if (leafy) for (let i = 0; i < 6; i++) { const a = i * 1.05 + seed; g.rgb(0.05, 0.16, 0.04).sway(0.05).tube([x, y - r * 0.9, z], [x + Math.cos(a) * r * 0.8, y + r * 0.1, z + Math.sin(a) * r * 0.8], 0.016, 3, 0.006); }
@@ -63,4 +87,4 @@ const chalk = (g) => { // ô ăn quan vẽ phấn trên mặt đường, sỏi t
 const crates = (g) => { // sọt hoa quả chợ đầu mối
   const C = [0xe08a1e, 0xc62f2f, 0x7fae3a, 0xe9c33a]; for (let i = 0; i < 9; i++) { const x = -0.62 + (i % 3) * 0.62, y = i < 6 ? 0 : 0.36, z = i < 6 ? ((i / 3) | 0) * 0.46 - 0.23 : 0; if (i === 8) continue; g.color(i & 1 ? 0x2f6f9a : 0xa8332e).box(x - 0.28, y, z - 0.2, x + 0.28, y + 0.3, z + 0.2, 'xXzZ'); for (let k = 0; k < 11; k++) g.color(C[i % 4]).ball(x - 0.2 + (k % 4) * 0.135, y + 0.29 + hash(k, i) * 0.03, z - 0.12 + ((k / 4) | 0) * 0.12, 0.068, 5, 3, 0.9); }
 };
-export const FESTIVAL = { fence, sign, stall, flowerbike, peach, kumquat, balloons, busker, tohe, chalk, crates };
+export const FESTIVAL = { fence, sign, stall, sapTui, sapAn, phuBat, flowerbike, peach, kumquat, balloons, busker, tohe, chalk, crates };

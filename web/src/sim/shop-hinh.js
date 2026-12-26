@@ -16,6 +16,9 @@ const bat = (g, mau, m, { r = 0.095, h = 0.075, rau = 1, thit = null, soi = [0.8
 const dia = (g, r = 0.09) => g.rgb(0.78, 0.78, 0.75).gloss(0.6).cyl(0, 0, 0, r * 0.6, r, 0.016, 12, true).gloss(0);
 const dong = (g, n, R, y0, fn) => { for (let i = 0; i < n; i++) { const a = i * 2.4, q = R * Math.sqrt((i + 0.5) / n); fn(Math.cos(a) * q, y0 + (1 - q / R) * 0.022, Math.sin(a) * q, i); } };
 export const HINH = {
+  // gói ô mai: túi giấy nâu gập miệng, nhãn đỏ, dây buộc; giay_goi: tờ giấy gói trải trên quầy với cái xẻng xúc
+  goi_omai: (g, m) => { const h = 0.09 + 0.07 * m; g.rgb(0.42, 0.29, 0.15).box(-0.075, 0, -0.04, 0.075, h, 0.04).rgb(0.34, 0.22, 0.11).box(-0.075, h, -0.012, 0.075, h + 0.03, 0.012); g.rgb(0.5, 0.05, 0.03).box(-0.045, 0.03, 0.04, 0.045, h * 0.75, 0.042, 'Z').rgb(0.66, 0.5, 0.2).box(-0.077, h * 0.86, -0.042, 0.077, h * 0.86 + 0.007, 0.042); },
+  giay_goi: (g) => { g.rgb(0.5, 0.38, 0.22).box(-0.17, 0, -0.12, 0.17, 0.006, 0.12, 'xXYzZ').rgb(0.38, 0.14, 0.03).gloss(0.3).ball(-0.03, 0.02, 0.01, 0.05, 6, 3, 0.5).gloss(0.7).rgb(0.5, 0.51, 0.52).box(0.06, 0.008, -0.05, 0.13, 0.03, 0.03, 'xXYzZ').cube(0.095, 0.015, 0.08, 0.02, 0.012, 0.1).gloss(0); },
   tra_da: (g, m) => ly(g, [0.42, 0.24, 0.04], m, { da: 1 }), tra_nong: (g, m) => ly(g, [0.36, 0.22, 0.03], m, { h: 0.075, r: 0.028, r1: 0.034 }), nhan_tran: (g, m) => ly(g, [0.2, 0.07, 0.015], m, { da: 1 }),
   den_da: (g, m) => ly(g, [0.025, 0.012, 0.006], m, { da: 1 }), nau_da: (g, m) => ly(g, [0.26, 0.12, 0.045], m, { da: 1 }), bac_xiu: (g, m) => ly(g, [0.56, 0.38, 0.22], m, { da: 1 }), nau_nong: (g, m) => ly(g, [0.24, 0.11, 0.04], m, { h: 0.08, bot: 1 }),
   bia: (g, m) => ly(g, [0.72, 0.42, 0.04], m, { r: 0.036, r1: 0.044, h: 0.13, bot: 1 }),

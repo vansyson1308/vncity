@@ -2,7 +2,7 @@
 import { G, MAT } from '../../core/geo.js';
 import { hash, hash2, pointInRing } from '../../core/util.js';
 import { CS, CURB, K, ZONE, zoneAt, roadY, alongAt } from '../data.js';
-import { tree, streetLamp, parkLamp } from '../../models/street.js';
+import { gocCay, tree, streetLamp, parkLamp } from '../../models/street.js';
 import { decorate } from './decor.js';
 import { WHITE_UV } from '../signs.js';
 
@@ -97,6 +97,7 @@ export function genProps(ctx, cx, cz, bld) {
     }
   }
 
+  extra.goc = new Float32Array(placed.flatMap(([x, z, kind, seed]) => [x, z, gocCay(seed, kind)])); // gốc cây: tâm và bán kính thật (extra.shade còn lẫn bóng đèn, bóng hàng quán nên không dùng làm vật cản được)
   // Ô nào quá nhiều cây (công viên, dải ven hồ): 56 cây gần đường nhất có tán đủ, 40 cây kế tiếp tán lá thật nhưng thưa cụm, còn lại
   // dùng bản một khối để giữ số tam giác. Nhờ vậy người đi dạo không gặp tán khối ngay trên đầu.
   if (placed.length > 56) for (const p of placed) { const r = ctx.nearestRoad(p[0], p[1], 40); p[4] = r ? r.d - r.r.w / 2 : 40; }

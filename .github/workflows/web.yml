@@ -46,6 +46,10 @@ jobs:
         run: |
           node tools/qc_bo_ho.mjs
           node tools/xuong_xe_test.mjs
+      - name: Phố Đồng Xuân không còn tường vô hình (đi, lái, hai bên, hai chiều), dấu nhận trong từng vòng nhà kín
+        run: |
+          node tools/qc_r8.mjs
+          node tools/trong_nha_test.mjs
       - name: Bộ sinh thành phố dựng được mọi ô phố, trong ngân sách tam giác
         run: node tools/gen_check.mjs
       - name: Xưởng vẽ soát lỗi mọi mô hình thủ tục (ngân sách tam giác, toạ độ hỏng)
@@ -95,6 +99,38 @@ jobs:
           path: |
             web/shots/r7/
             web/shots/r7_goc/
+          if-no-files-found: ignore
+  # Tuyến Hàng Đào - Hàng Ngang - Hàng Đường - Đồng Xuân của vòng 8: người chơi mới, chạy xe và đi bộ hai chiều, mua ô mai, chợ đêm đóng mở, mất WebGL
+  pho-co:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Bài chơi của vòng 8 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
+        run: node tools/pho_co_r8.mjs --anh=shots/r8 --jobs=3
+      - name: Băm bản dựng
+        if: always()
+        run: mkdir -p shots/r8 && node tools/ban_dung.mjs dist | tee shots/r8/ban_dung.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pho-co-vong-8
+          path: web/shots/r8/
           if-no-files-found: ignore
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

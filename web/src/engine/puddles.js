@@ -49,6 +49,7 @@ export class WetField {
     this.aS = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.aR = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); q.setAttribute('aSeg', this.aS); q.setAttribute('aRoad', this.aR);
     this.u = { uC: { value: new THREE.Vector4() } }; const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide }));
     m.frustumCulled = false; this.q = q; this.scene = new THREE.Scene(); this.scene.add(m); this.cam = new THREE.Camera();
+    F.r.domElement.addEventListener('webglcontextrestored', () => { this.x = this.z = 1e9; }); // ảnh lòng đường mất theo WebGL, khung sau vẽ lại
   }
   update(dt, sim) {
     if (!this.r || (typeof window !== 'undefined' && window.__norender)) return; const p = sim.g.player.pos, S = sim.by.surface;

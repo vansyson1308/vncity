@@ -71,7 +71,7 @@ export class Chunks {
     // tường chắn hai bên dốc cầu cũng là vật cản như tường rào
     c.folk = (m.extra && m.extra.folk) || null; c.shade = (m.extra && m.extra.shade) || null; c.venues = (m.extra && m.extra.venues) || []; c.doors = (m.extra && m.extra.doors) || new Float32Array(0); c.eaves = m.extra && m.extra.eaves; c.saddles = m.extra && m.extra.saddles; c.props = (m.extra && m.extra.props) || null; let walls = m.extra && m.extra.walls;
     if (m.ramp && m.ramp.length) { const w = new Float32Array((walls ? walls.length : 0) + m.ramp.length); if (walls) w.set(walls); w.set(m.ramp, walls ? walls.length : 0); walls = w; }
-    this.nav.addChunk(key, m.col, m.shore, walls);
+    this.nav.addChunk(key, m.col, m.shore, walls, m.extra && m.extra.goc);
     this.loaded.set(key, c); this.lampsDirty = true;
     this.stats.chunks = this.loaded.size; this.stats.genMs = m.ms; this.stats.built++;
     this.applyLod(c, this.last.x, this.last.z);

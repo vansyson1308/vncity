@@ -107,6 +107,7 @@ async function boot() {
   const weather = new Weather(scene, sky, quality, { mode: fixedTime ? 'natural' : wxMode, scene: params.get('wx') || (fixedTime ? 'clear' : null), calm: matchMedia('(prefers-reduced-motion: reduce)').matches }); crowd.weather = weather;
   weather.onThunder = (delay, near) => audio.thunder(delay, near);
   hours = new Hours(scene, world, nav, mats, quality, { season, traffic, crowd, statue: site('ly_thai_to'), roi: site('nha_hat_mua_roi') }); hours.onLamps = setLamps; hours.snap = true;
+  hours.coMat = () => { const p = player.pos, b = player.bikePos, L = [[p.x, p.z, player.mode === 'bike' ? 1.2 : 0.6]]; if (player.mode !== 'bike') L.push([b.x, b.z, 1.1]); for (const a of [...crowd.vip, ...crowd.extra, crowd.guest]) if (a) L.push([a.x, a.z, 0.4]); if (fares.cust) L.push([fares.cust.x, fares.cust.z, 1.2]); if (fares.dest) L.push([fares.dest.x, fares.dest.z, 1.2]); return L; }; // những thứ không được dựng sạp, dựng rào đè lên
   const governor = new Governor(R, sky, quality, traffic, crowd, chunks);
   // vị trí các điểm đóng dấu đã được neo vào mô hình và vào chỗ tới được ngay trong places.json (tools/build_places.mjs)
   passport.refresh();
@@ -256,7 +257,7 @@ async function boot() {
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
 
   Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
-  const eat = () => { if (!passport.pending) return; if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
+  const eat = () => { if (!passport.pending) return; if (passport.pending.id === sim.by.quay.mon?.id) { sim.by.quay.mua(); return; } if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
   const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings }));
 
   // ----- màn hình bắt đầu -----

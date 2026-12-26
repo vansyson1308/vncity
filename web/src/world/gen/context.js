@@ -96,6 +96,9 @@ export function buildContext(world, landmarks = []) {
   };
 
   // ----- cầu nâng: đường bộ và đường sắt có cao độ (xem computeElevation trong data.js) -----
+  // Bản đồ có vài khối vài chục mét vuông, không tên, vẽ đè lên lòng phố xe chạy (mái chờ, bốt, nét vẽ lệch). Dựng thành nhà hai tầng thì chắn nửa đường và ép máy quay
+  // (quán kem Tràng Tiền, phố Hàng Đường). Chỉ bỏ khối dưới 32 m² mà tâm nằm sâu trong lòng đường hơn 0,8 m; nhà có tên và nhà lớn hơn thì để nguyên.
+  const giuaDuong = (b) => { if (b.area > 32 || b.name >= 0) return false; const h = ctx.nearestRoad(b.cx, b.cz, 9, (r) => r.veh && !r.skip && !r.elev && !r.bridge && r.kind <= K.residential); return !!h && h.d < h.r.w / 2 - 0.8; };
   ctx.elevRoads = roads.filter((r) => r.elev && !r.skip); ctx.elevRails = world.rails.filter((r) => r.elev);
   const elevAll = [...ctx.elevRoads, ...ctx.elevRails];
   // Cao độ mặt cầu cao nhất phủ lên điểm (x,z) (cộng lề pad), 0 nếu không có cầu. except: bỏ qua đoạn này.
@@ -173,7 +176,7 @@ export function buildContext(world, landmarks = []) {
     const lm = landmarks.find((l) => replaces(l, b) || (l.clear && Math.hypot(b.cx - l.x, b.cz - l.z) < l.clear));
     b.skip = !!lm; b.ghost = lm && !lm.open;
     // nhà nằm dưới gầm cầu hoặc bị cầu cắt ngang (dữ liệu vẽ nhà sát mép cầu, có khi nhận nhầm chính cây cầu là nhà): bỏ
-    if (!lm && ((elevAll.length && underDeck(b)) || (keepClear.length && blocksPath(b)))) { b.skip = true; b.ghost = false; b.height = 0; continue; }
+    if (!lm && ((elevAll.length && underDeck(b)) || (keepClear.length && blocksPath(b)) || giuaDuong(b))) { b.skip = true; b.ghost = false; b.height = 0; continue; }
     if (b.skip) {
       b.height = 12;
       if (b.ghost) { ctx.ghosts.push(b); const k = Math.floor((b.cx - x0) / CS) * 1000 + Math.floor((b.cz - z0) / CS); let l = ctx.chunkBld.get(k); if (!l) ctx.chunkBld.set(k, (l = [])); l.push(b); }

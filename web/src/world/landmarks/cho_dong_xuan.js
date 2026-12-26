@@ -1,14 +1,16 @@
 // Chợ Đồng Xuân. Chợ xây năm 1889-1890 với năm nhà cầu, mặt tiền năm đầu hồi tam giác trổ lỗ tổ ong. Khoảng năm 1990
 // hai dãy ngoài bị phá, ba dãy giữa xây lại ba tầng: mặt tiền ngày nay còn ba đầu hồi (gian giữa cao 19 m, lớn hơn hai
 // gian bên), mỗi gian một cửa vòm lớn, phía trên là mảng ô thoáng tổ ong; gian giữa mang hàng chữ đỏ CHỢ ĐỒNG XUÂN.
-// Hai bên là hai cánh nhà mới ba tầng mái bằng, còn giữ hai trụ ngoài cùng. Phía sau là khối nhà chợ 70 × 60 × 14 m.
-// Gốc toạ độ ở tâm mặt bằng, mặt tiền quay về +z.
+// Hai bên là hai cánh nhà mới ba tầng mái bằng, còn giữ hai trụ ngoài cùng. Phía sau là khối nhà chợ cao 14 m.
+// Gốc toạ độ ở tâm toà nhà trong bản đồ, mặt tiền quay về +z. Mặt bằng lấy ở mat_bang.js (DONG_XUAN), cùng một nguồn với tường va chạm:
+// dãy mặt tiền hẹp hơn nhà chợ và lệch tâm 3,3 m nên dựng trong hệ riêng (gốc giữa mặt tiền).
 import { hash } from '../../core/util.js';
 import { MAT } from '../../core/geo.js';
+import { DONG_XUAN as DX } from './mat_bang.js';
 
 const lin = (h) => { const f = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)); return [f(((h >> 16) & 255) / 255), f(((h >> 8) & 255) / 255), f((h & 255) / 255)]; };
 const CREAM = 0xeadba6, TRIM = 0xf4eedc, HOLE = 0x211d19, METAL = 0x868c92, HALLC = 0xd9cfb0, RED = 0xb3261e, BASE = 0xa9a08a;
-const ZF = 30, ZH = 24, ZB = -36, HX = 35, XE = 32.5, Y_HALL = 14, Y_WING = 13.2, Z_ROOF = 10;
+const ZF = DX.zf, ZH = DX.zh, ZB = DX.zb, CX = (DX.x0 + DX.x1) / 2, HX = (DX.x1 - DX.x0) / 2, XE = DX.nua, Y_HALL = 14, Y_WING = 13.2, Z_ROOF = 10;
 // ba gian đầu hồi: tâm, bề rộng, cao mép mái, cao đỉnh, cửa vòm (rộng, cao thân), cao gờ ngang
 const BAYS = [
   { cx: -13.75, w: 12.5, ye: 10.2, ya: 16.4, aw: 5.0, ah: 3.4, yc: 8.0 },
@@ -143,7 +145,7 @@ function bay(g, B, i) {
 
 // Cánh nhà mới ba tầng mái bằng ở hai bên dãy đầu hồi: sạp hàng tầng trệt, hai băng cửa chớp bê tông phía trên.
 function wing(g, sx) {
-  const xa = sx > 0 ? 20 : -XE, xb = sx > 0 ? XE : -20, z = ZF, n = 3, bw = (xb - xa) / n;
+  const xa = sx > 0 ? 20 : -XE, xb = sx > 0 ? XE : -20, z = ZF, n = 2, bw = (xb - xa) / n;
   g.mat(MAT.plaster); wall(g, xa, 0, xb, Y_WING, z, HALLC, 300 + sx, bw);
   g.color(TRIM).shade(0.96); g.box(xa, Y_WING - 0.45, z, xb, Y_WING + 0.35, z + 0.3, 'xXYZy');
   g.color(HALLC).shade(1.04); for (let i = 1; i < n; i++) g.box(xa + i * bw - 0.35, 0, z, xa + i * bw + 0.35, Y_WING - 0.45, z + 0.18, 'xXZ');
@@ -165,10 +167,16 @@ function wing(g, sx) {
 
 export function build(g) {
   g.gloss(0).glow(0).sway(0).mat();
+  g.push().move(DX.tam, 0, 0); matTien(g); g.pop();
+  g.push().move(CX, 0, 0); nhaCho(g); g.pop();
+  g.mat().color(0xffffff).gloss(0).glow(0).sway(0);
+}
+
+function matTien(g) {
   BAYS.forEach((B, i) => bay(g, B, i));
   wing(g, -1); wing(g, 1);
   // trụ giữa các gian và hai trụ cũ ngoài cùng (trắng kem), chân đá, mũ trụ
-  for (const [x, yt] of [[-XE + 0.55, 12.6], [-20, 10.2], [-7.5, 10.2], [7.5, 10.2], [20, 10.2], [XE - 0.55, 12.6]]) {
+  for (const [x, yt] of DX.tru) {
     g.mat(MAT.plaster).color(TRIM).shade(0.97); g.box(x - 0.55, 0.9, ZF, x + 0.55, yt - 0.4, ZF + 0.4, 'xXZ');
     g.color(TRIM); g.box(x - 0.75, yt - 0.4, ZF - 0.1, x + 0.75, yt + 0.5, ZF + 0.55); g.box(x - 0.45, yt + 0.5, ZF, x + 0.45, yt + 1.3, ZF + 0.45);
     g.mat(MAT.stone).color(BASE); g.box(x - 0.65, 0, ZF, x + 0.65, 0.9, ZF + 0.5, 'xXYZ');
@@ -177,16 +185,22 @@ export function build(g) {
   g.mat(MAT.plaster).color(HALLC).shade(0.82);
   g.quad([7.5, 10.35, ZF + 0.3], [7.5, 10.35, ZH], [7.5, 11.35, ZH], [7.5, 11.35, ZF + 0.3]); g.quad([-7.5, 10.35, ZH], [-7.5, 10.35, ZF + 0.3], [-7.5, 11.35, ZF + 0.3], [-7.5, 11.35, ZH]);
   // hai tường hồi của dãy mặt tiền
-  for (const sx of [-1, 1]) { g.push().rotY((sx * Math.PI) / 2); const a = sx > 0 ? -ZF : ZH - 1, b = sx > 0 ? -ZH + 1 : ZF; wall(g, a, 0, b, Y_WING + 0.05, XE, HALLC, 60 + sx, 3.5, 0.97); g.pop(); }
+  for (const sx of [-1, 1]) { g.push().rotY((sx * Math.PI) / 2); const a = sx > 0 ? -ZF : ZH - 1, b = sx > 0 ? -ZH + 1 : ZF; wall(g, a, 0, b, Y_WING + 0.05, XE, HALLC, 60 + sx, 3.5, 0.97);
+    // đầu hồi quay ra ngã rẽ là chỗ người từ Hàng Đường lên thấy trước tiên: hai băng cửa chớp và gờ mái chạy vòng từ mặt tiền sang, dưới là một ô hàng
+    const c = (a + b) / 2, w = (b - a) / 2 - 1.1; stall(g, c, XE, 48 + sx, w - 0.4, 1.1);
+    for (const y of [5.3, 9.1]) { g.color(0x39424a).gloss(0.35); rect(g, c - w, y, c + w, y + 2.3, XE + 0.05); g.gloss(0); g.mat(MAT.concrete).color(HALLC).shade(0.92); for (let k = 0; k < 4; k++) g.box(c - w, y + 0.2 + k * 0.56, XE, c + w, y + 0.4 + k * 0.56, XE + 0.16, 'YZy'); g.mat(); }
+    g.mat(MAT.plaster).color(TRIM).shade(0.96); g.box(a, Y_WING - 0.45, XE, b, Y_WING + 0.35, XE + 0.3, 'xXYZy'); g.mat(); g.pop(); }
+}
 
-  // ----- khối nhà chợ phía sau -----
+// ----- khối nhà chợ phía sau -----
+function nhaCho(g) {
   const yR = 16.6, zR = (ZH + ZB) / 2;
   const pil = (a, b, n, bw, z) => { g.mat(MAT.plaster).color(HALLC).shade(1.04); for (let i = 0; i <= n; i++) { const x = Math.max(a + 0.4, Math.min(b - 0.4, a + i * bw)); g.box(x - 0.4, 0, z, x + 0.4, Y_HALL, z + 0.2, 'xXZ'); } g.mat(); };
   g.mat(MAT.plaster); wall(g, -HX, 0, HX, Y_HALL, ZH, HALLC, 70, 5);
   g.push().rotY(Math.PI); wall(g, -HX, 0, HX, Y_HALL, -ZB, HALLC, 71, 5); g.mat();
-  for (let i = 0; i < 10; i++) stall(g, -HX + (i + 0.5) * 7, -ZB, 3 + i);
+  for (let i = 0; i < 10; i++) stall(g, -HX + (i + 0.5) * HX * 0.2, -ZB, 3 + i);
   g.color(0x4b5560).gloss(0.4); rect(g, -HX + 1.5, 9.2, HX - 1.5, 11.4, -ZB + 0.08); g.gloss(0);
-  pil(-HX, HX, 10, 7, -ZB);
+  pil(-HX, HX, 10, HX * 0.2, -ZB);
   g.pop();
   for (const sx of [-1, 1]) {
     g.push().rotY((sx * Math.PI) / 2);
@@ -206,7 +220,7 @@ export function build(g) {
     g.color(METAL).shade(s * 0.95); g.quad([xb, Y_HALL - 0.05, ZB - 0.6], [xa, Y_HALL - 0.05, ZB - 0.6], [xa, yR, zR], [xb, yR, zR]);
   }
   g.color(METAL).shade(0.7); g.box(-HX - 0.6, yR - 0.05, zR - 0.4, HX + 0.6, yR + 0.25, zR + 0.4, 'xXYzZ');
-  g.mat().color(0xffffff).gloss(0).glow(0).sway(0);
+  g.mat();
 }
 
 // Một ô cửa hàng dưới chân tường nhà chợ: cửa tối + mái bạt màu.

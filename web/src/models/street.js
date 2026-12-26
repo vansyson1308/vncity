@@ -79,6 +79,8 @@ function tiaCanh(g, g0, lf, l0, y0, tia, seed) {
     const k = Math.min(1, (san - yd) / Math.max(0.01, yt - yd)); for (let c = 0; c < 3; c++) lf.pos[d * 3 + c] += (lf.pos[t * 3 + c] - lf.pos[d * 3 + c]) * k; lf.uv[d * 2 + 1] += (lf.uv[t * 2 + 1] - lf.uv[d * 2 + 1]) * k; if (yt < san) lf.pos[d * 3 + 1] = lf.pos[t * 3 + 1] = san; }
 }
 // tia(x, z): chỗ ấy có người đi thì trả về độ cao phải chừa (m), mặt nước thì 0. Cành rủ thấp hơn thì tỉa lên, như người ta vẫn tỉa liễu trên lối dạo bờ hồ.
+// bán kính thân cây sát mặt đất (m), đúng cái ống tree() dựng: chỗ dựng xe đọc số này để khỏi lọt vào gốc cây
+export const gocCay = (seed, kind = 'sau') => (TREES[kind] || TREES.sau).trunk * (0.8 + hash(seed, 3) * 0.5) * 1.3;
 export function tree(g, x, z, seed, kind = 'sau', lod = 0, y = 0, lf = null, tia = null) {
   const T = TREES[kind] || TREES.sau, r1 = hash(seed, 1), r2 = hash(seed, 2), r3 = hash(seed, 3);
   const H = T.h[0] + (T.h[1] - T.h[0]) * r1, R = T.r[0] + (T.r[1] - T.r[0]) * r2, tr = T.trunk * (0.8 + r3 * 0.5);

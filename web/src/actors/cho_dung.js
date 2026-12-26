@@ -52,6 +52,22 @@ export function choLen(nav, x, z, y) {
   const g = nav.groundY(q.x, q.z, y); return Math.abs(g - nav.groundY(x, z, y)) > BAC || uot(nav, q.x, q.z, g) || !loiThong(nav, x, z, q.x, q.z, y, 0.05) ? null : q;
 }
 
+// Xe dựng ở (x, z) quay hướng yaw lấn vào gốc cây bao nhiêu mét; ≤ 0 là không chạm. Xe tính là một thanh dài 1,5 m, mỗi bên 0,3 m, không phải hình tròn.
+const DAI = 0.75, RONG = 0.3;
+export function vuongGoc(nav, x, z, yaw) {
+  const s = Math.sin(yaw) * DAI, c = Math.cos(yaw) * DAI; let m = -1;
+  if (nav.eachGoc) nav.eachGoc(x, z, 2.5, (gx, gz, r) => { m = Math.max(m, RONG + r - Math.sqrt(segDist2(gx, gz, x - s, z - c, x + s, z + c, _t))); });
+  return m;
+}
+// Xe đang nằm trong gốc cây (chạy chậm qua gốc rồi xuống, hay bản lưu cũ để lại): nhích ra chỗ trống gần nhất, tối đa hơn một mét. Không vướng thì trả lại đúng chỗ cũ.
+export function raKhoiGoc(nav, x, z, yaw, y) {
+  if (vuongGoc(nav, x, z, yaw) <= 0) return { x, z };
+  for (const ngoaiDuong of nav.onRoad(x, z) ? [false] : [true, false]) for (let d = 0.2; d < 1.35; d += 0.15) for (let k = 0; k < 16; k++) {
+    const px = x + Math.cos(k * 0.3927) * d, pz = z + Math.sin(k * 0.3927) * d; if (vuongGoc(nav, px, pz, yaw) > 0 || (ngoaiDuong && nav.onRoad(px, pz)) || lech(nav, px, pz, XE, y) > LECH || !loiThong(nav, x, z, px, pz, y, 0.05)) continue; return { x: px, z: pz };
+  }
+  return { x, z };
+}
+
 // Để xe ở đâu khi Minh được đưa tới (x, z). Bình thường xe dựng ngay bên cạnh, cùng mặt đất. Trên cầu, trên nền đình, trong sân đền, hoặc hai bên vướng hết,
 // thì xe nằm lại ngoài phố xe chạy gần nhất, sát mép vỉa hè; bấm lên xe thì Minh vẫn dắt lại được như mọi khi.
 const phoXe = (r) => r.veh && !r.bridge && !r.elev && !r.skip;
@@ -61,9 +77,9 @@ export const deDuoc = (nav, x, z) => matDat(nav, x, z) && lech(nav, x, z, XE, 0)
 export function choDe(nav, x, z, yaw, y, camXe = null, mepPho = false) { // mepPho: tìm thẳng ở mép phố
   const c = Math.cos(yaw), s = Math.sin(yaw), ngoaiPho = !(trenDao(nav, x, z) || (camXe && camXe(x, z))) || !!nav.nearestRoad(x, z, 14, phoXe);
   if (y > 0.7 && nav.hasElev && nav.elevatedAt(x, z, y) && nav.eY > 0.7 && !nav.deckAt(x, z, 0)) { for (const a of [1.1, -1.1, 0]) { const px = x + c * a, pz = z - s * a; if (a === 0 || loiThong(nav, x, z, px, pz, y)) return { x: px, z: pz, yaw, y }; } } // cầu xe chạy: xe ở cạnh mình
-  if (ngoaiPho && !mepPho && matDat(nav, x, z)) for (const [a, f] of [[1.1, 0], [-1.1, 0], [0.9, -0.9], [-0.9, -0.9], [0.9, 0.9], [-0.9, 0.9], [0, -1.6], [0, 1.6]]) { const px = x + c * a + s * f, pz = z - s * a + c * f; if (matDat(nav, px, pz) && lech(nav, px, pz, XE, y) <= LECH && loiThong(nav, x, z, px, pz, y)) return { x: px, z: pz, yaw, y: undefined }; }
+  if (ngoaiPho && !mepPho && matDat(nav, x, z)) for (const tranhDuong of nav.onRoad(x, z) ? [false] : [true, false]) for (const [a, f] of [[1.1, 0], [-1.1, 0], [0.9, -0.9], [-0.9, -0.9], [0.9, 0.9], [-0.9, 0.9], [0, -1.6], [0, 1.6]]) { const px = x + c * a + s * f, pz = z - s * a + c * f; if (tranhDuong && nav.onRoad(px, pz)) continue; if (matDat(nav, px, pz) && lech(nav, px, pz, XE, y) <= LECH && vuongGoc(nav, px, pz, yaw) <= 0 && loiThong(nav, x, z, px, pz, y)) return { x: px, z: pz, yaw, y: undefined }; }
   const h = nav.nearestRoad(x, z, 260, phoXe); if (!h) return null; // giữa hồ, giữa công viên lớn mà không phố nào gần: để nguyên chỗ cũ
   const r = h.r, p = r.p, i = h.seg, L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) || 1, dx = (p[i + 2] - p[i]) / L, dz = (p[i + 3] - p[i + 1]) / L, nx = -dz, nz = dx, gan = (x - h.px) * nx + (z - h.pz) * nz >= 0 ? 1 : -1, x0 = h.px, z0 = h.pz, w = r.w / 2;
-  for (const k of [0, 2, -2, 4, -4, 7, -7, 11, -11]) for (const [b, d] of [[gan, 0.75], [gan, 1.3], [-gan, 0.75], [gan, -0.7], [-gan, -0.7]]) { const px = x0 + dx * k + nx * b * (w + d), pz = z0 + dz * k + nz * b * (w + d); if (matDat(nav, px, pz) && lech(nav, px, pz, XE, 0) <= LECH) return { x: px, z: pz, yaw: Math.atan2(dx, dz), y: undefined }; }
+  for (const k of [0, 2, -2, 4, -4, 7, -7, 11, -11]) for (const [b, d] of [[gan, 0.75], [gan, 1.3], [-gan, 0.75], [gan, -0.7], [-gan, -0.7]]) { const px = x0 + dx * k + nx * b * (w + d), pz = z0 + dz * k + nz * b * (w + d); if (matDat(nav, px, pz) && lech(nav, px, pz, XE, 0) <= LECH && vuongGoc(nav, px, pz, Math.atan2(dx, dz)) <= 0) return { x: px, z: pz, yaw: Math.atan2(dx, dz), y: undefined }; }
   return { x: x0 + nx * gan * Math.max(0, w - 0.7), z: z0 + nz * gan * Math.max(0, w - 0.7), yaw: Math.atan2(dx, dz), y: undefined };
 }

@@ -1,5 +1,5 @@
 // Kiểm tra trục cảnh Hồ Gươm: phố Đinh Tiên Hoàng, nghi môn, cầu Thê Húc, đảo Ngọc. Bộ góc máy cố định để so trước và sau.
-//   node tools/ho_guom_check.mjs anh <thư mục> [góc ...] [--q=high] [--size=1280x720] [--dist=dist] [--hud] [--extra=guong=0]
+//   node tools/ho_guom_check.mjs anh <thư mục> [góc ...] [--q=high] [--size=1280x720] [--dist=dist] [--hud] [--extra=guong=0] [--vang=nguoi: đếm lại khi chỉ ẩn người và xe, sạp cây nhà đèn còn đủ | --vang: ẩn mọi lưới lặp như vòng 7]
 //   node tools/ho_guom_check.mjs chuoi <thư mục> [xe] [--q=] [--dist=]   chuỗi khung hình khi đi thật: cầu, xoay ở cổng, chạy xe
 //   node tools/ho_guom_check.mjs choi [bài ...] [--dist=dist]      các bài chơi thật (danh sách ở BAI)
 // Mỗi ảnh kèm vị trí máy quay thật sau va chạm trong may.json. Mọi thông số ghim trên đường dẫn nên hai bản chụp cùng điều kiện.
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './postcards.mjs';
 import { Buffer } from 'node:buffer';
-import { openGame, pilot } from './ride_lib.mjs';
+import { openGame, pilot, anVaDem } from './ride_lib.mjs';
 import { banDung } from './ban_dung.mjs';
 
 const B = [83.5, -215.5], D = [-0.99524, -0.09736]; // đầu cầu phía bờ, hướng tim cầu ra đảo (world/landmarks/sites.js)
@@ -67,6 +67,12 @@ export const GOC = {
   mat_pho: 'h=8.5&at=128,-214&yaw=1.35&pitch=-0.04',
   mat_pho_xien: 'h=16&at=136,-232&yaw=0.9&pitch=-0.06',
   doi_chung: 'h=12&street=Phố Hàng Đào&along=0.5&pitch=0.08',
+  // vòng 8: bốn phố từ quảng trường tới chợ Đồng Xuân, xuôi và ngược; chỗ từng kẹt; cửa chính; quầy ô mai; chợ đêm. yaw là hướng Minh nhìn
+  hang_dao: 'h=10&thu=2&at=-106,-444&yaw=-2.79&pitch=-0.02', hang_dao_ve: 'h=10&thu=2&at=-140,-536&yaw=0.33&pitch=-0.02', hang_ngang: 'h=10&thu=2&at=-172,-613&yaw=-2.68&pitch=-0.02', hang_ngang_ve: 'h=16&thu=2&at=-214,-698&yaw=0.46&pitch=-0.02',
+  hang_duong: 'h=10&thu=2&at=-238,-754&yaw=-2.82&pitch=-0.02', hang_duong_ve: 'h=16&thu=2&at=-270,-850&yaw=0.33&pitch=-0.02', dong_xuan: 'h=10&thu=2&at=-300,-930&yaw=-2.66&pitch=-0.02', dong_xuan_ve: 'h=16&thu=2&at=-362,-1034&yaw=0.5&pitch=-0.02',
+  kem_ngoai: 'h=16&at=176,387.5&yaw=1.3&pitch=0', // góc kem (160; 384) ở vòng 7 trở về trước nằm trong một căn nhà vẽ lệch giữa đường, phố chỉ có nửa số người: so hai bản thì dùng góc này
+  cho_ket: 'h=10&thu=2&at=-324.35,-981&yaw=-2.66', cho_cua: 'h=10&thu=2&at=-345,-1005.9&yaw=1.99&pitch=0.02', o_mai: 'h=10&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03', o_mai_toi: 'h=20&thu=2&at=-246.2,-777&yaw=-1.95&pitch=0.03',
+  cho_dem: 'h=20&thu=5&at=-193.5,-649&yaw=-2.68&pitch=0', cho_dem_ve: 'h=20&thu=5&at=-240,-756&yaw=0.42&pitch=0', cho_dem_mua: 'h=20&thu=5&wx=pour&at=-193.5,-649&yaw=-2.68&pitch=0', cho_dem_cho: 'h=20&thu=5&at=-318,-968&yaw=-2.66&pitch=0', pho_mua: 'h=17&thu=2&wx=pour&at=-238,-754&yaw=-2.82&pitch=-0.02',
 };
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split(/=(.*)/s))), [bai, ...rest] = args.filter((a) => !a.startsWith('--'));
 const [W, H] = (opt.size || '1280x720').split('x').map(Number);
@@ -89,8 +95,8 @@ async function anh() {
         const M = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements, L = [0, 1, 2].flatMap((a) => [1, -1].map((k) => { const p = [0, 1, 2, 3].map((q) => M[3 + q * 4] + k * M[a + q * 4]), n = Math.hypot(p[0], p[1], p[2]); return p.map((v) => v / n); })), T = [0, 0];
         for (const m of [...g.chunks.group.children, ...g.landmarks.map((l) => l.mesh)]) { if (!m.visible || !m.geometry || !m.geometry.index) continue; m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const b = m.geometry.boundingSphere, v = b.center.clone().applyMatrix4(m.matrixWorld); if (L.some((p) => p[0] * v.x + p[1] * v.y + p[2] * v.z + p[3] < -b.radius)) continue; T[0]++; T[1] += m.geometry.index.count / 3; }
         // mức Đẹp và Vừa chỉ vẽ bóng đổ cách khung, nên đếm riêng: khung không vẽ bóng (khong) và khung có vẽ bóng (bong), cùng một lúc đứng yên
-        window.__norender = true; const K = []; if (vang) g.scene.traverse((m) => { if (m.isInstancedMesh || (m.geometry && m.geometry.isInstancedBufferGeometry)) m.visible = false; }); for (let n = 0; n < 6; n++) { g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); K.push([i.render.calls, i.render.triangles]); } K.sort((a, b) => a[0] - b[0]);
-        return { may: [r(c.position.x), r(c.position.y), r(c.position.z)], fov: r(c.fov), minh: [r(g.player.pos.x), r(g.player.y), r(g.player.pos.z)], calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, tinh: T, khong: K[0], bong: K.at(-1) }; }, 'vang' in opt);
+        window.__norender = true; const K = []; if (vang === '') g.scene.traverse((m) => { if (m.isInstancedMesh || (m.geometry && m.geometry.isInstancedBufferGeometry)) m.visible = false; }); for (let n = 0; n < 6; n++) { g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); K.push([i.render.calls, i.render.triangles]); } K.sort((a, b) => a[0] - b[0]);
+        return { may: [r(c.position.x), r(c.position.y), r(c.position.z)], fov: r(c.fov), minh: [r(g.player.pos.x), r(g.player.y), r(g.player.pos.z)], calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, tinh: T, khong: K[0], bong: K.at(-1) }; }, opt.vang); if (opt.vang === 'nguoi') { const v = await anVaDem(page); Object.assign(may[k], { vang: v }); if (!v.nguyen) page.loi.push('ẩn người và xe làm mất cả thứ khác'); }
     } catch (e) { page.loi.push(e.message.split('\n')[0]); } console.log(k.padEnd(15), JSON.stringify(may[k] || null), page.loi.length ? 'LỖI ' + page.loi.join(' | ') : ''); await page.context().close(); }
     await close(); }));
   may._ban = { ...banDung(opt.dist), lenh: `node tools/ho_guom_check.mjs ${args.join(' ')}`, ghi_chu: 'may: máy quay thật sau va chạm; khong/bong: [lệnh vẽ, tam giác] ở khung không vẽ và có vẽ bóng đổ; tinh: chỉ phố, cây, công trình' }; // ma_nguon là HEAD lúc chụp, bam là nội dung bản dựng

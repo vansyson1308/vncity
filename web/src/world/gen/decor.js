@@ -9,6 +9,8 @@ import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL, CELL, partUV } from '../sig
 import { addressBook, streetLife, bay, goiDo, khoa, tableware, POSE } from './life.js';
 import { frontHistory, verticalSign } from './patina.js';
 import { boKe, matPho, tuongDen } from './ven_ho.js';
+import { hatDen, laQuay, matPhoCo, quayGo, quayHang, quayRa, QUAY } from './pho_co.js';
+import { seal } from './wares.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -50,24 +52,30 @@ export function decorate(ctx, env) {
     const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2, s = f.seed, bw = f.w, fh = f.fh;
     const g = near; g.push().move(mx - X0, CURB, mz - Z0).rotY(Math.atan2(f.nx, f.nz)); // +z cục bộ = hướng ra phố, +x = dọc tường
     const open = f.gnd === L.SHOP || f.gnd === L.SHOP + 2 || f.gnd === L.SHOP + 3;
+    const quay = f.tc && laQuay(mx, mz), hien = quay || hash(s, 2) < (f.tc ? f.tc.t.hien : 0.55); // hien: có mái hiên vải
     if (f.shop && f.sign) {
       const sc = SIGN_LIN[SIGNS[f.sign][2]], uv = signUV(f.sign), sw = Math.min(bw - 0.3, 4.4), y0 = fh * 0.775, y1 = Math.min(fh * 0.975, y0 + 0.95), d = 0.1 + hash(s, 1) * 0.12;
       g.rgb(sc[0] * 0.5, sc[1] * 0.5, sc[2] * 0.5).glow(0).box(-sw / 2, y0, 0, sw / 2, y1, d, 'xXyY');
       g.rgb(1, 1, 1).glow(0.3).quad([-sw / 2, y0, d], [sw / 2, y0, d], [sw / 2, y1, d], [-sw / 2, y1, d], uv).glow(0);
       // mái hiên bạt dưới biển
-      if (hash(s, 2) < 0.55) {
-        const c = AWNING[Math.floor(hash(s, 3) * AWNING.length)], aw = bw - 0.2, ya = fh * 0.74, out = 1.1 + hash(s, 4) * 0.8, yb = ya - 0.28 - out * 0.12;
-        g.rgb(c[0], c[1], c[2]).quad([-aw / 2, yb, out], [aw / 2, yb, out], [aw / 2, ya, 0.04], [-aw / 2, ya, 0.04]);
+      if (hien) {
+        const c = AWNING[Math.floor(hash(s, 3) * AWNING.length)], aw = bw - 0.2, ya = fh * 0.74, out = 1.1 + hash(s, 4) * 0.8, yb = ya - 0.28 - out * 0.12; f.hienVai = { out, c };
+        const soc = f.tc && f.tc.t.k === 'dao' && hash(s, 233) < 0.6 ? Math.max(5, Math.round(aw / 0.4) | 1) : 1; // bạt kẻ sọc
+        for (let i = 0; i < soc; i++) { const a = -aw / 2 + (aw * i) / soc, b = a + aw / soc; if (i & 1) g.rgb(0.62, 0.58, 0.48); else g.rgb(c[0], c[1], c[2]); g.quad([a, yb, out], [b, yb, out], [b, ya, 0.04], [a, ya, 0.04]); }
         g.rgb(c[0] * 0.85 + 0.03, c[1] * 0.85 + 0.03, c[2] * 0.85 + 0.03).quad([aw / 2, yb, out], [-aw / 2, yb, out], [-aw / 2, ya, 0.04], [aw / 2, ya, 0.04]);
         g.rgb(c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1).quad([-aw / 2, yb - 0.2, out], [aw / 2, yb - 0.2, out], [aw / 2, yb, out], [-aw / 2, yb, out]);
         g.rgb(0.2, 0.2, 0.2).tube([-aw / 2 + 0.05, yb, out], [-aw / 2 + 0.05, ya - 0.5, 0.04], 0.012, 3).tube([aw / 2 - 0.05, yb, out], [aw / 2 - 0.05, ya - 0.5, 0.04], 0.012, 3);
       }
-      if (hash(s, 2) < 0.55) { const out = 1.1 + hash(s, 4) * 0.8; eaves.push(mx + f.nx * out, mz + f.nz * out, Math.atan2(f.nx, f.nz), bw - 0.2, CURB + fh * 0.74 - 0.48 - out * 0.12); } // mép hiên, cho nước nhỏ giọt (engine/scraps.js)
+      if (hien) { const out = 1.1 + hash(s, 4) * 0.8; eaves.push(mx + f.nx * out, mz + f.nz * out, Math.atan2(f.nx, f.nz), bw - 0.2, CURB + fh * 0.74 - 0.48 - out * 0.12); } // mép hiên, cho nước nhỏ giọt (engine/scraps.js)
       // biển vẫy vuông góc mặt nhà ở tầng hai
       if (f.floors > 1 && hash(s, 5) < 0.2) {
         verticalSign(g, f.sign, s, bw, fh, f.floors);
       }
-      if (open) { const k = f.flag & 15; lamps.push(mx + f.nx * 0.9, 3, mz + f.nz * 0.9, 4.4, k === 6 ? 5 : k === 9 ? 4 : k === 3 && hash(s, 8) < 0.12 ? 9 : hash(s, 8) < 0.4 ? 4 : 3, closeHour(f.flag >> 4)); }
+      if (open) { const k = f.flag & 15; lamps.push(mx + f.nx * 0.9, 3, mz + f.nz * 0.9, f.tc ? 3.4 + hash(s, 234) * 2.4 : 4.4, k === 6 ? 5 : k === 9 ? 4 : k === 3 && hash(s, 8) < 0.12 ? 9 : hash(s, 8) < 0.4 ? 4 : 3, closeHour(f.flag >> 4)); }
+    }
+    if (quay) { // quầy ô mai mua được: tủ gỗ có va chạm, hàng cất đi khi hết giờ, đèn treo ngay trên khay (sim/quay.js lo người bán và khách)
+      const nGo = g.count; quayGo(g); hatDen(g, nGo, 0.05); const n0 = g.count; quayHang(g); hatDen(g, n0, 0.17); seal(g, n0, f.flag >> 4); const q = QUAY.tu, P = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]].map(([a, b]) => quayRa(a, b)); for (let i = 0; i < 4; i++) extraWalls.push(...P[i], ...P[(i + 1) % 4]);
+      const [lx, lz] = quayRa(-0.7, 1.15), [bx, bz] = quayRa((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2); lamps.push(lx, 2.2, lz, 5.2, 2, closeHour(f.flag >> 4)); shade.push(bx, CURB, bz, QUAY.yaw, (q.x1 - q.x0) / 2 + 0.1, 0.4);
     }
     // ban công nổi cho các kiểu tầng trên có vẽ ban công
     if (f.style === 10 || f.style === 13) {
@@ -99,14 +107,14 @@ export function decorate(ctx, env) {
       }
     }
     // xe máy dựng trên vỉa hè trước cửa hàng
-    if (f.shop && hash(s, 11) < 0.42 && env.nBikes < 34) { // vỉa hè rộng thì lùi xe ra, chừa chỗ bày hàng
+    if (f.shop && !quay && hash(s, 11) < 0.42 && env.nBikes < 34) { // vỉa hè rộng thì lùi xe ra, chừa chỗ bày hàng
       const rd = ctx.nearestRoad(mx + f.nx * 2, mz + f.nz * 2, 15, (q) => !q.elev);
       if (rd && rd.d + 2 - rd.r.w / 2 > 2.5) {
         const n = 1 + Math.floor(hash(s, 12) * Math.min(4, bw / 0.8)), B = bikes(), wide = rd.d + 2 - rd.r.w / 2 > 3 ? 0.32 : 0; env.bikeAt.add(f);
         for (let i = 0; i < n; i++) {
           const bx = (i - (n - 1) / 2) * 0.72 + (hash(s, 13) - 0.5) * 0.6;
           const bz = 1.25 + wide + hash(s + i, 14) * 0.25; shade.push(mx + f.nz * bx + f.nx * bz, CURB, mz - f.nx * bx + f.nz * bz, Math.atan2(f.nx, f.nz), 0.36, 0.95); g.push().move(bx, 0, bz).rotY(Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)).rotX(0.16);
-          g.add(B[Math.floor(hash(s + i, 17) * B.length)], BIKE_TINT[Math.floor(hash(s + i, 18) * BIKE_TINT.length)]); g.pop(); env.nBikes++; saddles.push(mx + f.nz * bx + f.nx * bz, mz - f.nx * bx + f.nz * bz, Math.atan2(f.nx, f.nz) + Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)); // yên xe đỗ, chỗ mèo ngủ (sim/fauna.js)
+          g.add(B[Math.floor(hash(s + i, 17) * B.length)], BIKE_TINT[Math.floor(hash(s + i, 18) * BIKE_TINT.length)]); if (!i && f.tc && f.tc.t.k === 'cho') { g.mat(MAT.weave).rgb(0.46, 0.4, 0.27).cube(0, 0.86, -0.62, 0.62, 0.5, 0.52).rgb(0.1, 0.2, 0.36).cube(0.02, 1.36, -0.6, 0.5, 0.3, 0.46).mat().rgb(0.04, 0.04, 0.04).cube(0, 0.95, -0.62, 0.64, 0.035, 0.54, 'xXzZ'); } /* xe giao hàng đợi trước chợ: dựng đúng chỗ xe đỗ trên hè */ g.pop(); env.nBikes++; saddles.push(mx + f.nz * bx + f.nx * bz, mz - f.nx * bx + f.nz * bz, Math.atan2(f.nx, f.nz) + Math.PI / 2 + (hash(s + i, 15) - 0.5) * 0.3 + (hash(s, 16) < 0.3 ? Math.PI : 0)); // yên xe đỗ, chỗ mèo ngủ (sim/fauna.js)
         }
       }
     }
@@ -288,7 +296,7 @@ export function decorate(ctx, env) {
       d += Ls;
     }
   }
-  boKe(ctx, env); matPho(env, PAL_LIN);
+  boKe(ctx, env); matPho(env, PAL_LIN); matPhoCo(env, PAL_LIN);
   frontHistory(ctx, env); env.extra.shade = new Float32Array(shade);
   env.extra.walls = new Float32Array(extraWalls); env.extra.folk = new Float32Array(folk); env.extra.venues = [...env.book.venues.values()]; env.extra.doors = new Float32Array(env.book.doors); env.extra.eaves = new Float32Array(eaves); env.extra.saddles = new Float32Array(saddles); env.extra.props = goiDo(env, folk);
 }

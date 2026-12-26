@@ -211,7 +211,7 @@ export class Shop {
     const g = this.sim.g, C = this.sim.clock, L = this.near(x, z, RONG), cu = new Map(this.gan.map((e) => [e.q, e])); this.gan = L.map((e) => { const o = cu.get(e.q) || e; o.d = e.d; o.S = this.mo(e.q); return o; });
     const cast = g.crowd.cast, max = g.quality.name === 'low' ? 3 : g.quality.name === 'medium' ? (this.sim.clock.rain > 0.2 ? 15 : 9) : 16, giu = new Set(); let n = 0; // chủ quán không có tên trong sổ ghế: đứng ở cửa, vào danh sách cast của actors/crowd.js
     for (const e of this.gan) { if (n >= max) break; const S = e.S; if (!S.mo || S.at !== e.q.cua) continue; const F = e.q.dien || (e.q.dien = { id: `quan:${e.q.id}`, x: e.q.cua.x, z: e.q.cua.z, yaw: e.q.yaw, clip: 'work', role: 3, stall: 'stall', look: { kid: false, quan: 1 } }); F.b = e.q.ghe || e.q.cu ? S.b : null; if (g.crowd.away.has(S.pid)) continue; giu.add(F); if (!cast.includes(F)) cast.push(F); n++; }
-    for (let i = cast.length - 1; i >= 0; i--) if (cast[i].look && cast[i].look.quan && !giu.has(cast[i])) cast.splice(i, 1);
+    for (let i = cast.length - 1; i >= 0; i--) if (cast[i].look && cast[i].look.quan && !cast[i].rieng && !giu.has(cast[i])) cast.splice(i, 1);
     // hết đá, đá về: báo lên bus cho ai cần biết (chuyện phố, thoại)
     for (const e of this.gan) { if (e.q.kind !== 'trada' || e.d > 45) continue; const s = this.con1(e.q, 'da'), het = s < 1; if (e.het !== undefined && e.S.mo && het !== e.het) this.sim.bus.emit(het ? 'het_hang' : 'giao_hang', { x: e.q.x, z: e.q.z, who: e.S.pid, mag: 0.6, mon: 'da' }); e.het = het; e.da = s; }
     this.do.quet(this.gan);

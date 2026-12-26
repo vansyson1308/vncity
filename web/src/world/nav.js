@@ -107,7 +107,7 @@ export class Nav {
   }
 
   // ----- va chạm -----
-  addChunk(key, col, shore, walls) {
+  addChunk(key, col, shore, walls, goc = null) { // goc: gốc cây [x, z, bán kính]. Không chặn người đi, chỉ để chọn chỗ dựng xe (actors/cho_dung.js)
     const n = col.length / 5 + shore.length / 4 + (walls ? walls.length / 4 : 0);
     const segs = new Float32Array(n * 5); let o = 0;
     segs.set(col, 0); o = col.length;
@@ -118,9 +118,11 @@ export class Nav {
       const x0 = Math.min(segs[i], segs[i + 2]), x1 = Math.max(segs[i], segs[i + 2]), z0 = Math.min(segs[i + 1], segs[i + 3]), z1 = Math.max(segs[i + 1], segs[i + 3]);
       for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) { const k = cx * 65537 + cz; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(i); }
     }
-    this.chunks.set(key, { segs, cells });
+    this.chunks.set(key, { segs, cells, goc });
   }
   removeChunk(key) { this.chunks.delete(key); }
+
+  eachGoc(x, z, r, fn) { for (const c of this.chunks.values()) if (c.goc) for (let i = 0, g = c.goc; i < g.length; i += 3) if (Math.abs(g[i] - x) < r && Math.abs(g[i + 1] - z) < r) fn(g[i], g[i + 1], g[i + 2]); }
 
   // Gọi fn(segs, i) cho mọi đoạn tường gần hộp (x±r, z±r).
   eachSeg(x, z, r, fn) {

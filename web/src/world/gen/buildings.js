@@ -3,6 +3,7 @@
 // Thuộc tính đỉnh: uv = (gian, tầng), fx = [kiểu, hạt giống, số tầng, cờ], var = [lớp tầng trên, lớp tầng trệt, màu vôi, màu biển].
 // Tường giáp nhà bên cạnh là tường trơn; khuất hẳn sau nhà cao hơn thì bỏ, không vẽ.
 import { thuocDay } from './ven_ho.js';
+import { laKem, laQuay, thuocTuyen } from './pho_co.js';
 import earcut from 'earcut';
 import { hash } from '../../core/util.js';
 import { CS, K, CAT, ST } from '../data.js';
@@ -53,6 +54,7 @@ function layersFor(style, shop, r1, r2) {
 }
 
 // Biển hiệu của gian: phố nghề thì ưu tiên biển đặc trưng của phố.
+const KEM = SIGNS.findIndex((s) => s && s[0] === 'KEM');
 export function signFor(ctx, road, seed) {
   const name = road ? ctx.world.names[road.name] : null, trade = name && TRADES[name];
   if (trade && hash(seed, 21) < 0.68) return trade[Math.floor(hash(seed, 22) * trade.length)];
@@ -117,15 +119,16 @@ export function genBuildings(ctx, cx, cz) {
         for (let j = 0; j < bays; j++) {
           const t0 = j / bays, t1 = (j + 1) / bays, bs = b.i * 97 + k * 13 + (row ? j : 0);
           const ly = layersFor(style, shop, hash(row ? bs : b.i, 41), hash(bs + j * 7, 42));
+          const x0 = ax + dx * t0, z0 = az + dz * t0, x1 = ax + dx * t1, z1 = az + dz * t1, tc = street ? thuocTuyen((x0 + x1) / 2, (z0 + z1) / 2, nx, nz) : null;
+          if (tc && style === ST.TUBE) ly[0] = L.UP + tc.t.up[Math.floor(hash(bs + j * 7, 46) * tc.t.up.length)]; // mỗi đoạn phố cổ một bộ tầng trên riêng
           const tint = row ? pick(tintRange(style), hash(bs, 43)) : (style === st ? bTint : pick(tintRange(style), hash(b.i, 31)));
-          const sign = shop ? signFor(ctx, road, bs + j * 7) : 0;
+          const sign = shop && laKem((x0 + x1) / 2, (z0 + z1) / 2) ? KEM : shop ? signFor(ctx, road, bs + j * 7) : 0;
           const flag = shop && sign ? shopFlag(sign, bs + j * 7) : 0;
           // ngành ăn uống, cà phê có mặt tiền riêng; ngành khác thì cửa mở bày hàng (đêm khuya shader tự kéo cửa cuốn)
-          if (shop && ly[1] >= L.SHOP && ly[1] < L.SHOP + L.N_SHOP) { const k = flag & 15, r = hash(bs + j * 7, 45); ly[1] = r < 0.1 ? L.SHOP + (r < 0.05 ? 1 : 4) : k === 2 ? L.SHOP + 3 : k === 3 || (k === 9 && r < 0.6) ? L.SHOP + 2 : L.SHOP; }
+          if (shop && ly[1] >= L.SHOP && ly[1] < L.SHOP + L.N_SHOP) { const k = flag & 15, r = hash(bs + j * 7, 45); ly[1] = r < 0.1 ? L.SHOP + (r < 0.05 ? 1 : 4) : k === 2 ? L.SHOP + 3 : k === 3 || (k === 9 && r < 0.6) ? L.SHOP + 2 : L.SHOP; if (tc && laQuay((x0 + x1) / 2, (z0 + z1) / 2)) ly[1] = L.SHOP; } // quầy ô mai mua được: cửa mở
           const top = h + par + (row && !pitched ? Math.floor(hash(bs, 44) * 3) * 0.55 : 0);
-          const x0 = ax + dx * t0, z0 = az + dz * t0, x1 = ax + dx * t1, z1 = az + dz * t1;
           bb.wall(x0, z0, x1, z1, 0, top, nx, nz, 0, 1, 0, fl + ((top - h) / h) * fl, [style, (seed + j * 37 + k * 11) & 255, fl, flag], [ly[0], ly[1], tint, sign ? SIGNS[sign][2] : 0]);
-          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], fxs: (seed + j * 37 + k * 11) & 255, sign, tint, road, seed: bs + j * 7, flag });
+          if (street) fronts.push({ b, x0, z0, x1, z1, nx, nz, w: Lw / bays, h, fh: h / fl, floors: fl, style, shop, up: ly[0], gnd: ly[1], fxs: (seed + j * 37 + k * 11) & 255, sign, tint, road, seed: bs + j * 7, flag, tc });
         }
       }
     }
