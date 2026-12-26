@@ -22,7 +22,7 @@ Tuyến quanh Hồ Gươm: `node tools/bo_ho_r7.mjs` chạy mọi mục, thêm t
 
 Tuyến Hàng Đào tới chợ Đồng Xuân: `node tools/pho_co_r8.mjs --jobs=3` chạy mọi bài, mỗi bài một tiến trình; thêm tên bài để chạy riêng, ví dụ `pho_co_r8.mjs xe_ngay bo_dem`. `--som` chỉ chạy đoạn mở chợ của các bài `dem_*`, dùng khi cần lặp nhiều lượt. Luồng `web` để ảnh, log, số liệu ở `pho-co-vong-8`. Đo cặp trước và sau: `ho_guom_check.mjs anh … --vang=nguoi` (chỉ ẩn người và xe) và `do_cpu.mjs`.
 
-Chuyến đầu tiên của người mới (vòng 9): `node tools/r9.mjs` chạy hết, thêm `--jobs=3` để chạy song song; `node tools/r9.mjs ngay` chỉ chạy chuyến ban ngày; `HAT=31 node tools/r9.mjs ngay` chạy lại đúng một ca. Bài nào thiếu mục so với bảng đếm thì tính là hỏng. Sổ xe chợ đêm: `node tools/xe_cho.mjs`. So góc với trần: `node tools/so_goc.mjs`. Bộ ảnh hỏi nhận ra phố: `node tools/anh_nhan_ra.mjs bo <thư mục>`. Đo máy thật: [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
+Chuyến đầu tiên của người mới (vòng 9): `node tools/r9.mjs` chạy hết, thêm `--jobs=3` để chạy song song; `node tools/r9.mjs ngay` chỉ chạy chuyến ban ngày; `HAT=31 node tools/r9.mjs ngay` chạy lại đúng một ca. Bài nào thiếu mục so với bảng đếm thì tính là hỏng. Sổ xe chợ đêm: `node tools/xe_cho.mjs`. So góc với trần: `node tools/so_goc.mjs`. Bộ ảnh hỏi nhận ra phố: `node tools/anh_nhan_ra.mjs bo <thư mục>`. La bàn: `node tools/loi_duong.mjs` (không cần trình duyệt), `r9.mjs la_ban lich_pho hai_luot`; `r9.mjs hong_la_ban` phải đỏ. Bộ đo: `node tools/do_may_test.mjs`, `r9.mjs qc`. Đo máy thật: [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
 
 ## Bẫy đã dính, đừng dính lại
 
@@ -30,6 +30,8 @@ Chuyến đầu tiên của người mới (vòng 9): `node tools/r9.mjs` chạy
 - **Vị trí công trình lấy từ bản đồ thì hướng cũng phải lấy từ bản đồ.** Chợ Đồng Xuân đặt cứng −90° là góc chợ nằm giữa đường.
 - **Ảnh vẽ sẵn một lần mất sạch khi trình duyệt lấy lại WebGL.** Thêm ảnh vẽ sẵn mới thì nghe `webglcontextrestored` như `engine/fields.js`.
 - **Bài thử không được chờ theo giây đồng hồ.** Hộp thoại thì đọc trạng thái (`loi_mo.mjs`), ô phố thì đợi đủ ô (`co_pho.mjs`), giữ phím thì đếm khung đã vẽ.
+- **Quan sát đường mà game đã tạo, không chỉnh trạng thái trước khi chấm.** Bài từng xoá lối la bàn rồi mới đọc nên xanh suốt trong khi người chơi bị chỉ sai. Hàm đọc trong `nguoi_choi.mjs` không được ghi gì vào game.
+- **Kết quả nhớ lại thì phải nhớ cả điều kiện của nó.** Lối la bàn phụ thuộc đích, phương tiện và `traffic.epoch`. Thêm thứ gì đổi được giá đường thì phải tăng `epoch` hoặc thêm vào phép so trong `loi.js`.
 - **"Không động đậy" là câu dễ xanh nhất.** Kiểm trước là có động đậy được, rồi mới kiểm đứng yên.
 - **`nav.nearestRoad` trả về cùng một vật dùng lại.** Gọi hai lần mà không chép ra thì hai kết quả là một.
 - **Điểm ghim và điểm đi nhanh là hai thứ.** Điểm đi nhanh của chợ Đồng Xuân nằm bên kia đường để ngắm mặt tiền; ghim thì phải ở trước cửa.

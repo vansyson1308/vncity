@@ -206,7 +206,7 @@ Lệnh: `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --size=390x844 --l
 
 ## Vòng 9: chuyến đầu tiên của người mới (26/12/2026)
 
-Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Bản cuối `d88c7a22…` thêm đúng một dòng cho xe sắp tới nút lúc phố đổi lịch, không đổi hình. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
+Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Sau đó bản cuối `21c51e6e…` đổi cách la bàn nhớ lối, chữ trên ô ghim và bộ đo, không đổi mã vẽ hay đồ đạc; phần đo lại trên bản này ở cuối mục. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
 
 82 góc, gồm cả góc cũ và góc phố cổ, chợ đêm. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
 
@@ -240,4 +240,19 @@ Hai góc phố chỉ còn cách trần chừng 6.000 tam giác ở thời điể
 | Dựng lưới đường cho la bàn | | 36 ms một lần, mỗi lần hỏi 1 tới 4 ms | |
 | Một ô phố tới sau khi xin, chạy đúng tốc độ thật | | trung vị 112 ms, lâu nhất 136 ms | |
 
-Lệnh: `node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --vang=nguoi` rồi `node tools/so_goc.mjs <thư mục log> low|high`; `do_nguoi.mjs`, `vao_choi.mjs`, `do_cpu.mjs` như vòng 8.
+**Đo lại trên bản cuối `21c51e6e…`, so với vòng 8.** Bảy góc trên tuyến hoặc gần trần nhất, một thời điểm:
+
+| Cách đo | Tăng tam giác nhiều nhất | Tăng lệnh nhiều nhất | Vượt trần |
+|---|---|---|---|
+| Nhẹ, không người / cả khung | `hang_dao_ve` +12.243 / +12.243 | 0 / 0 | không |
+| Đẹp có bóng, không người / cả khung | `hang_dao_ve` +24.684 / +23.220 | 0 / 0 | không |
+
+| Mục | Vòng 8 | Bản cuối |
+|---|---|---|
+| Tới lúc điều khiển được, Nhẹ 390×844 | 11.120 ms | 11.170 ms (+0,4%) |
+| Tới lúc điều khiển được, Đẹp 1280×720 | 14.333 ms | 14.303 ms (−0,2%) |
+| JS và CSS nén, không kể bộ đo | 897.772 byte | 902.489 byte (+4,6 KiB) |
+| Bộ đo `?qc=r9` | | 4,6 KB nén, chỉ tải khi bật |
+| Tìm lối la bàn | | lần đầu 44 tới 47 ms gồm dựng lưới, các lần sau lâu nhất 1,8 ms |
+
+Lệnh: `node tools/do_loi.mjs` cho la bàn; `node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --vang=nguoi` rồi `node tools/so_goc.mjs <thư mục log> low|high`; `do_nguoi.mjs`, `vao_choi.mjs`, `do_cpu.mjs` như vòng 8.

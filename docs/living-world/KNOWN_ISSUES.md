@@ -66,6 +66,8 @@ Cập nhật 26/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 
 - Chưa đo trên điện thoại thật và chưa có người mới nào chơi thử. Phiếu đã sẵn ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md), các ô còn trống.
 - `?qc=r9` chỉ có tác dụng sau khi bản vòng 9 được đưa lên trang.
+- La bàn dựng lưới đường ở lần ghim đầu tiên: trên máy dựng mất chừng 0,1 giây, một lần cho cả phiên. Các lần tìm sau 1 tới 8 ms. Chưa biết trên điện thoại là bao lâu.
+- La bàn chỉ lối, không cấm lối: đi bộ vẫn được chỉ qua chợ đêm, và người đi xe vẫn tự chạy vào phố đi bộ được (game cho xe chậm lại).
 - Luồng kiểm mới đã chạy trên PR. Bước chặn (đỏ thì không lên trang) chỉ có ở `main` nên chưa thử thật.
 - Xe đã ở trong phố lúc rào thì phần lớn biến mất khi khuất mắt người chơi: 142 trên 145 xe ở chợ trong 15 phiên, 3 xe tự lái ra. Vòng 8 đã vậy, chưa đổi.
 - Không có gì trong game nói rằng ô mai ở Hàng Đường, ngoài tên trên bản đồ và biển hiệu. Cố ý để vậy: đi chợ là ý của người chơi, không phải nhiệm vụ.

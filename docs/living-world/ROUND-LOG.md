@@ -153,7 +153,7 @@ Lý do: các lỗi chặn đường, sai tiền, kẹt xe dựng lại được 
 
 ## Phát hiện của vòng 9
 
-Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9: `d88c7a221415dd7802587a73bd12afd59baef7683e655429765594ffb7d7b1d3` (56 tệp). Bản liền trước `0536cf4c…` chỉ khác một dòng trong `traffic-flow.js` (bài học 7); số đo đồ hoạ, tải về và thời gian vào game lấy trên bản đó. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
+Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9, gồm cả phần sửa R9.1 ở cuối mục này: `21c51e6ea779152e14cf649f117c8e848827d5464b3acea3698500b2ed5c4919` (56 tệp). Bảng dưới đây ghi lúc bản còn là `0536cf4c…`; chỗ nào đo lại trên bản cuối thì nói rõ ở mục R9.1. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
 
 ### Bảng cho chủ repo
 
@@ -170,7 +170,7 @@ Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuố
 | B2 | Tán lá che nửa quầy ô mai trên điện thoại | Ảnh 390×844 trước quầy | Bỏ cây hè ngay trước quầy | Cả quầy, người bán và giá đều hiện | | [Chuyến ngày](vong-9/chuyen_ngay_390x844.jpg) |
 | B2 | Bức tường trống trong ảnh `xe_ngay_cho.jpg` | Chỗ (−340; −1004) là hè đối diện, không phải cửa | Xử lý ở ghim và la bàn, không dựng thêm gì | Ở 30 m, 15 m, chỗ dừng xe và lúc quay ra đều thấy vòm | | `anh_nhan_ra.mjs cho` |
 | B3 | Chưa từng có bài chơi liền từ nút Bắt đầu tới chợ | | `ngay`: chỉ chạm và vuốt, không đặt chỗ, không sửa ví. `dem_mua`: tối thứ Bảy mưa, chỉ phím và chuột sau khi vào | 22/22 và 8/8 | Đây là máy chơi, không phải người mới | `r9.mjs ngay dem_mua` |
-| C1 | Chưa có cách đo trên máy thật | | `?qc=r9`: nút nhỏ, xuất JSON tại máy; không bật thì không tải tệp nào thêm | Thử giả lập đạt 5/5 | **Chưa đo trên máy thật** | `src/qc/do_may.js`, [phiếu](vong-9/CHOI-THU.md) |
+| C1 | Chưa có cách đo trên máy thật | | `?qc=r9`: nút nhỏ, xuất JSON tại máy; không bật thì không tải tệp nào thêm | Thử giả lập đạt 9/9 (sau R9.1) | **Chưa đo trên máy thật** | `src/qc/do_may.js`, [phiếu](vong-9/CHOI-THU.md) |
 
 ### Bài học
 
@@ -203,13 +203,61 @@ Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuố
 | `toc_do_that` trên GitHub | 1/2 | 60 giây chỉ vẽ được 121 khung nên Minh mới đi 15 m | Bài: chạy tới khi đủ quãng 70 m |
 
 
+### R9.1: la bàn giữ lối cũ sau khi lên xe hay khi phố rào
+
+Chủ repo soi bản `8b3e6b8` và chỉ ra một lỗi chặn. Hai lỗi chồng nhau: game giữ lối cũ, còn bài thử thì tự xoá lối trước khi chấm nên không bao giờ thấy.
+
+| | Trước, dựng lại trên bản cũ | Thay đổi | Sau, trên bản cuối | Bài giữ lại |
+|---|---|---|---|---|
+| Ghim lúc đi bộ rồi lên xe | Hồ sơ mới, 390×844, xe ở (114,26; −211,39): vẫn giữ lối đi bộ, còn 1.017,62 m, đầu tiên rẽ trái. Lối đúng cho xe 1.047,38 m, đầu tiên rẽ phải | Lối nhớ kèm đích, phương tiện và `traffic.epoch`; lệch một trong ba thì tính lại ngay khung ấy | 1.047,38 m, "↱ Rẽ phải 20 m", đúng từ khung đầu tiên, tìm thêm đúng một lần. Lên xe trước rồi ghim ra cùng lối ấy | `r9.mjs la_ban` |
+| Xuống xe giữa đường | Vẫn giữ lối đi xe | như trên | Tính lại một lần, rồi đi bộ theo mũi tên được | `r9.mjs la_ban` |
+| Phố rào, mở theo lịch thật | Ngồi trên xe ở Hàng Bạc tối thứ Bảy, qua 18 giờ vẫn chỉ xuyên chợ: 623,04 m, trong khi lối đúng 739,03 m | như trên, `traffic.epoch` do chính lịch phố tăng | 18 giờ 623 → 739 m; 19 giờ → 863 m; 20 giờ 12 và 23 giờ lối vẫn vậy; 0 giờ về đúng 623 m. Năm lần đổi lịch, năm lần tìm | `r9.mjs lich_pho` |
+| Ngã rẽ đầu tiên không có tên phố | La bàn chỉ có mũi tên nhỏ và tên chợ, không nói rẽ | "↰ Rẽ trái", "↱ Turn right" kèm số mét, dùng đúng ô ghim sẵn có | [Ảnh trước và sau](vong-9/la_ban_truoc_sau.jpg) | `r9.mjs la_ban`, đọc chữ trên trang |
+| Bài thử tự chữa lỗi | `loiLaBan` gán `L.P = null` rồi gọi `hoi` | Bài chỉ đợi rồi đọc bản sao, so với một lối tính riêng; sai thì đỏ kèm toạ độ, chữ la bàn, ảnh | Tắt phần sửa lúc chạy thì bài đỏ đúng lý do dù hàm đọc không đổi | `r9.mjs hong_la_ban`, gọi từ `am_tinh` |
+
+Bốn ca đối chứng của chủ repo nằm trong `tools/loi_duong.mjs`, chạy trong khâu dựng: mã cũ trượt 4/4, mã mới đạt 4/4. Cùng tệp ấy có mười một ca nữa, gồm đứng yên hỏi 3.000 lần thì không tìm lại lần nào, đi trọn 1.006 m theo lối cũng không, rẽ nhầm 20 m rồi quay lại thì giữ lối, lạc 45 m thì tìm lại một lần.
+
+Có thêm hai chỗ chỉnh nhỏ: gỡ ghim thì quên lối cũ, và khi không tìm ra lối thì hai giây sau mới thử lại thay vì thử mỗi lần hỏi. Ngã rẽ không tên nằm trong 32 m quanh đích thì không báo, vì tới đó la bàn đã chỉ thẳng vào đích.
+
+**Bộ đo `?qc=r9`** từng chép 80 ký tự đầu của đường dẫn vào tệp. Nay chỉ còn bốn tham số biết trước (`qc`, `q`, `dpr`, `lang`), giá trị lạ bị bỏ. Thêm nhóm `di_chuyen` chỉ gồm khung Minh có dời chỗ, tách đi bộ và đi xe, ghi rõ đủ mẫu hay chưa (600 khung và 30 giây). Phiên dài quá 36.000 khung thì ghi rằng phút đầu chỉ tính trong phần còn giữ.
+
+**8. Quan sát đường mà game đã tạo, không chỉnh trạng thái trước khi chấm (lỗi game, bị bài thử che).** Quan sát: bài `ngay` xanh 22/22, mà chủ repo soi thì thấy lên xe rồi la bàn vẫn giữ lối đi bộ. Giả thuyết: bản đồ sai. Phép bác bỏ: cùng một chỗ, tính mới thì đúng, đọc lối game đang giữ thì sai; và chính hàm đọc của bài đã xoá lối ấy trước khi đọc. Kết luận: game quên hỏi "lối này tính cho ai, lúc nào", còn bài thì chấm một lối do nó tự tạo. Giữ lại: bốn bài mới, và quy tắc trong `nguoi_choi.mjs`. Đổi từ vòng sau: hàm đọc của bài thử không được ghi gì vào game; bài mới nào cũng phải có một lượt tắt phần sửa để thấy nó đỏ.
+
+#### Lệnh đã chạy trên bản cuối
+
+Cài lại bằng `npm ci`, dựng ra đúng mã `21c51e6e…`. Cột cuối ghi cả lượt hỏng.
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm ci`, `npm run lint`, `npm run build`, `ban_dung.mjs`, `luong_ci.mjs`, `qc_r8.mjs` | thoát 0 |
+| `loi_duong.mjs`, `do_may_test.mjs` | 15/15 và 11/11; `loi_duong` với `loi.js` của `8b3e6b8`: 0/4 |
+| `xe_cho.mjs le rao --hat=20011,31,77` | 0 xe vào trái phép |
+| `r9.mjs ngay --jobs=1` | 22/22 |
+| `r9.mjs --jobs=3` | Lượt 1: 14/15 bài, `lich_pho` trượt một mục do bài (xem dưới). Sau khi sửa bài, bản dựng không đổi: hạt 20011 và hạt 31 đều 15/15 bài, 140/140 mục |
+| `pho_co_r8.mjs --jobs=3` | 19/19 bài, 235/235 mục |
+| `bo_ho_r7.mjs` | thoát 0, 932 giây |
+| `npm test`, `life`, `accept`, `story`, `ho_guom_check.mjs choi`, `reach`, `physics`, `studio`, `moc_test`, `qc_bo_ho`, `xuong_xe_test`, `trong_nha_test`, `gen_check` | thoát 0 |
+
+`lich_pho` trượt ở lượt 1: đứng chờ sáu giờ game thì xe Minh bị xe khác quệt, xê 1,5 m, nên quãng còn lại ngắn hơn 1,6 m so với lúc đầu. La bàn đúng; bài so với chỗ đứng cũ. Nay bài so tên các phố và trừ quãng bị xê.
+
+#### Tìm lối tốn bao nhiêu
+
+Máy dựng rảnh, 60 giây game, lên xuống xe 12 lần, hai lượt mỗi bản (`tools/do_loi.mjs`). Chỉ là thời gian tính, không phải tốc độ khung hình.
+
+| | Bản `0536cf4c…` | Bản cuối |
+|---|---|---|
+| Số lần tìm lối | 1 (nên chỉ sai) | 13: một lần ghim, mười hai lần đổi phương tiện |
+| Lần đầu, gồm dựng lưới đường | 42 và 44 ms | 44 và 47 ms |
+| Mỗi lần sau | không có | trung vị 0,8 tới 0,9 ms, lâu nhất 1,8 ms |
+| Khung tính trên 16,7 ms | 1 và 1 trên 1.800 | 1 và 2 trên 1.800; khung có đổi phương tiện không khung nào chậm |
+
 ### Ba kết luận
 
-1. **Độ tin cậy kỹ thuật: đạt trên máy dựng.** Các bài cũ và mới đều xanh, không góc nào trong 82 góc vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
-2. **Khả năng hoàn thành chuyến đầu: máy chơi làm được, chưa biết người làm được không.** Bài `ngay` đi từ nút Bắt đầu tới ô mai, chợ rồi về hồ chỉ bằng chạm và vuốt, nhưng nó biết trước phải mở bản đồ và gõ tên chợ.
-3. **Kết quả thực địa: chưa có.** Không có điện thoại và người thử trong phiên này. Mọi phiếu để trống.
+1. **Xác nhận kỹ thuật: đạt trên máy dựng.** Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
+2. **Thử thiết bị: chưa có.** Bộ đo đã sẵn sàng và đã kiểm trên trình duyệt giả lập, nhưng chưa có số nào từ điện thoại thật.
+3. **Kết quả người chơi: chưa có.** Máy chơi đi được từ nút Bắt đầu tới ô mai, chợ rồi về hồ, cả theo lối lẫn theo mũi tên. Nó biết trước phải mở bản đồ và gõ tên chợ, nên không nói được người mới có làm được không.
 
-Vì mục 3 còn trống nên vòng 9 **chưa hoàn tất toàn bộ**; phần làm được trên máy dựng thì xong.
+Vì mục 2 và 3 còn trống nên vòng 9 **chưa hoàn tất toàn bộ**; phần làm được trên máy dựng thì xong.
 
 ## Việc còn lại sau vòng 9
 
@@ -223,6 +271,16 @@ Vì mục 3 còn trống nên vòng 9 **chưa hoàn tất toàn bộ**; phần l
 
 ## Đề xuất cho vòng 10
 
-**Cho người mới chơi thử bản vòng 9 trên hai điện thoại tầm trung, rồi chỉ sửa đúng chỗ đầu tiên làm nhiều người dừng lại.** Vướng mắc lớn nhất còn lại không phải lỗi đã biết, mà là chưa biết người thật vấp ở đâu.
+Chỉ làm sau khi R9.1 được nghiệm thu kỹ thuật. Chưa làm gì của vòng này.
 
-Phép thử: ít nhất bốn người mới, mỗi máy hai người, theo đúng phiếu. **Chấp nhận** đề xuất nếu từ hai người trở lên phải gợi ý hoặc bỏ cuộc ở cùng một mốc, hoặc có máy p95 trên 50 ms lúc đang đi: khi ấy vòng 10 chỉ sửa điểm đó rồi thử lại cùng đoạn. **Bác bỏ** nếu ít nhất ba người tự đi hết và cả hai máy p95 không quá 50 ms: khi ấy chuyến đầu tiên đã ổn, vòng 10 nên làm việc khác.
+**Cho bốn người mới chơi chuyến đầu tiên trên hai điện thoại, mỗi máy hai người, đúng bản đã duyệt.** Chưa có người thật thì ghi chưa đo, không tự điền. Không dùng bản lưu cá nhân để thử. Muốn thử trước khi gộp thì chạy Vite preview trong mạng tin cậy; trang công khai vẫn là bản trên `main` cho tới khi phát hành xong.
+
+1. Chỉ nói: "Từ Bờ Hồ, thử tìm một món ô mai rồi đưa Minh đến chợ Đồng Xuân."
+2. Ghi mốc cuối cùng tự đi được, lần đầu cần giúp và nguyên nhân: không biết thao tác, bị chỉ sai đường, quầy chưa mở, hay máy khựng.
+3. Đi đoạn đêm mưa, rồi hỏi nhận diện tám ảnh không HUD, tách 6 ảnh phố và 2 ảnh chợ. Trả lời tự do trước, lựa chọn sau. Mốc thăm dò: đúng ít nhất 6 trên 8.
+
+| Kết quả | Việc tiếp theo |
+|---|---|
+| Hai người vấp cùng một chỗ | Sửa đúng chỗ ấy trước |
+| Máy mức Nhẹ có p50 trên 33,3 ms hoặc p95 trên 50 ms lúc đang đi, đủ mẫu | Khoanh đúng đoạn phố nặng |
+| Ít nhất 3 trên 4 người tự đi hết, không chỗ vấp nào lặp lại, cả hai máy đạt | Lúc ấy mới đề xuất mở rộng |
