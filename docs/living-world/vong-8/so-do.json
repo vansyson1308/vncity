@@ -1,5 +1,5 @@
 {
- "ghi_chu": "Mỗi cặp là [vòng 7, vòng 8], mỗi số đo là [lệnh vẽ, tam giác]. day_du: có người và xe, một thời điểm. vang: ẩn người và xe. nguoi_xe: cùng góc ở 14 thời điểm, [lệnh, tam giác, mét từ máy tới Minh]. Lệnh vẽ đo ở bản 0af141c5, khác bản cuối đúng một toạ độ đi nhanh của den_bach_ma. CPU và thời gian vào chơi đo ở bản cuối. SwiftShader, không GPU, không suy ra điện thoại.",
+ "ghi_chu": "Mỗi cặp là [vòng 7, vòng 8], mỗi số đo là [lệnh vẽ, tam giác]. day_du: có người và xe, một thời điểm. vang: ẩn người và xe. nguoi_xe: cùng góc ở 14 thời điểm, [lệnh, tam giác, mét từ máy tới Minh]. Lệnh vẽ đo ở bản 0af141c5, khác bản cuối ở một toạ độ đi nhanh của den_bach_ma và cách ô tô vòng qua người đứng yên. CPU và thời gian vào chơi đo ở bản cuối. SwiftShader, không GPU, không suy ra điện thoại.",
  "ban": {
   "vong_7": {
    "ma_nguon": "b600aeb",
@@ -10,8 +10,8 @@
    "bam": "0af141c5bc4e5cf6eaa8bc660f88b474f69e2779b43a3926bccec0e6cd6c4d81"
   },
   "vong_8": {
-   "ma_nguon": "bb65715",
-   "bam": "2f6ac5b434b4d70c3ea740e38b297632d5feec7b82c6e78609036a49705819a4"
+   "ma_nguon": "726d94f",
+   "bam": "55452eb00043b7f9494ce1d5d0ba55114fa761992bfc56dcf3dd2893aaaad9df"
   }
  },
  "goc": {
@@ -1699,8 +1699,8 @@
   }
  },
  "tai_gz_byte": {
-  "vong_7": 3410594,
-  "vong_8": 3421913
+  "vong_7": 3413951,
+  "vong_8": 3425619
  },
  "vao_choi": {
   "low_390x844": {
@@ -1711,21 +1711,21 @@
     {
      "ban": "/tmp/claude-0/s/527787833654/scratchpad/r8/nen",
      "bam": "94d00baafa38d89faddb3b0d05db5782b3d26cf2da89931fdce5782b500a2819",
-     "nut": [10760, 10845, 10694],
-     "dieu_khien": [11135, 11258, 11055],
+     "nut": [11264, 10987, 11738],
+     "dieu_khien": [11639, 11400, 12144],
      "trung_vi": {
-      "nut": 10760,
-      "dieu_khien": 11135
+      "nut": 11264,
+      "dieu_khien": 11639
      }
     },
     {
      "ban": "dist",
-     "bam": "2f6ac5b434b4d70c3ea740e38b297632d5feec7b82c6e78609036a49705819a4",
-     "nut": [10713, 10716, 10806],
-     "dieu_khien": [11092, 11077, 11193],
+     "bam": "55452eb00043b7f9494ce1d5d0ba55114fa761992bfc56dcf3dd2893aaaad9df",
+     "nut": [11211, 11060, 11429],
+     "dieu_khien": [11610, 11452, 11830],
      "trung_vi": {
-      "nut": 10716,
-      "dieu_khien": 11092
+      "nut": 11211,
+      "dieu_khien": 11610
      }
     }
    ]
@@ -1738,21 +1738,21 @@
     {
      "ban": "/tmp/claude-0/s/527787833654/scratchpad/r8/nen",
      "bam": "94d00baafa38d89faddb3b0d05db5782b3d26cf2da89931fdce5782b500a2819",
-     "nut": [12806, 12752, 12709],
-     "dieu_khien": [14425, 14321, 14303],
+     "nut": [12880, 13401, 13121],
+     "dieu_khien": [14575, 15134, 14797],
      "trung_vi": {
-      "nut": 12752,
-      "dieu_khien": 14321
+      "nut": 13121,
+      "dieu_khien": 14797
      }
     },
     {
      "ban": "dist",
-     "bam": "2f6ac5b434b4d70c3ea740e38b297632d5feec7b82c6e78609036a49705819a4",
-     "nut": [12623, 12646, 12850],
-     "dieu_khien": [14221, 14286, 14592],
+     "bam": "55452eb00043b7f9494ce1d5d0ba55114fa761992bfc56dcf3dd2893aaaad9df",
+     "nut": [13479, 13195, 12996],
+     "dieu_khien": [15106, 14880, 14627],
      "trung_vi": {
-      "nut": 12646,
-      "dieu_khien": 14286
+      "nut": 13195,
+      "dieu_khien": 14880
      }
     }
    ]
@@ -1764,135 +1764,47 @@
    "node": "v22.24.0",
    "ban": [
     {
-     "ban": "/tmp/claude-0/s/527787833654/scratchpad/r8/nen",
+     "ban": "/tmp/claude-0/s/527787833654/scratchpad/ci/../r8/nen",
      "bam": "94d00baafa38d89faddb3b0d05db5782b3d26cf2da89931fdce5782b500a2819",
      "mo_cho": [
       {
        "buoc": 450,
-       "trung_vi": 1,
-       "p95": 2.7,
-       "p99": 5.8,
-       "lau_nhat": 12.3,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1,
-       "p95": 2.5,
-       "p99": 6.7,
-       "lau_nhat": 12.1,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1.1,
-       "p95": 2.8,
-       "p99": 5,
-       "lau_nhat": 9.7,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1.1,
-       "p95": 2.4,
-       "p99": 4.9,
-       "lau_nhat": 10.9,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1,
-       "p95": 2.5,
-       "p99": 5.4,
-       "lau_nhat": 9,
-       "cho_mo": true
-      }
-     ],
-     "quay_xe": [
-      {
-       "buoc": 979,
-       "trung_vi": 1.2,
-       "p95": 3.5,
-       "p99": 6.3,
-       "lau_nhat": 14.5,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 1.2,
-       "p95": 3.1,
-       "p99": 5.5,
-       "lau_nhat": 18.5,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 1.2,
-       "p95": 3.5,
-       "p99": 6.5,
-       "lau_nhat": 15.3,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 1.3,
-       "p95": 3.7,
-       "p99": 6.3,
-       "lau_nhat": 25.8,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
        "trung_vi": 1.2,
        "p95": 3.2,
-       "p99": 7.2,
-       "lau_nhat": 23.8,
-       "cho_mo": false
-      }
-     ]
-    },
-    {
-     "ban": "dist",
-     "bam": "2f6ac5b434b4d70c3ea740e38b297632d5feec7b82c6e78609036a49705819a4",
-     "mo_cho": [
-      {
-       "buoc": 450,
-       "trung_vi": 1.2,
-       "p95": 3,
-       "p99": 6.5,
-       "lau_nhat": 9.4,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1.1,
-       "p95": 2.8,
        "p99": 6.3,
-       "lau_nhat": 12,
+       "lau_nhat": 13.4,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1.1,
+       "p95": 2.9,
+       "p99": 5.2,
+       "lau_nhat": 11.4,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1,
+       "p95": 2.4,
+       "p99": 5.6,
+       "lau_nhat": 16.7,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1,
+       "p95": 3.2,
+       "p99": 5.6,
+       "lau_nhat": 8.7,
        "cho_mo": true
       },
       {
        "buoc": 450,
        "trung_vi": 1.1,
        "p95": 2.7,
-       "p99": 4.5,
-       "lau_nhat": 8.5,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1.1,
-       "p95": 2.7,
-       "p99": 5.8,
-       "lau_nhat": 8.9,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 1.1,
-       "p95": 2.6,
-       "p99": 4.8,
-       "lau_nhat": 8.5,
+       "p99": 4.4,
+       "lau_nhat": 7.3,
        "cho_mo": true
       }
      ],
@@ -1900,17 +1812,25 @@
       {
        "buoc": 979,
        "trung_vi": 1.2,
-       "p95": 3.5,
-       "p99": 5.5,
-       "lau_nhat": 11.5,
+       "p95": 3.8,
+       "p99": 7.5,
+       "lau_nhat": 20.8,
        "cho_mo": false
       },
       {
        "buoc": 979,
        "trung_vi": 1.2,
-       "p95": 3,
-       "p99": 5.9,
-       "lau_nhat": 11.4,
+       "p95": 3.7,
+       "p99": 6.4,
+       "lau_nhat": 17.2,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 1.2,
+       "p95": 3.6,
+       "p99": 6.9,
+       "lau_nhat": 13.8,
        "cho_mo": false
       },
       {
@@ -1918,23 +1838,103 @@
        "trung_vi": 1.2,
        "p95": 3.2,
        "p99": 7,
-       "lau_nhat": 12.7,
+       "lau_nhat": 13.7,
        "cho_mo": false
       },
       {
        "buoc": 979,
        "trung_vi": 1.2,
        "p95": 3.1,
-       "p99": 6,
-       "lau_nhat": 12.9,
+       "p99": 6.9,
+       "lau_nhat": 24,
+       "cho_mo": false
+      }
+     ]
+    },
+    {
+     "ban": "dist",
+     "bam": "55452eb00043b7f9494ce1d5d0ba55114fa761992bfc56dcf3dd2893aaaad9df",
+     "mo_cho": [
+      {
+       "buoc": 450,
+       "trung_vi": 1.2,
+       "p95": 2.6,
+       "p99": 4.1,
+       "lau_nhat": 8.3,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1.2,
+       "p95": 2.6,
+       "p99": 5.1,
+       "lau_nhat": 6.6,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1.2,
+       "p95": 3,
+       "p99": 4.9,
+       "lau_nhat": 9.4,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1.3,
+       "p95": 3,
+       "p99": 5.4,
+       "lau_nhat": 12.1,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 1.1,
+       "p95": 2.9,
+       "p99": 5.3,
+       "lau_nhat": 7.7,
+       "cho_mo": true
+      }
+     ],
+     "quay_xe": [
+      {
+       "buoc": 979,
+       "trung_vi": 1.2,
+       "p95": 3.8,
+       "p99": 7.4,
+       "lau_nhat": 10.1,
        "cho_mo": false
       },
       {
        "buoc": 979,
        "trung_vi": 1.2,
-       "p95": 3.5,
+       "p95": 3,
+       "p99": 5.1,
+       "lau_nhat": 18.9,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 1.3,
+       "p95": 4,
        "p99": 6.6,
-       "lau_nhat": 13.4,
+       "lau_nhat": 11,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 1.3,
+       "p95": 3.5,
+       "p99": 6.2,
+       "lau_nhat": 16.8,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 1.2,
+       "p95": 3,
+       "p99": 6.2,
+       "lau_nhat": 12.6,
        "cho_mo": false
       }
      ]
@@ -1946,177 +1946,177 @@
    "node": "v22.24.0",
    "ban": [
     {
-     "ban": "/tmp/claude-0/s/527787833654/scratchpad/r8/nen",
+     "ban": "/tmp/claude-0/s/527787833654/scratchpad/ci/../r8/nen",
      "bam": "94d00baafa38d89faddb3b0d05db5782b3d26cf2da89931fdce5782b500a2819",
      "mo_cho": [
       {
        "buoc": 450,
-       "trung_vi": 2.2,
-       "p95": 4.6,
-       "p99": 7.5,
-       "lau_nhat": 21.4,
+       "trung_vi": 2.3,
+       "p95": 6.3,
+       "p99": 11.3,
+       "lau_nhat": 19.4,
        "cho_mo": true
       },
       {
        "buoc": 450,
        "trung_vi": 2.1,
-       "p95": 4.9,
-       "p99": 8.9,
-       "lau_nhat": 22.1,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 2.1,
-       "p95": 5.2,
-       "p99": 7.5,
-       "lau_nhat": 19.6,
+       "p95": 4.2,
+       "p99": 6.4,
+       "lau_nhat": 22.3,
        "cho_mo": true
       },
       {
        "buoc": 450,
        "trung_vi": 2.2,
-       "p95": 4.9,
-       "p99": 8.9,
-       "lau_nhat": 19.6,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 2.1,
-       "p95": 4.9,
-       "p99": 7.2,
-       "lau_nhat": 15.9,
-       "cho_mo": true
-      }
-     ],
-     "quay_xe": [
-      {
-       "buoc": 979,
-       "trung_vi": 2.1,
-       "p95": 5.5,
-       "p99": 9.2,
-       "lau_nhat": 23.6,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2,
-       "p95": 4.6,
-       "p99": 7.2,
-       "lau_nhat": 14.2,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2.1,
-       "p95": 4.9,
-       "p99": 9.3,
-       "lau_nhat": 21.1,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2,
        "p95": 5.2,
-       "p99": 9.5,
-       "lau_nhat": 17.3,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2.1,
-       "p95": 5.2,
-       "p99": 8.6,
-       "lau_nhat": 20.5,
-       "cho_mo": false
-      }
-     ]
-    },
-    {
-     "ban": "dist",
-     "bam": "2f6ac5b434b4d70c3ea740e38b297632d5feec7b82c6e78609036a49705819a4",
-     "mo_cho": [
-      {
-       "buoc": 450,
-       "trung_vi": 2.1,
-       "p95": 4.6,
-       "p99": 7.1,
-       "lau_nhat": 14.9,
+       "p99": 8.7,
+       "lau_nhat": 22.6,
        "cho_mo": true
       },
       {
        "buoc": 450,
-       "trung_vi": 2.2,
-       "p95": 4.9,
-       "p99": 8,
-       "lau_nhat": 13.5,
+       "trung_vi": 2.3,
+       "p95": 5.4,
+       "p99": 7.9,
+       "lau_nhat": 36.7,
        "cho_mo": true
       },
       {
        "buoc": 450,
        "trung_vi": 2.1,
        "p95": 4.8,
-       "p99": 7.4,
-       "lau_nhat": 20.2,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 2.1,
-       "p95": 4.4,
-       "p99": 6.8,
-       "lau_nhat": 15.2,
-       "cho_mo": true
-      },
-      {
-       "buoc": 450,
-       "trung_vi": 2.1,
-       "p95": 4.4,
-       "p99": 6.5,
-       "lau_nhat": 19,
+       "p99": 7.1,
+       "lau_nhat": 30.9,
        "cho_mo": true
       }
      ],
      "quay_xe": [
       {
        "buoc": 979,
-       "trung_vi": 1.9,
-       "p95": 4.2,
-       "p99": 7.2,
-       "lau_nhat": 13.8,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2,
-       "p95": 4.5,
-       "p99": 6.9,
-       "lau_nhat": 10.7,
-       "cho_mo": false
-      },
-      {
-       "buoc": 979,
-       "trung_vi": 2.1,
-       "p95": 4.5,
-       "p99": 7.5,
-       "lau_nhat": 17.7,
+       "trung_vi": 2.2,
+       "p95": 6,
+       "p99": 8.4,
+       "lau_nhat": 13,
        "cho_mo": false
       },
       {
        "buoc": 979,
        "trung_vi": 2,
        "p95": 5.1,
-       "p99": 9.2,
-       "lau_nhat": 21.1,
+       "p99": 8.7,
+       "lau_nhat": 16.7,
        "cho_mo": false
       },
       {
        "buoc": 979,
        "trung_vi": 2.1,
-       "p95": 4.6,
+       "p95": 5.1,
+       "p99": 9.3,
+       "lau_nhat": 14.2,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2.1,
+       "p95": 5.2,
        "p99": 7.8,
-       "lau_nhat": 14.8,
+       "lau_nhat": 22.1,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2,
+       "p95": 5,
+       "p99": 8.9,
+       "lau_nhat": 17.2,
+       "cho_mo": false
+      }
+     ]
+    },
+    {
+     "ban": "dist",
+     "bam": "55452eb00043b7f9494ce1d5d0ba55114fa761992bfc56dcf3dd2893aaaad9df",
+     "mo_cho": [
+      {
+       "buoc": 450,
+       "trung_vi": 2.1,
+       "p95": 5.2,
+       "p99": 7.4,
+       "lau_nhat": 21.7,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 2.1,
+       "p95": 4.7,
+       "p99": 7,
+       "lau_nhat": 15.1,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 2,
+       "p95": 4.3,
+       "p99": 6.8,
+       "lau_nhat": 18.7,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 2.1,
+       "p95": 4.4,
+       "p99": 8.9,
+       "lau_nhat": 15.8,
+       "cho_mo": true
+      },
+      {
+       "buoc": 450,
+       "trung_vi": 2,
+       "p95": 4.8,
+       "p99": 8.5,
+       "lau_nhat": 16.1,
+       "cho_mo": true
+      }
+     ],
+     "quay_xe": [
+      {
+       "buoc": 979,
+       "trung_vi": 2,
+       "p95": 4.4,
+       "p99": 7.7,
+       "lau_nhat": 10.7,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2,
+       "p95": 4.8,
+       "p99": 8.1,
+       "lau_nhat": 12.7,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2.1,
+       "p95": 4.9,
+       "p99": 7.5,
+       "lau_nhat": 13.5,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2,
+       "p95": 4.7,
+       "p99": 7.1,
+       "lau_nhat": 26.8,
+       "cho_mo": false
+      },
+      {
+       "buoc": 979,
+       "trung_vi": 2,
+       "p95": 4.7,
+       "p99": 7.1,
+       "lau_nhat": 11.1,
        "cho_mo": false
       }
      ]

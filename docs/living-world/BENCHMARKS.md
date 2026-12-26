@@ -151,7 +151,7 @@ Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba 
 
 ## Vòng 8: từ Hàng Đào lên chợ Đồng Xuân (26/12/2026)
 
-- Bản mốc: `b600aeb`, mã băm `94d00baafa38`. Bản cuối: mã băm `2f6ac5b434b4`. Lệnh vẽ đo ở bản `0af141c5bc4e`, chỉ khác bản cuối ở chỗ đứng khi đi nhanh tới đền Bạch Mã (một toạ độ trong `places.json`).
+- Bản mốc: `b600aeb`, mã băm `94d00baafa38`. Bản cuối: mã băm `55452eb00043`. Lệnh vẽ đo ở bản `0af141c5bc4e`, khác bản cuối ở hai chỗ không thuộc phần vẽ: chỗ đứng khi đi nhanh tới đền Bạch Mã (một toạ độ trong `places.json`) và cách ô tô vòng qua người đứng yên (`traffic-flow.js`).
 - Vẽ bằng phần mềm SwiftShader, 4 nhân, không có card đồ hoạ: **không suy ra khung hình trên điện thoại từ các số này.** Không hạ DPR, FOV, tầm nhìn hay dân số.
 - Đủ từng góc, từng lượt: [vong-8/so-do.json](vong-8/so-do.json).
 
@@ -184,21 +184,21 @@ Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba 
 
 ### Tải về, thời gian vào chơi, CPU
 
-Đo ở bản cuối `2f6ac5b434b4`, xen kẽ với bản vòng 7, máy không chạy việc khác.
+Đo ở bản cuối `55452eb00043`, xen kẽ với bản vòng 7, máy không chạy việc khác.
 
-- **Tải về:** cả bản dựng nén gz 3.410.594 → 3.421.913 byte, thêm 11,3 KB (mức cho phép 150 KB).
+- **Tải về:** cả bản dựng nén gz 3.413.951 → 3.425.619 byte, thêm 11,7 KB (mức cho phép 150 KB).
 
 | Thời gian tới lúc điều khiển được, trung vị 3 lượt | Vòng 7 | Vòng 8 | Chênh |
 |---|---|---|---|
-| Nhẹ, 390×844 | 11.135 ms | 11.092 ms | −0,4% |
-| Đẹp, 1280×720 | 14.321 ms | 14.286 ms | −0,2% |
+| Nhẹ, 390×844 | 11.639 ms | 11.610 ms | −0,2% |
+| Đẹp, 1280×720 | 14.797 ms | 14.880 ms | +0,6% |
 
 | JavaScript mỗi bước game, trung vị 5 lượt | Trung vị | p95 | p99 |
 |---|---|---|---|
-| Chợ mở lúc 18:00, Nhẹ | 1,0 → 1,1 ms | 2,5 → 2,7 | 5,4 → 5,8 |
-| Chợ mở lúc 18:00, Đẹp | 2,1 → 2,1 | 4,9 → 4,6 | 7,5 → 7,1 |
-| Quay đầu xe ở Hàng Đường, Nhẹ | 1,2 → 1,2 | 3,5 → 3,2 | 6,3 → 6,0 |
-| Quay đầu xe ở Hàng Đường, Đẹp | 2,1 → 2,0 | 5,2 → 4,5 | 9,2 → 7,5 |
+| Chợ mở lúc 18:00, Nhẹ | 1,1 → 1,2 ms | 2,9 → 2,9 | 5,6 → 5,1 |
+| Chợ mở lúc 18:00, Đẹp | 2,2 → 2,1 | 5,2 → 4,7 | 7,9 → 7,4 |
+| Quay đầu xe ở Hàng Đường, Nhẹ | 1,2 → 1,2 | 3,6 → 3,5 | 6,9 → 6,2 |
+| Quay đầu xe ở Hàng Đường, Đẹp | 2,1 → 2,0 | 5,1 → 4,7 | 8,7 → 7,5 |
 
 Chênh lệch CPU nằm trong mức dao động giữa các lượt, không coi là nhanh hơn hay chậm hơn. Máy đo không có card đồ hoạ: các số này chỉ để so hai bản, không nói gì về điện thoại.
 
