@@ -26,6 +26,9 @@ Chuyến đầu tiên của người mới (vòng 9): `node tools/r9.mjs` chạy
 
 ## Bẫy đã dính, đừng dính lại
 
+- **Bài thử dời Minh thì phải dời luôn máy quay** (`cam._first = true; cam.update(...)`). Khung kế tiếp game còn hỏi tầm mắt ở chỗ cũ, xe khuất có thể bị gỡ.
+- **Bài chạy theo giờ thật thì đợi theo số khung và quãng đường**, không đợi theo giây: máy CI có lúc chỉ vẽ hai khung mỗi giây.
+- **Trong `Flow.move()`, đọc `a.route` sau `onward()`.** Xe có thể vừa nhận chuyến mới trong chính khung ấy.
 - **Tham số trên đường dẫn: game đọc giá trị đầu tiên.** Công cụ chèn sẵn `q=medium` nên `--q=low` không có tác dụng suốt vòng 7. Xem dòng `mo … q=` để biết mức thật.
 - **Vị trí công trình lấy từ bản đồ thì hướng cũng phải lấy từ bản đồ.** Chợ Đồng Xuân đặt cứng −90° là góc chợ nằm giữa đường.
 - **Ảnh vẽ sẵn một lần mất sạch khi trình duyệt lấy lại WebGL.** Thêm ảnh vẽ sẵn mới thì nghe `webglcontextrestored` như `engine/fields.js`.

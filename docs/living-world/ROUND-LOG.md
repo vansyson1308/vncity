@@ -272,11 +272,24 @@ Bản `8913406` lại đỏ một mục trên CI: `oto_vong`, ô tô biến mấ
 
 **9. Xanh trên máy nhanh chưa phải là xanh.** Quan sát: hai bài chỉ hỏng ở máy chậm hay khi có người đứng đúng chỗ. Đổi từ vòng sau: bài chạy theo giờ thật phải đợi theo số khung; máy chơi phải tránh người bằng cách nhìn quanh, không tạt mù.
 
-Bộ kiểm thử đầy đủ trên bản cuối `452f04a4…` **đang chạy lại, chưa có kết quả** lúc ghi dòng này.
+#### Lệnh đã chạy trên bản cuối `452f04a4…`
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm run lint`, `npm run build`, `ban_dung.mjs`, `luong_ci.mjs`, `qc_r8.mjs`, `loi_duong.mjs`, `do_may_test.mjs` | thoát 0 |
+| `xe_cho.mjs le rao khe mat giao --hat=20011,31,77` | 15/15 phiên: 0 xe vào trái phép, 0 tan trước mắt, 0 nhảy chỗ |
+| `r9.mjs ngay --jobs=1` | 22/22 |
+| `r9.mjs --jobs=3`, hạt 20011 và 31 | 15/15 bài, 142/142 mục, cả hai hạt |
+| `pho_co_r8.mjs --jobs=3`, hạt 20011, 31, 77 | 19/19 bài, 235/235 mục, cả ba hạt. Sau đó CI đỏ ở `oto_vong`; sửa bài rồi chạy lại riêng `oto_vong` ba hạt: đạt |
+| `bo_ho_r7.mjs` | thoát 0, 534 giây |
+| `npm test`, `life`, `accept` | thoát 0 |
+| `story` | **Lượt đầu đỏ một mục**, chạy cùng lúc với hai bộ khác. Ba lượt chạy riêng sau đó đều thoát 0. Nguyên nhân ở [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
+
+Trên CI: `100fd5e` đỏ, `a6bf251` xanh trọn nhưng bị thay vì còn lỗi xe, `8913406` đỏ ở `oto_vong`. Kết quả của SHA cuối ghi ở PR, không ghi ở đây vì sửa trang này là đổi SHA. Không đo lại góc nhìn: từ bản đã đo tới bản cuối không có thay đổi giao diện hay mã vẽ.
 
 ### Ba kết luận
 
-1. **Xác nhận kỹ thuật: đạt trên máy dựng.** Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
+1. **Xác nhận kỹ thuật: đạt trên máy dựng**, sau ba lượt CI, hai lượt đỏ. Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, ba hạt cho phố cổ, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` chưa chạy thật.
 2. **Thử thiết bị: chưa có.** Bộ đo đã sẵn sàng và đã kiểm trên trình duyệt giả lập, nhưng chưa có số nào từ điện thoại thật.
 3. **Kết quả người chơi: chưa có.** Máy chơi đi được từ nút Bắt đầu tới ô mai, chợ rồi về hồ, cả theo lối lẫn theo mũi tên. Nó biết trước phải mở bản đồ và gõ tên chợ, nên không nói được người mới có làm được không.
 
