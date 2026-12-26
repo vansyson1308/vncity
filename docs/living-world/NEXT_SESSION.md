@@ -20,7 +20,17 @@ cd web && npm run lint && npm run life && npm test
 
 Tuyến quanh Hồ Gươm: `node tools/bo_ho_r7.mjs` chạy mọi mục, thêm tên mục để chạy riêng, ví dụ `bo_ho_r7.mjs loe doan`. Luồng `web` trên GitHub chạy bài này và để ảnh ở `bo-ho-vong-7`. Sổ lỗi theo vòng: [ROUND-LOG.md](ROUND-LOG.md), đọc trước khi mở vòng mới.
 
+Tuyến Hàng Đào tới chợ Đồng Xuân: `node tools/pho_co_r8.mjs --jobs=3` chạy mọi bài, mỗi bài một tiến trình; thêm tên bài để chạy riêng, ví dụ `pho_co_r8.mjs xe_ngay bo_dem`. `--som` chỉ chạy đoạn mở chợ của các bài `dem_*`, dùng khi cần lặp nhiều lượt. Luồng `web` để ảnh, log, số liệu ở `pho-co-vong-8`. Đo cặp trước và sau: `ho_guom_check.mjs anh … --vang=nguoi` (chỉ ẩn người và xe) và `do_cpu.mjs`.
+
 ## Bẫy đã dính, đừng dính lại
+
+- **Tham số trên đường dẫn: game đọc giá trị đầu tiên.** Công cụ chèn sẵn `q=medium` nên `--q=low` không có tác dụng suốt vòng 7. Xem dòng `mo … q=` để biết mức thật.
+- **Vị trí công trình lấy từ bản đồ thì hướng cũng phải lấy từ bản đồ.** Chợ Đồng Xuân đặt cứng −90° là góc chợ nằm giữa đường.
+- **Ảnh vẽ sẵn một lần mất sạch khi trình duyệt lấy lại WebGL.** Thêm ảnh vẽ sẵn mới thì nghe `webglcontextrestored` như `engine/fields.js`.
+- **Ảnh lấy từ canvas không có HUD.** Nói về giao diện thì dùng `page.screenshot`.
+- **Đồ hiện theo giờ phải hỏi chỗ trước khi dựng** (`coMat` trong `world/hours.js`), hình và tường phải hiện cùng lúc.
+- **Bài có xe cộ, người đi thì lặp vài chục lượt trước khi tin.** Bài `xe_ngay` đạt nhiều lượt liền rồi mới hỏng một lượt.
+- **Sửa bài kiểm xong thì nhìn số mục đã kiểm.** Một dấu `//` từng nuốt mất cả phần kiểm mà bài vẫn báo đạt; bảng `DU` chặn chuyện này.
 
 - **Đừng thêm phần tử vào Map trong lúc duyệt chính nó.** `props.js` từng treo cứng cả trang vì thế.
 - **Ngõ có tên là loại đường `service`.** Lọc bỏ `service` là bỏ mất 32 km ngõ. Dùng `laNgo()` trong `sim/walk.js`.

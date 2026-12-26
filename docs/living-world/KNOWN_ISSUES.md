@@ -1,6 +1,6 @@
 # Điều đã biết là chưa ổn
 
-Cập nhật 24/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là suy đoán, hay chưa ai kiểm.
+Cập nhật 26/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là suy đoán, hay chưa ai kiểm.
 
 ## Chưa kiểm được trong môi trường này
 
@@ -49,5 +49,15 @@ Cập nhật 24/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 - Chữ trên Tháp Hòa Phong để trống; hình đài phun, chậu và ghế ở quảng trường là giả định; cạnh mặt đồng hồ Bưu điện chỉ có một nguồn.
 - Nhà hàng Thủy Tạ (−110; −259) vẫn là khối nhà thường.
 - Bóng trên nước của đình, đền, Đắc Nguyệt và Tháp Bút là hình thay thế đơn giản, không soi cây và người. Mức Nhẹ chỉ có bóng cầu.
-- Trình duyệt lấy mất rồi trả lại ngữ cảnh WebGL: cảnh vẽ lại được, không lỗi, nhưng lớp lá rụng trên mặt đất không hiện lại. Bản cũ cũng vậy. Đi chỗ khác rồi quay về có hiện lại không thì chưa thử.
-- Trên phố Đồng Xuân, quanh (−263 tới −331; −988,6), có một đoạn chắn vô hình. Có từ bản 5, vòng 7 chưa đụng tới.
+- Vòng 8 đã sửa: lá rụng không hiện lại sau khi trình duyệt trả lại WebGL.
+- Vòng 8 đã sửa: đoạn chắn vô hình trên phố Đồng Xuân (góc chợ đặt lệch hướng).
+
+## Tuyến Hàng Đào tới chợ Đồng Xuân (vòng 8, chi tiết ở ROUND-LOG.md)
+
+- Chưa có người chơi thật thử nhận phố khi tắt HUD. Bảng "nhận ra bằng gì" là nhận xét của người làm.
+- Mặt từng nhà, biển hiệu, loại hàng là dựng lại hợp lý, không theo khảo sát từng số nhà. Không gắn tên nhà cụ thể.
+- Hàng Đào và Hàng Ngang cùng bán vải lụa nên còn dễ nhầm khi chỉ nhìn cửa hàng.
+- Nhà quanh ngã rẽ cạnh chợ Đồng Xuân còn là tường trơn. Không vào trong chợ được.
+- Giờ mở chợ đêm và giờ quầy ô mai là luật của game, không phải thông tin du lịch.
+- Có người, xe hay khách đứng đúng chỗ thì sạp ấy đợi: có lúc chợ dựng 151 trên 152 sạp. Cố ý để vậy.
+- 14 cột sáng chỉ đường ngoài tuyến còn cắm vào tâm công trình hoặc giữa hồ (danh sách ở `web/tools/mau/moc_can_xem.json`). Điểm vẫn tới được và nhận dấu được.

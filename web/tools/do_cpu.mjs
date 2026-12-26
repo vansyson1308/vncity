@@ -1,5 +1,5 @@
 // Thời gian JavaScript mỗi bước game (không vẽ), hai bản đo xen kẽ, đảo thứ tự sau mỗi lượt: node tools/do_cpu.mjs --dist=<cũ>,<mới> [--lan=3] [--q=low] [--ghi=tệp.json]
-//   mo_cho: đứng ở Hàng Ngang, tối thứ Sáu, game tự trôi từ 17:59 qua 18:01 (sạp dựng, xe rời phố). quay_xe: chạy xe Hàng Đường, quay đầu giữa phố, chạy về.
+//   mo_cho: đứng ở Hàng Ngang, tối thứ Sáu, game tự trôi từ 17:59 qua 18:01 (sạp dựng, xe rời phố). quay_xe: xe chạy 6 m/s dọc Hàng Đường, quay đầu giữa phố, chạy về.
 // Chỉ để so hai bản trên cùng một máy đang rảnh. Không suy ra điện thoại.
 import fs from 'node:fs';
 import { banDung } from './ban_dung.mjs';
@@ -7,7 +7,9 @@ const opt = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/,
 const { moLuu } = await import('./bo_ho_r7.mjs'), pt = (a, p) => { const s = [...a].sort((x, y) => x - y); return +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2); }, giua = (a) => pt(a, 0.5);
 const KICH = {
   mo_cho: [[17.975, 4, [-193.5, -649, 0]], '', () => { window.__step(450, 1 / 30); }],
-  quay_xe: [[10, 2, [-231, -735, -2.8]], '&bike', () => { const g = window.__game; if (g.player.mode !== 'bike') g.player.toggleBike(); const di = window.__route(-231, -735, -262, -826), ve = window.__route(-262, -826, -231, -735); window.__laiXe([...di, ...ve], { vmax: 6, xa: 3, han: 120 }); }],
+  quay_xe: [[10, 2, [-231, -735, -2.8]], '&bike', () => { // xe bị đặt theo từng bước lên cùng một đường, để hai bản làm đúng cùng một việc dù xe cộ quanh đó khác nhau
+    const g = window.__game, P = g.player; if (P.mode !== 'bike') P.toggleBike(); const L = [...window.__route(-231, -735, -262, -826), ...window.__route(-262, -826, -231, -735)], D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); let i = 0;
+    for (let s = 0; s < D.at(-1); s += 0.2) { while (i < D.length - 2 && D[i + 1] < s) i++; const k = Math.min(1, (s - D[i]) / Math.max(1e-6, D[i + 1] - D[i])), dx = L[i + 1][0] - L[i][0], dz = L[i + 1][1] - L[i][1]; P.pos.x = L[i][0] + dx * k; P.pos.z = L[i][1] + dz * k; if (dx || dz) P.yaw = Math.atan2(dx, dz); P.speed = 6; window.__step(1, 1 / 30); } }],
 };
 const R = ban.map((b) => ({ ban: b, bam: banDung(b).bam, ...Object.fromEntries(Object.keys(KICH).map((k) => [k, []])) }));
 for (let i = 0; i < lan; i++) for (const k of i % 2 ? ban.map((_, j) => ban.length - 1 - j) : ban.map((_, j) => j)) { process.env.DIST = ban[k]; for (const [t, [luu, q, viec]] of Object.entries(KICH)) { const G = await moLuu(...luu, q); try {

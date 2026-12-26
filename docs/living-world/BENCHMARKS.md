@@ -148,3 +148,58 @@ Trung vị. Tuyến phố sáu lượt mỗi bản, tuyến hồ ba lượt. Ba 
 - Phố mức Nhẹ: khung đầu tiên chậm hơn 10,7%, nạp xong mọi ô chậm hơn 9,6%. Ba lượt sau, đảo thứ tự hai bản, thì còn 6,3% và 5,2%. Hai mốc này đến sau lúc điều khiển được. Có thể chậm hơn thật, các lượt còn chồng lên nhau nên chưa chắc.
 - JS chênh trong dao động giữa các lượt của cùng một bản.
 - Bộ nhớ sau vòng ba tăng 2 đến 3 MB và không phình theo vòng.
+
+## Vòng 8: từ Hàng Đào lên chợ Đồng Xuân (26/12/2026)
+
+- Bản mốc: `b600aeb`, mã băm `94d00baafa38`. Bản cuối: mã băm `2f6ac5b434b4`. Lệnh vẽ đo ở bản `0af141c5bc4e`, chỉ khác bản cuối ở chỗ đứng khi đi nhanh tới đền Bạch Mã (một toạ độ trong `places.json`).
+- Vẽ bằng phần mềm SwiftShader, 4 nhân, không có card đồ hoạ: **không suy ra khung hình trên điện thoại từ các số này.** Không hạ DPR, FOV, tầm nhìn hay dân số.
+- Đủ từng góc, từng lượt: [vong-8/so-do.json](vong-8/so-do.json).
+
+### Lệnh vẽ và tam giác
+
+46 góc: 29 góc của vòng 7 và 17 góc mới. Nhẹ 960×540, Đẹp 1280×720. Trong bảng là [lệnh vẽ, tam giác] vòng 7 → vòng 8. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp +18 lệnh, +60.000 kể cả bóng đổ.
+
+| Cách đo | Nặng nhất | Tăng tam giác nhiều nhất | Tăng lệnh nhiều nhất | Tổng 46 góc |
+|---|---|---|---|---|
+| Nhẹ, cảnh không người | `hang_dao_ve` 77, 336.913 → 77, 346.645 | `hang_ngang_ve` +10.191 | `cho_dem_mua` +3 | 3.163, 6,38 triệu → 3.175, 6,51 triệu |
+| Nhẹ, cả khung | `hang_dao_ve` 107, 394.948 → 107, 404.648 | `cho_dem_cho` +12.940 | `cho_ket` +3 | 4.374, 8,68 triệu → 4.385, 8,84 triệu |
+| Đẹp có bóng, cảnh không người | `hang_duong_ve` 221, 738.167 → 221, 756.463 | `hang_ngang_ve` +20.639 | `cho_dem_mua` +5 | 9.673, 21,96 triệu → 9.694, 22,25 triệu |
+| Đẹp có bóng, cả khung | `hang_duong_ve` 275, 1.052.443 → 275, 1.071.819 | `kem` **+114.820** | `cho_dem_ve` +6 | 11.982, 32,03 triệu → 12.000, 32,55 triệu |
+
+**Cảnh dựng nằm trong trần ở mọi góc, mọi mức. Khung đủ người và xe ở mức Đẹp vượt trần tại hai góc.** Cả hai đã đối chứng:
+
+- `kem` +114.820. Góc nền không hợp lệ: ở vòng 7 điểm đứng nằm trong một căn nhà vẽ lệch giữa đường, phố chỉ sinh 35 người thay vì 84. Dời 16 m ra ngoài (`kem_ngoai`): 666.659 → 662.155.
+- `hang_ngang` +62.216, quá trần 2.216. Lúc chụp có thêm mấy người đi ngang. Lấy 14 thời điểm mỗi bản: trung vị 848.555 → 879.434 (+30.879), trong khi riêng bản cũ đã dao động từ 792.598 tới 894.742.
+
+`node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --vang=nguoi` và `node tools/do_nguoi.mjs --dist=<cũ>,<mới> --goc=…`.
+
+### Chợ đêm
+
+| Góc, cảnh không người | Nhẹ | Đẹp có bóng |
+|---|---|---|
+| `cho_dem` (đầu chợ) | +2 lệnh, +6.436 | +4, +15.970 |
+| `cho_dem_ve` (nhìn ngược) | +2, +6.221 | +4, +7.637 |
+| `cho_dem_mua` (mưa) | +3, +7.598 | +5, +18.060 |
+| `cho_dem_cho` (gần chợ Đồng Xuân) | +3, +3.284 | +4, +5.712 |
+
+### Tải về, thời gian vào chơi, CPU
+
+Đo ở bản cuối `2f6ac5b434b4`, xen kẽ với bản vòng 7, máy không chạy việc khác.
+
+- **Tải về:** cả bản dựng nén gz 3.410.594 → 3.421.913 byte, thêm 11,3 KB (mức cho phép 150 KB).
+
+| Thời gian tới lúc điều khiển được, trung vị 3 lượt | Vòng 7 | Vòng 8 | Chênh |
+|---|---|---|---|
+| Nhẹ, 390×844 | 11.135 ms | 11.092 ms | −0,4% |
+| Đẹp, 1280×720 | 14.321 ms | 14.286 ms | −0,2% |
+
+| JavaScript mỗi bước game, trung vị 5 lượt | Trung vị | p95 | p99 |
+|---|---|---|---|
+| Chợ mở lúc 18:00, Nhẹ | 1,0 → 1,1 ms | 2,5 → 2,7 | 5,4 → 5,8 |
+| Chợ mở lúc 18:00, Đẹp | 2,1 → 2,1 | 4,9 → 4,6 | 7,5 → 7,1 |
+| Quay đầu xe ở Hàng Đường, Nhẹ | 1,2 → 1,2 | 3,5 → 3,2 | 6,3 → 6,0 |
+| Quay đầu xe ở Hàng Đường, Đẹp | 2,1 → 2,0 | 5,2 → 4,5 | 9,2 → 7,5 |
+
+Chênh lệch CPU nằm trong mức dao động giữa các lượt, không coi là nhanh hơn hay chậm hơn. Máy đo không có card đồ hoạ: các số này chỉ để so hai bản, không nói gì về điện thoại.
+
+Lệnh: `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --size=390x844 --lan=3` và `node tools/do_cpu.mjs --dist=<cũ>,<mới> --q=low --lan=5`. Số đầy đủ: [vong-8/so-do.json](vong-8/so-do.json).
