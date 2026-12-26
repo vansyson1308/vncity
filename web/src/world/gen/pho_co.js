@@ -31,6 +31,8 @@ export const QUAY = { id: 'o_mai_hang_duong', x: -254.62, z: -780.13, yaw: Math.
 export const quayRa = (lx, lz) => { const c = Math.cos(QUAY.yaw), s = Math.sin(QUAY.yaw); return [QUAY.x + lx * c + lz * s, QUAY.z - lx * s + lz * c]; };
 // Tiệm kem của món `kem_trang_tien`: một mặt nhà có sẵn trên hè bắc Tràng Tiền, treo biển KEM để người chơi thấy nơi mua. Chỗ chọn là giả định mỹ thuật, không phải địa chỉ của một thương hiệu nào.
 export const TIEM_KEM = { id: 'kem_trang_tien', x: 181.4, z: 384.9, nx: -0.29, nz: 0.96 }, laKem = (x, z) => (x - TIEM_KEM.x) ** 2 + (z - TIEM_KEM.z) ** 2 < 0.8;
+// Khoảng hè trước quầy ô mai để trống tán: máy quay đứng sau lưng người mua, cây ở đây thì lá che nửa màn hình điện thoại và che luôn mái hiên vàng khi nhìn từ xa.
+export const truocQuay = (x, z) => { const c = Math.cos(QUAY.yaw), s = Math.sin(QUAY.yaw), dx = x - QUAY.x, dz = z - QUAY.z; return Math.abs(dx * c - dz * s + 0.7) < 5.2 && dx * s + dz * c > 0 && dx * s + dz * c < 7; };
 export const laQuay = (x, z) => (x - QUAY.x) ** 2 + (z - QUAY.z) ** 2 < 0.8;
 
 const MUT = [[0.5, 0.24, 0.03], [0.2, 0.035, 0.03], [0.17, 0.09, 0.03], [0.55, 0.4, 0.12], [0.36, 0.06, 0.05], [0.12, 0.11, 0.03], [0.42, 0.15, 0.1]], GO = [0.22, 0.11, 0.045];
