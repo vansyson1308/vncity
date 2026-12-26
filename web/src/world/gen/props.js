@@ -5,6 +5,7 @@ import { CS, CURB, K, ZONE, zoneAt, roadY, alongAt } from '../data.js';
 import { gocCay, tree, streetLamp, parkLamp } from '../../models/street.js';
 import { decorate } from './decor.js';
 import { WHITE_UV } from '../signs.js';
+import { truocQuay } from './pho_co.js';
 
 // Những phố có loài cây ai cũng biết: [loài, tỉ lệ], phần còn lại theo khu. Nguồn từng phố: docs/19, mục Bốn mùa.
 const BANG = [['bang', 0.55]], HOASUA = [['hoasua', 0.75]];
@@ -57,7 +58,7 @@ export function genProps(ctx, cx, cz, bld) {
   };
   for (const i of ctx.treeIdx.get(cx * 1000 + cz) || []) {
     const x = W.trees[i], z = W.trees[i + 1], seed = (i * 2654435761) | 0;
-    if (free(x, z) && !onRoad(x, z, 0.2)) addTree(x, z, kindFor(x, z, seed), seed);
+    if (free(x, z) && !truocQuay(x, z) && !onRoad(x, z, 0.2)) addTree(x, z, kindFor(x, z, seed), seed);
   }
   const roads = [...ctx.roadGrid.collect(X0 - 6, Z0 - 6, X1 + 6, Z1 + 6)].filter((r) => !r.skip && !r.bridge);
   for (const r of roads) {
@@ -76,7 +77,7 @@ export function genProps(ctx, cx, cz, bld) {
           const seed = (r.i * 7919 + Math.round(dd) * 31 + side) | 0;
           if (hash(seed, 1) > prob) continue;
           const o = (r.w / 2 + 1.25) * side, x = ax + dx * s - dz * o + (hash(seed, 2) - 0.5) * 1.5 * dx, z = az + dz * s + dx * o + (hash(seed, 2) - 0.5) * 1.5 * dz;
-          if (!inChunk(x, z) || !free(x, z) || onRoad(x, z)) continue;
+          if (!inChunk(x, z) || !free(x, z) || truocQuay(x, z) || onRoad(x, z)) continue;
           addTree(x, z, kindFor(x, z, r.i * 13 + (leafy ? 0 : Math.round(dd / 60))), seed);
         }
       }

@@ -9,13 +9,14 @@ import { SIGNS, SIGN_COLORS, signUV, FLAG_CELL, PAL, CELL, partUV } from '../sig
 import { addressBook, streetLife, bay, goiDo, khoa, tableware, POSE } from './life.js';
 import { frontHistory, verticalSign } from './patina.js';
 import { boKe, matPho, tuongDen } from './ven_ho.js';
-import { hatDen, laQuay, matPhoCo, quayGo, quayHang, quayRa, QUAY } from './pho_co.js';
+import { BAT_DAO, hatDen, laQuay, matPhoCo, quayGo, quayHang, quayRa, QUAY } from './pho_co.js';
 import { seal } from './wares.js';
 import { motorbike } from '../../models/vehicles.js';
 
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
 const SIGN_LIN = SIGN_COLORS.map(lin), PAL_LIN = PAL.map(lin);
 const AWNING = [0x2f6fb0, 0x1e7a4c, 0xb3261e, 0xd9a520, 0xe9e3d0, 0x4a4f55, 0x8a3a2a, 0x2a7a7a].map(lin);
+const doVuon = (f, s) => (f.tc && f.tc.t.k === 'dao' ? 1.45 + hash(s, 4) * 0.2 : 1.1 + hash(s, 4) * 0.8); // mái bạt vươn ra bao nhiêu; Hàng Đào gần đều nhau thành một vệt
 const BIKE_TINT = [[0.55, 0.03, 0.03], [0.02, 0.02, 0.025], [0.75, 0.75, 0.73], [0.05, 0.12, 0.4], [0.35, 0.36, 0.38], [0.08, 0.08, 0.09], [0.6, 0.6, 0.62], [0.02, 0.2, 0.12], [0.5, 0.1, 0.25], [0.7, 0.45, 0.05]];
 export { BIKE_TINT };
 let BIKES = null;
@@ -59,14 +60,14 @@ export function decorate(ctx, env) {
       g.rgb(1, 1, 1).glow(0.3).quad([-sw / 2, y0, d], [sw / 2, y0, d], [sw / 2, y1, d], [-sw / 2, y1, d], uv).glow(0);
       // mái hiên bạt dưới biển
       if (hien) {
-        const c = AWNING[Math.floor(hash(s, 3) * AWNING.length)], aw = bw - 0.2, ya = fh * 0.74, out = 1.1 + hash(s, 4) * 0.8, yb = ya - 0.28 - out * 0.12; f.hienVai = { out, c };
-        const soc = f.tc && f.tc.t.k === 'dao' && hash(s, 233) < 0.6 ? Math.max(5, Math.round(aw / 0.4) | 1) : 1; // bạt kẻ sọc
+        const dao = f.tc && f.tc.t.k === 'dao', c = dao ? BAT_DAO[(hash(s, 3) * BAT_DAO.length) | 0] : AWNING[Math.floor(hash(s, 3) * AWNING.length)], aw = bw - 0.2, ya = fh * 0.74, out = doVuon(f, s), yb = ya - 0.28 - out * 0.12; f.hienVai = { out, c };
+        const soc = dao ? Math.max(5, Math.round(aw / 0.4) | 1) : 1; // bạt kẻ sọc
         for (let i = 0; i < soc; i++) { const a = -aw / 2 + (aw * i) / soc, b = a + aw / soc; if (i & 1) g.rgb(0.62, 0.58, 0.48); else g.rgb(c[0], c[1], c[2]); g.quad([a, yb, out], [b, yb, out], [b, ya, 0.04], [a, ya, 0.04]); }
         g.rgb(c[0] * 0.85 + 0.03, c[1] * 0.85 + 0.03, c[2] * 0.85 + 0.03).quad([aw / 2, yb, out], [-aw / 2, yb, out], [-aw / 2, ya, 0.04], [aw / 2, ya, 0.04]);
         g.rgb(c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1).quad([-aw / 2, yb - 0.2, out], [aw / 2, yb - 0.2, out], [aw / 2, yb, out], [-aw / 2, yb, out]);
         g.rgb(0.2, 0.2, 0.2).tube([-aw / 2 + 0.05, yb, out], [-aw / 2 + 0.05, ya - 0.5, 0.04], 0.012, 3).tube([aw / 2 - 0.05, yb, out], [aw / 2 - 0.05, ya - 0.5, 0.04], 0.012, 3);
       }
-      if (hien) { const out = 1.1 + hash(s, 4) * 0.8; eaves.push(mx + f.nx * out, mz + f.nz * out, Math.atan2(f.nx, f.nz), bw - 0.2, CURB + fh * 0.74 - 0.48 - out * 0.12); } // mép hiên, cho nước nhỏ giọt (engine/scraps.js)
+      if (hien) { const out = doVuon(f, s); eaves.push(mx + f.nx * out, mz + f.nz * out, Math.atan2(f.nx, f.nz), bw - 0.2, CURB + fh * 0.74 - 0.48 - out * 0.12); } // mép hiên, cho nước nhỏ giọt (engine/scraps.js)
       // biển vẫy vuông góc mặt nhà ở tầng hai
       if (f.floors > 1 && hash(s, 5) < 0.2) {
         verticalSign(g, f.sign, s, bw, fh, f.floors);

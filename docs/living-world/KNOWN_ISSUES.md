@@ -56,8 +56,20 @@ Cập nhật 26/12/2026. Mỗi dòng nói rõ: đã đo được, hay chỉ là 
 
 - Chưa có người chơi thật thử nhận phố khi tắt HUD. Bảng "nhận ra bằng gì" là nhận xét của người làm.
 - Mặt từng nhà, biển hiệu, loại hàng là dựng lại hợp lý, không theo khảo sát từng số nhà. Không gắn tên nhà cụ thể.
-- Hàng Đào và Hàng Ngang cùng bán vải lụa nên còn dễ nhầm khi chỉ nhìn cửa hàng.
+- Hàng Đào và Hàng Ngang cùng bán vải lụa. Vòng 9 đã tách bằng mái bạt, ma-nơ-canh, ô văng và ban công, nhưng chưa hỏi người chơi nào. Nhà ngay góc ranh giới hai phố chưa đổi.
 - Nhà quanh ngã rẽ cạnh chợ Đồng Xuân còn là tường trơn. Không vào trong chợ được.
 - Giờ mở chợ đêm và giờ quầy ô mai là luật của game, không phải thông tin du lịch.
 - Có người, xe hay khách đứng đúng chỗ thì sạp ấy đợi: có lúc chợ dựng 151 trên 152 sạp. Cố ý để vậy.
 - 14 cột sáng chỉ đường ngoài tuyến còn cắm vào tâm công trình hoặc giữa hồ (danh sách ở `web/tools/mau/moc_can_xem.json`). Điểm vẫn tới được và nhận dấu được.
+
+## Chuyến đầu tiên và phép đo (vòng 9)
+
+- Chưa đo trên điện thoại thật và chưa có người mới nào chơi thử. Phiếu đã sẵn ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md), các ô còn trống.
+- `?qc=r9` chỉ có tác dụng sau khi bản vòng 9 được đưa lên trang.
+- La bàn dựng lưới đường ở lần ghim đầu tiên: trên máy dựng mất chừng 0,1 giây, một lần cho cả phiên. Các lần tìm sau 1 tới 8 ms. Chưa biết trên điện thoại là bao lâu.
+- La bàn chỉ lối, không cấm lối: đi bộ vẫn được chỉ qua chợ đêm, và người đi xe vẫn tự chạy vào phố đi bộ được (game cho xe chậm lại).
+- Luồng kiểm mới đã chạy trên PR. Bước chặn (đỏ thì không lên trang) chỉ có ở `main` nên chưa thử thật.
+- Truyện, sau cảnh bà kể sang chiều: màn vừa sáng lại là lời mời đón bà hiện ngay, nên ai đang bấm E dồn thì lên xe luôn, chưa kịp đọc lời nhắc. Có từ trước vòng 9, chưa đổi vì đụng nhịp truyện. `story.mjs` mục f vì thế thỉnh thoảng đỏ khi máy bận.
+- Xe đi ra khỏi bản đồ ở cổng rìa có thể tan trước mắt nếu người chơi đứng ngay đó: một và hai xe trong 90 giây ở hai cổng đã thử. Giữ xe lại thì chúng dồn cứng ở cổng (13 xe), nên chưa đổi. Cổng gần chợ nhất cách 512 m.
+- Xe đã ở trong phố lúc rào thì phần lớn biến mất khi khuất mắt người chơi: 142 trên 145 xe ở chợ trong 15 phiên, 3 xe tự lái ra. Vòng 8 đã vậy, chưa đổi.
+- Không có gì trong game nói rằng ô mai ở Hàng Đường, ngoài tên trên bản đồ và biển hiệu. Cố ý để vậy: đi chợ là ý của người chơi, không phải nhiệm vụ.

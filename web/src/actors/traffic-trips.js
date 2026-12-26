@@ -42,7 +42,9 @@ export class Trips {
   // via: cung phải đi qua (dòng xe quanh người chơi đông hơn mà vẫn đúng lý do)
   // Lai lịch cho một xe đang ở cung k, quãng s. type: loại xe. Trả về { viec, tu, toi, route, end } hoặc null (thử lại chỗ khác)
   // chuyến mới mà phải xuyên qua phố đang cấm xe thì không nhận, chọn nơi khác: route() chỉ tính phố cấm là đường đắt, gặp đoạn cụt vẫn đi xuyên rào
-  cam(q) { if (q) for (let i = 1; i < q.length; i++) if (this.net.R[q[i] >> 1].closed) { this.tuChoi++; return true; } return false; }
+  // vao(q, i): chỗ đầu tiên trong lộ trình mà xe đang ở cung i sẽ ĐI VÀO phố cấm, −1 là không. Xe đang ở sẵn trong phố cấm thì được chạy hết đoạn cấm ấy để ra, ra rồi thì không được vào lại
+  vao(q, i = 0) { const R = this.net.R; let j = i + 1; if (R[q[i] >> 1].closed) while (j < q.length && R[q[j] >> 1].closed) j++; for (; j < q.length; j++) if (R[q[j] >> 1].closed) return j; return -1; }
+  cam(q) { if (q && this.vao(q) >= 0) { this.tuChoi++; return true; } return false; }
   make(k, s, type, h, viec = null, toi = null, from = null, via = -1) {
     const N = this.net, car = type >= 3, lv = type === 5 ? 2 : car ? 1 : 0, o = this._o; if (!viec) { viec = type === 5 ? 'tuyen' : this.pick(h); if (car && (viec === 'giao' || viec === 'lay' || viec === 'om' || viec === 'tim')) viec = type === 4 ? 'om' : 'qua'; if (viec === 'tim') viec = 'qua'; } const V = VIEC[viec]; N.along(k, s, o); let x = o[0], z = o[1], tx = o[2], tz = o[3], lead = null;
     if (via >= 0) { if (via === k || (car && !N.car(via))) return null; N.along(via, 1, o); const dx = o[0] - x, dz = o[1] - z, d = Math.hypot(dx, dz); if (d < 30 || (dx * tx + dz * tz) / d < -0.1) return null; lead = N.route(k, via, lv, this.n++ & 15); if (!lead || this.cam(lead)) return null; let L = -s; for (const q of lead) L += N.len[q >> 1]; if (L > d * 1.7 + 60) return null; x = o[0]; z = o[1]; tx = o[2]; tz = o[3]; k = via; } // đường đi có ghé qua một phố định trước, miễn không vòng quá

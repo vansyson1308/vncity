@@ -1,11 +1,12 @@
 // Dừng vòng lặp của game rồi bước tay từng khung: bài kiểm chạy đúng mã của game, đúng thứ tự, không chờ đồng hồ thật.
 import { Buffer } from 'node:buffer';
 import { launch } from './postcards.mjs';
+export const HAT = Number(process.env.HAT || 20011); // hạt ngẫu nhiên của cả phiên. Đổi bằng biến môi trường HAT để dò ca hiếm, và để chạy lại đúng ca đã hỏng
 export async function openGame(q, { w = 960, h = 540, touch = false, kho = null, mang = null } = {}) { // mang(page): chặn, làm chậm đường tải trước khi mở trang
   const { browser, url, close } = await launch(), ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch }), page = await ctx.newPage(), errs = [];
   page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 700)); });
-  await page.addInitScript(() => {
-    { let a = 20011; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } // lần nào cũng ra một ngày như nhau
+  await page.addInitScript((hat) => {
+    { let a = hat; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } // lần nào cũng ra một ngày như nhau
     window.__norender = true; const raf = window.requestAnimationFrame.bind(window); let held = null, T = 0; window.requestAnimationFrame = (f) => (window.__pause ? ((held = f), 0) : raf(f));
     window.__freeze = () => new Promise((ok) => { window.__pause = true; const t = setInterval(() => { if (held) { clearInterval(t); T = performance.now(); ok(); } }, 10); });
     window.__thaw = () => { const f = held; held = null; if (f) raf(f); }; // sau khi đặt __pause = false: thả cho game tự chạy lại theo khung hình thật
@@ -15,7 +16,7 @@ export async function openGame(q, { w = 960, h = 540, touch = false, kho = null,
     // vẽ đúng một khung của lúc này (thời gian đứng yên), trả về ảnh jpeg
     window.__shot = (qual = 0.85) => { const g = window.__game, c = g.R.r.domElement; for (let i = 0; i < 3; i++) g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); return c.toDataURL('image/jpeg', qual); };
     window.__look = (x, y, z, tx, ty, tz, fov = 40) => { const g = window.__game, c = g.camera; c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(tx, ty, tz); c.fov = fov; c.near = 0.1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); g.scene.updateMatrixWorld(true); };
-  });
+  }, HAT);
   if (mang) await mang(page);
   if (kho) await page.addInitScript((k) => { if (!localStorage.getItem('hn-save-v2')) for (const a in k) localStorage.setItem(a, k[a]); }, kho); // kho: mở như người chơi thật với bản lưu này, không ?shot, không ?fresh
   const ts = new URLSearchParams(q), md = Object.entries({ lang: 'vi', dpr: '1', q: 'medium' }).filter(([k]) => !ts.has(k)).map(([k, v]) => `${k}=${v}`); /* game đọc giá trị đầu tiên của mỗi tham số, nên mặc định chỉ thêm khi bài thử không tự đặt */ await page.goto(`${url}?${[...(kho ? [] : ['shot', 'fresh']), ...md, q].filter(Boolean).join('&')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); await page.evaluate(() => window.__freeze());
