@@ -4,7 +4,7 @@
 // Lỗi thì in chỗ hỏng đầu tiên, lưu ảnh ở đó, và thoát khác 0.
 import fs from 'node:fs';
 import path from 'node:path';
-import { openGame, pilot, save } from './ride_lib.mjs';
+import { openGame, pilot, save, HAT } from './ride_lib.mjs';
 import { banDung } from './ban_dung.mjs';
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split(/=(.*)/s))), ten = args.filter((a) => !a.startsWith('--'));
 if (opt.dist) process.env.DIST = opt.dist; const [W, H] = (opt.size || '960x540').split('x').map(Number), Q = opt.q || 'low', ANH = opt.anh || 'shots/r7';
@@ -14,7 +14,7 @@ const { mongDau, xetDau } = await import('./dau.mjs'), DIEM = JSON.parse(fs.read
 const { duongXa, gon } = await import('./duong.mjs'), { standable, nav } = await import('./reach_check.mjs');
 
 export async function mo(q, o = {}) { const G = await openGame(`q=${Q}&${/(^|&)wx=/.test(q) ? '' : 'wx=clear&'}${q}`, { w: W, h: H, ...o }); await G.page.evaluate(pilot); await G.page.evaluate(giup);
-  const s = await G.page.evaluate(() => ({ thu: window.__game.season.dow, gio: +window.__game.sky.hours.toFixed(2), thang: +window.__game.season.month.toFixed(2), mua: +window.__game.weather.v.rain.toFixed(2), hat: 20011, cu_dan: window.__game.sim.city?.seed ?? window.__game.sim.world?.seed ?? 'cố định theo dữ liệu', gl: (() => { const g = window.__game.R.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(), may: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0], khung: `${innerWidth}x${innerHeight}`, ve: `${window.__game.R.r.domElement.width}x${window.__game.R.r.domElement.height}`, cham: navigator.maxTouchPoints > 0 })); console.log('  mở', q, JSON.stringify(s), `q=${Q}`); return G; } // khung, ve: cỡ cửa sổ và cỡ vải vẽ ĐỌC TỪ TRANG, không phải số mặc định của bài
+  const s = await G.page.evaluate(() => ({ thu: window.__game.season.dow, gio: +window.__game.sky.hours.toFixed(2), thang: +window.__game.season.month.toFixed(2), mua: +window.__game.weather.v.rain.toFixed(2), cu_dan: window.__game.sim.city?.seed ?? window.__game.sim.world?.seed ?? 'cố định theo dữ liệu', gl: (() => { const g = window.__game.R.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(), may: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0], khung: `${innerWidth}x${innerHeight}`, ve: `${window.__game.R.r.domElement.width}x${window.__game.R.r.domElement.height}`, cham: navigator.maxTouchPoints > 0 })); console.log("  mở", q, JSON.stringify(s), `hat=${HAT} q=${Q}`); return G; } // khung, ve: cỡ cửa sổ và cỡ vải vẽ ĐỌC TỪ TRANG, không phải số mặc định của bài
 // mở như người chơi quay lại: có bản lưu, không ?shot, không ?h, nên giờ tự trôi (10 giây thật là một phút trong phố)
 export async function moLuu(gio, thu, pos, q = '', them = {}) { const kho = { 'hn-lang': 'vi', 'hn-save-v2': JSON.stringify({ visited: ['cau_the_huc'], money: 60000, rides: 1, flags: { g_bike: 1, g_first: 1, story: { v: 1, ch: 0, got: {}, seen: { mo: 1 }, hint: {}, miss: {}, tea: {} }, pos, hours: gio, dow: thu, day: 7 + thu, ...them } }) };
   const G = await openGame(`q=${Q}${/wx=/.test(q) ? '' : '&wx=clear'}${q}`, { w: W, h: H, kho }); await G.page.evaluate(pilot); await G.page.evaluate(giup); await G.page.evaluate(() => { document.getElementById('play').click(); window.__step(2, 1 / 30); }); console.log('  mở bản lưu', gio, 'thứ', thu, q); return G; }
