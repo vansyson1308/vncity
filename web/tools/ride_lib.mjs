@@ -8,6 +8,7 @@ export async function openGame(q, { w = 960, h = 540, touch = false, kho = null 
     { let a = 20011; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } // lần nào cũng ra một ngày như nhau
     window.__norender = true; const raf = window.requestAnimationFrame.bind(window); let held = null, T = 0; window.requestAnimationFrame = (f) => (window.__pause ? ((held = f), 0) : raf(f));
     window.__freeze = () => new Promise((ok) => { window.__pause = true; const t = setInterval(() => { if (held) { clearInterval(t); T = performance.now(); ok(); } }, 10); });
+    window.__thaw = () => { const f = held; held = null; if (f) raf(f); }; // sau khi đặt __pause = false: thả cho game tự chạy lại theo khung hình thật
     // bước n khung, mỗi khung dt giây; each(i) gọi sau mỗi khung, trả về true là dừng
     window.__step = (n, dt, each) => { for (let i = 0; i < n; i++) { const f = held; held = null; T += dt * 1000; f(T); if (each && each(i)) return i + 1; } return n; };
     window.__keys = (s) => { const k = window.__game.input.keys; k.clear(); for (const c of s.split('')) k.add(c === '_' ? ' ' : c === '^' ? 'shift' : c); };
@@ -16,7 +17,7 @@ export async function openGame(q, { w = 960, h = 540, touch = false, kho = null 
     window.__look = (x, y, z, tx, ty, tz, fov = 40) => { const g = window.__game, c = g.camera; c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(tx, ty, tz); c.fov = fov; c.near = 0.1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); g.scene.updateMatrixWorld(true); };
   });
   if (kho) await page.addInitScript((k) => { if (!localStorage.getItem('hn-save-v2')) for (const a in k) localStorage.setItem(a, k[a]); }, kho); // kho: mở như người chơi thật với bản lưu này, không ?shot, không ?fresh
-  await page.goto(`${url}?${kho ? '' : 'shot&fresh&'}lang=vi&q=medium&dpr=1&${q}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); await page.evaluate(() => window.__freeze());
+  const ts = new URLSearchParams(q), md = Object.entries({ lang: 'vi', dpr: '1', q: 'medium' }).filter(([k]) => !ts.has(k)).map(([k, v]) => `${k}=${v}`); /* game đọc giá trị đầu tiên của mỗi tham số, nên mặc định chỉ thêm khi bài thử không tự đặt */ await page.goto(`${url}?${[...(kho ? [] : ['shot', 'fresh']), ...md, q].filter(Boolean).join('&')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); await page.evaluate(() => window.__freeze());
   return { page, errs, close };
 }
 export const save = async (fs, page, file, fn, arg) => { const d = await page.evaluate(fn, arg); fs.writeFileSync(file, Buffer.from(d.split(',')[1], 'base64')); };
@@ -47,3 +48,11 @@ export const pilot = () => {
     I.keys.clear(); I.stick.x = Math.max(-1, Math.min(1, st)); let y = v < vt - 0.2 ? Math.min(0.95, (vt - v) * 0.55 + 0.12) : v > vt + 0.6 ? -Math.min(0.9, (v - vt) * 0.4) : 0; if (act === 'phanh') { I.keys.add(' '); y = 0; } if (act === 'vot') { I.keys.add('shift'); y = 1; } I.stick.y = -y; return left;
   };
 };
+
+// Ẩn đúng người và xe rồi vẽ lại, để hai bản so được từng cặp khung: người là lưới có thuộc tính aAnim, đồ họ mang là lưới instanced dùng Lambert không tên, xe là traffic.meshes; Minh và xe của Minh ẩn riêng.
+// Trả về [lệnh, tam giác] ở khung không vẽ bóng, khung có vẽ bóng, và bản kiểm: sạp, đèn, ô phố (nhà, cây), công trình, kim đồng hồ trước và sau khi ẩn phải y nguyên.
+export const anVaDem = (page) => page.evaluate(() => { const g = window.__game, T = g.traffic, xe = new Set([...T.meshes, T.ponchos]), i = g.R.r.info; window.__norender = true;
+  const thay = (m) => { for (let q = m; q; q = q.parent) if (!q.visible) return 0; return m && m.layers.mask ? 1 : 0; }, ke = () => ({ sap: Object.values(g.hours.mesh).reduce((n, m) => n + (thay(m) ? m.count ?? m.geometry.instanceCount ?? 1 : 0), 0), den: g.hours.lamps.length / 6, o: g.chunks.group.children.reduce((n, m) => n + thay(m), 0), cong_trinh: g.landmarks.reduce((n, l) => n + thay(l.mesh), 0), kim: g.scene.getObjectByName('buu_dien_kim') ? thay(g.scene.getObjectByName('buu_dien_kim')) : null }), truoc = ke();
+  g.scene.traverse((m) => { const q = m.geometry; if (q && (xe.has(m) || q.attributes.aAnim || (q.isInstancedBufferGeometry && m.material.isMeshLambertMaterial && !m.name))) m.layers.disableAll(); }); for (const o of [g.player.root, g.player.bike, g.player.rig && g.player.rig.mesh, g.player.helmet]) if (o) o.traverse((m) => m.layers.disableAll());
+  const K = []; for (let n = 0; n < 6; n++) { g.R.render(16, g.sky.exposure * (g.G.eye || 1), g.sky.night); K.push([i.render.calls, i.render.triangles]); } K.sort((a, b) => a[1] - b[1]); const sau = ke(); return { khong: K[0], bong: K.at(-1), truoc, sau, nguyen: JSON.stringify(truoc) === JSON.stringify(sau) }; });
+export const anNguoiXe = async (page) => { const r = await anVaDem(page); return [...r.khong, '|', ...r.bong]; };

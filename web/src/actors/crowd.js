@@ -116,7 +116,7 @@ export class Crowd {
     a.friend = a.nhom[0] || null; if (a.friend) { if (a.kid || a.friend.kid) T.v = a.v = Math.min(a.v, 0.85); for (const c of a.nhom) c.v = a.v; }
   }
   // đi bên nào của con đường này: trên phố thì vỉa hè bên tay mình đang đi, lối dạo và phố cấm xe thì rải khắp lòng đường
-  laneOf(a, path, dir) { const w = path.r.w; return path.foot || path.r.closed ? clamp(a.hand * dir * 0.25 + a.mid, -1, 1) * Math.max(0.2, w / 2 - 0.5) : a.hand * dir * (w / 2 + a.off); }
+  laneOf(a, path, dir) { const w = path.r.w; if (path.r.sap) return Math.sign(a.hand * dir) * (1.95 + Math.abs(a.mid) * 1.1 * Math.max(0, w / 2 - 2.35)); /* chợ đêm bày giữa đường: đi ở hai lối bên sạp */ return path.foot || path.r.closed ? clamp(a.hand * dir * 0.25 + a.mid, -1, 1) * Math.max(0.2, w / 2 - 0.5) : a.hand * dir * (w / 2 + a.off); }
   // khuất khỏi tầm: trả thân thể, phần mô phỏng giữ chuyến đi trên giấy
   drop(i) { const P = this.people, a = P[i]; P[i] = P[P.length - 1]; P.pop(); if (a.trip && this.life) this.life.release(a); if (a.nhom) { for (const c of a.nhom.slice()) this.part(c, a); a.nhom = null; } if (a.mate) this.part(a, a.mate); }
   // hết chặng mà còn trước mắt người chơi: cứ theo vỉa hè, lối dạo mà đi thẳng tiếp, tới khi khuất hẳn

@@ -7,6 +7,7 @@ import { L, closeHour } from '../layers.js';
 import { CELL, partUV, signUV, vertOf, PAL } from '../signs.js';
 import { STALL } from '../../story/frames.js';
 import { wareOf, isTrade, seal, face } from './wares.js';
+import { hatDen, laQuay, tuOMai } from './pho_co.js';
 
 const LIMIT = 66500, SHARE = 9000; // trần tam giác của cả ô gần, và phần thêm tối đa của tệp này
 const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
@@ -37,10 +38,10 @@ export function frontHistory(ctx, env) {
     const s = f.seed, bw = f.w, e = bw / 2, fh = f.fh, zn = zoneAt(mx, mz), rd = ctx.nearestRoad(mx + f.nx * 2, mz + f.nz * 2, 15, (q) => !q.elev), pave = rd ? rd.d + 2 - rd.r.w / 2 : 0, old = f.style === ST.TUBE || f.style === ST.APART;
     g.push().move(mx - X0, CURB, mz - Z0).rotY(Math.atan2(f.nx, f.nz));
     // ----- hàng bày trước cửa -----
-    const ware = open ? wareOf(f.sign) : null, bikes = env.bikeAt.has(f), life = !(hash(s, 11) < 0.42), kind = f.flag & 15; // life: gen/life.js có thể đã bày bàn ghế, chậu cây ở mép phải
+    const ware = !open || (f.tc && laQuay(mx, mz)) ? null : f.tc && f.tc.t.k === 'duong' && (f.flag & 15) === 12 ? tuOMai : wareOf(f.sign), bikes = env.bikeAt.has(f), life = !(hash(s, 11) < 0.42), kind = f.flag & 15; // life: gen/life.js có thể đã bày bàn ghế, chậu cây ở mép phải
     const clear = (q) => { for (const k of [-e, 0, e]) if (env.onRoad(mx + f.nz * k + f.nx * q, mz - f.nx * k + f.nz * q, 0.1)) return false; return true; }; // nhà góc phố, nhà chéo: cả ba điểm mép hàng phải còn trên hè
     if (ware && pave > 1.2 && bw > 1.8 && clear(1) && (isTrade(f.sign) || hash(s, 202) < 0.25 + 0.5 * D)) {
-      const n0 = g.count, eat = kind === 2 || kind === 3, out = bikes ? (pave > 3 ? 0.55 : 0.36) : eat ? 0.45 : Math.min(1, pave - 0.75), x1 = life ? e - 0.72 : e - 0.12; ware(g, { e, fh, s, out, x1 }); seal(g, n0, f.flag >> 4);
+      const n0 = g.count, eat = kind === 2 || kind === 3, out = bikes ? (pave > 3 ? 0.55 : 0.36) : eat ? 0.45 : Math.min(1, pave - 0.75), x1 = life ? e - 0.72 : e - 0.12; ware(g, { e, fh, s, out, x1 }); if (ware === tuOMai) hatDen(g, n0, 0.09); seal(g, n0, f.flag >> 4);
       if (isTrade(f.sign)) shade.push(mx + f.nx * out * 0.5, CURB, mz + f.nz * out * 0.5, Math.atan2(f.nx, f.nz), e * 0.95, out * 0.75);
     }
     // ----- biển số nhà, công tơ, rao vặt -----

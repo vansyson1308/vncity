@@ -8,6 +8,7 @@ import { openGame, pilot, save } from './ride_lib.mjs';
 import { banDung } from './ban_dung.mjs';
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split(/=(.*)/s))), ten = args.filter((a) => !a.startsWith('--'));
 if (opt.dist) process.env.DIST = opt.dist; const [W, H] = (opt.size || '960x540').split('x').map(Number), Q = opt.q || 'low', ANH = opt.anh || 'shots/r7';
+const KEM = (({ s }) => s)(JSON.parse(fs.readFileSync(new URL('../public/world/places.json', import.meta.url), 'utf8')).items.find((i) => i.id === 'kem_trang_tien')); // chỗ đứng mua kem, đọc từ dữ liệu của game
 let sai = 0; const dung = (ok, m) => { console.log(ok ? '✓' : '✗', m); if (!ok) sai++; return ok; };
 const { mongDau, xetDau } = await import('./dau.mjs'), DIEM = JSON.parse(fs.readFileSync(new URL('../public/world/places.json', import.meta.url), 'utf8')).items;
 const { duongXa, gon } = await import('./duong.mjs'), { standable, nav } = await import('./reach_check.mjs');
@@ -93,7 +94,7 @@ const BAI = {
   // B4. Một mạch: quảng trường, trước nhà hát, cổng đền, bờ đông, trước Bưu điện, xuyên Tháp Hòa Phong, Hàng Khay, góc Plaza, kem. Tắt HUD; mua kem bằng phím E đúng một lần.
   async tuyen(ds = [['ngày thường', 'h=16&thu=2']]) { for (const [t, q] of ds) {
     const G = await mo(`${q}&at=-70,-356`), { page } = G; try { const hp = await page.evaluate(() => { const s = window.__game.sites.find((q) => q.id === 'thap_hoa_phong'), c = Math.cos(s.yaw), k = Math.sin(s.yaw), W = (x, z) => [s.x + x * c + z * k, s.z - x * k + z * c]; return [W(0, -3.6), W(0, 0), W(0, 3.6)]; });
-      const N = [['đài phun', [-70, -356]], ['trước nhà hát', [101, -318]], ['cổng đền', [116, -211]], ['trước Bưu điện', [135, 275]], ['bên tháp', hp[0]], ['lòng Tháp Hòa Phong', hp[1], 1], ['bên kia tháp', hp[2], 1], ['góc Hàng Khay', [100, 372]], ['kem Tràng Tiền', [173.2, 389.4]]]; await page.evaluate(() => { document.getElementById('hud').style.visibility = 'hidden'; window.__tien0 = window.__game.passport.money; }); let tong = 0, ok = true; const dau = [], dauO = [], tuyen = [];
+      const N = [['đài phun', [-70, -356]], ['trước nhà hát', [101, -318]], ['cổng đền', [116, -211]], ['trước Bưu điện', [135, 275]], ['bên tháp', hp[0]], ['lòng Tháp Hòa Phong', hp[1], 1], ['bên kia tháp', hp[2], 1], ['góc Hàng Khay', [100, 372]], ['kem Tràng Tiền', KEM]]; await page.evaluate(() => { document.getElementById('hud').style.visibility = 'hidden'; window.__tien0 = window.__game.passport.money; }); let tong = 0, ok = true; const dau = [], dauO = [], tuyen = [];
       for (let i = 1; i < N.length && ok; i++) { const P = N[i][2] ? [N[i - 1][1], N[i][1]] : duongXa(N[i - 1][1], N[i][1], 0.5, 700, 0.35); if (!P) { ok = dung(false, `${t}: không có lối ${N[i - 1][0]} → ${N[i][0]}`); break; } const r = await page.evaluate((p) => window.__diBo(p.L, { han: 400, chay: !p.v, toi: p.v ? 0.4 : 1.1 }), { L: gon(P), v: !!N[i][2] }); tong += r.dai; dau.push(...r.dau.map((d) => d[0])); dauO.push(...r.dau); tuyen.push(...r.duong.map(([x, z]) => [x, z])); ok = r.ok && !r.nuoc && r.nhay < 0.45; if (!ok) { dung(false, `${t}: ${N[i - 1][0]} → ${N[i][0]} ${JSON.stringify({ ...r, duong: undefined })}`); console.log('  ảnh', await chup(page, `tuyen_${i}`)); } }
       if (!ok) continue; dung(true, `${t}: đi hết tuyến ${tong.toFixed(0)} m, dấu ${dau.join(' ')}`); { const x = xetDau(dauO, mongDau(tuyen, DIEM), DIEM); dung(x.ok && dau.includes('buu_dien_bo_ho'), `${t}: ${x.loi}`); }
       const tien = () => page.evaluate(() => { window.__step(6, 1 / 30); const p = window.__game.passport; return { m: p.money, co: p.visited.has('kem_trang_tien'), moi: p.pending && p.pending.id }; }), a = await tien(); await page.keyboard.press('e'); const b = await tien(); await page.keyboard.press('e'); await page.keyboard.press('e'); const c = await tien(); dung(a.moi === 'kem_trang_tien' && !a.co && b.co && a.m - b.m === 15000 && c.m === b.m, `${t}: ăn kem trả 15.000 đ đúng một lần ${JSON.stringify([a, b, c])}`);
@@ -104,7 +105,7 @@ const BAI = {
   async xe_kem() {
     const G = await mo('h=10&thu=2&at=101,-300&bike'), { page } = G; try { const r = await page.evaluate(() => { const p = window.__game.player.pos, P = window.__route(p.x, p.z, 150, 384); return P ? { ...window.__laiXe(P, { vmax: 9, xa: 3, han: 420 }), n: P.length } : null; }); if (!dung(!!r && r.ok && r.nhay < 0.8, `chạy xe ${JSON.stringify(r)}`)) { console.log('  ảnh', await chup(page, 'xe_kem')); return; }
       await page.evaluate(() => { const P = window.__game.player; window.__keys('_'); window.__step(60, 1 / 30); window.__keys(''); void P; }); await phimF(page); await page.evaluate(() => window.__cho(1)); const a = await page.evaluate(() => window.__trang()); dung(a.mode === 'walk' && !a.nuoc && a.cach < 1.8, `xuống xe ở Tràng Tiền ${JSON.stringify(a)}`);
-      const P = duongXa([a.x, a.z], [173.2, 389.4], 0.5, 200, 0.35), w = P && await page.evaluate((p) => window.__diBo(p), gon(P)); dung(!!w && w.ok, `đi bộ nốt tới quán kem ${JSON.stringify(w && (w.ket || w.at))}`);
+      const P = duongXa([a.x, a.z], KEM, 0.5, 200, 0.35), w = P && await page.evaluate((p) => window.__diBo(p), gon(P)); dung(!!w && w.ok, `đi bộ nốt tới quán kem ${JSON.stringify(w && (w.ket || w.at))}`);
     } finally { await G.close(); }
   },
   // B4. Giao giờ phố đi bộ trong cùng một phiên: 18:59 → 19:01 thứ Sáu, Chủ nhật 23:59 → thứ Hai 00:01, tối thứ Bảy mưa, ngày thường
@@ -205,5 +206,5 @@ const BAI = {
     } finally { await G.close(); }
   },
 };
-export { BAI, dung, chup, phimF, nav };
+export { BAI, dung, chup, phimF, nav, giup };
 if (import.meta.url === `file://${process.argv[1]}`) { console.log(`Vòng 7: ${process.argv.slice(1).map((a) => path.basename(a)).join(' ')} · Node ${process.version} · bản dựng ${opt.dist || 'dist'} ${JSON.stringify(banDung(opt.dist))}`); for (const k of ten.length ? ten : Object.keys(BAI)) { const t = Date.now(); console.log(`== ${k}`); try { if (!BAI[k]) throw new Error('không có bài ' + k); await BAI[k](); } catch (e) { dung(false, `${k}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); } console.log(`   ${((Date.now() - t) / 1000).toFixed(0)} giây`); } console.log(sai ? `${sai} mục KHÔNG đạt` : 'đạt cả'); process.exit(sai ? 1 : 0); }

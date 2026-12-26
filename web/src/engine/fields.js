@@ -53,6 +53,8 @@ export class Fields {
       fragmentShader: `uniform sampler2D t; varying vec2 vUv; void main(){ vec4 s = vec4(0.0); float w = 0.0; for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) * 0.12); vec4 v = texture2D(t, vUv + ${dir} * float(i) * ${(0.55 / OCC_SPAN).toFixed(7)}); ${dir.startsWith('vec2(1') ? 'v.a = step(0.04, v.r) * (1.0 - v.g) * (1.0 - v.b);' : ''} s += v * k; w += k; } gl_FragColor = s / w; }` });
     this.bx = blur('vec2(1.0, 0.0)'); this.by = blur('vec2(0.0, 1.0)'); this.fq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.bx); this.fs = new THREE.Scene(); this.fs.add(this.fq); this.fq.frustumCulled = false;
     this.lamps = new Float32Array(0); this.ox = 1e9; this.oz = 1e9; this.stale = 0; this.dirty = true; this.group = null; this.n = 0;
+    // Trình duyệt lấy rồi trả WebGL: ảnh vẽ sẵn mất sạch (lá rụng, bóng dưới tán, chỗ có mái). Coi như chưa chụp lần nào để khung sau chụp lại.
+    renderer.domElement.addEventListener('webglcontextrestored', () => { this.ox = this.oz = 1e9; this.dark = false; });
   }
   // gom đèn của các ô đang nạp
   setLamps(lists) { let n = 0; for (const l of lists) n += l.length; const a = new Float32Array(n); n = 0; for (const l of lists) { a.set(l, n); n += l.length; } this.lamps = a; }

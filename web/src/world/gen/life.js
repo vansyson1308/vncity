@@ -3,6 +3,7 @@
 //   tiệm vải → sào quần áo · tạp hoá → bình nước, két bia · sửa xe → chồng lốp, bình hơi · nhà ở → thùng xốp trồng rau, dây phơi
 // Đây là dựng lại theo cảm nhận, không phải dữ liệu khảo sát; chỗ nào OSM ghi có hàng ăn thì decor.js đã đặt bàn đúng chỗ đó.
 import { hash } from '../../core/util.js';
+import { laQuay } from './pho_co.js';
 import { K, CURB, ZONE, zoneAt, isSolemn } from '../data.js';
 import { L } from '../layers.js';
 
@@ -76,7 +77,7 @@ export function streetLife(ctx, env, folk) {
     const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2, s = f.seed, bw = f.w, fh = f.fh, yaw = Math.atan2(f.nx, f.nz); if (isSolemn(mx, mz)) continue; if (over()) break;
     const at = (lx, lz) => [mx + f.nz * lx + f.nx * lz, mz - f.nx * lx + f.nz * lz];
     let vk = 'nha'; const who = (lx, lz, a, pose, role, h0, h1) => { const [x, z] = at(lx, lz); env.book.seat(f, vk, x, z, yaw + a, pose, role, h0, h1); folk.push(x, CURB, z, yaw + a, pose, role, h0, h1); };
-    env.book.door(f, ...at(0, 0.35), yaw); const ba = (mon, lx, ly, lz, o) => bay(env, near, khoa(f, vk), mon, lx, ly, lz, o), ghe = (lx, lz, red) => ba('ghe', lx, 0, lz, { c: red ? 1 : 0 }), chau = (lx, lz, q) => ba('chau', lx, 0, lz, { v: (hash(q, 9) * 3) | 0, a: hash(q, 8) * 6 });
+    const quay = f.tc && laQuay(mx, mz); env.book.door(f, ...at(quay ? 1.75 : 0, 0.35), yaw); /* tủ ô mai chắn giữa cửa: người trong nhà ra vào ở đầu hồi */ if (quay) continue; /* trước quầy ô mai để trống cho khách đứng */ const ba = (mon, lx, ly, lz, o) => bay(env, near, khoa(f, vk), mon, lx, ly, lz, o), ghe = (lx, lz, red) => ba('ghe', lx, 0, lz, { c: red ? 1 : 0 }), chau = (lx, lz, q) => ba('chau', lx, 0, lz, { v: (hash(q, 9) * 3) | 0, a: hash(q, 8) * 6 });
     // dây phơi, chậu cây trên cao: chỉ gắn ở tầng hai, tầng ba cho nhà có ban công
     const g = near; g.push().move(mx - X0, CURB, mz - Z0).rotY(yaw);
     if ((f.style === 10 || f.style === 13) && f.floors > 1) for (let i = 1; i <= Math.min(2, f.floors - 1); i++) {

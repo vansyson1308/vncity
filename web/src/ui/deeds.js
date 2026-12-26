@@ -33,7 +33,8 @@ export class Deeds {
     const { story, fares, passport, player, G, teaSpot, drinkTea, eat } = this.g, p = player.pos, L = this.L, D = (x, z) => Math.hypot(x - p.x, z - p.z), gy = player.y; L.length = 0;
     const s = (G.story = story.prompt()); if (s) { const q = !story.S.seen.mo ? story.thangAt() : story.P.ba, a = s.at; this.slot(0, 'truyen', 4, s.text, a ? a.x : q[0], a ? a.y : gy + (story.S.seen.mo ? 1.45 : 1.95), a ? a.z : q[1], 0, () => (G.story || s).act()); }
     if (fares.prompt && fares.cust) this.slot(1, 'khach', 3, T('p_pick'), fares.cust.sx, gy + 2, fares.cust.sz, D(fares.cust.sx, fares.cust.sz), () => fares.pickup(player));
-    const m = passport.pending; if (m) this.slot(2, 'an', 2, T('p_eat', { d: m.name[lang()] || m.name.vi, m: money(m.price) }), m.x, gy + 2.1, m.z, D(m.x, m.z), eat);
+    const m = passport.pending, quay = this.g.sim.by.quay; if (m && m.id === quay?.mon?.id) { if (quay.moiMua) { const q = quay.loiMoi(); this.slot(2, 'an', 2, T('p_mua', { d: m.name[lang()] || m.name.vi, m: money(m.price) }), q.x, q.y, q.z, D(q.x, q.z), eat); } } // món có quầy thật: dừng trước quầy mới mời, sim/quay.js lo việc trao gói và gọi Passport.eat
+    else if (m) this.slot(2, 'an', 2, T('p_eat', { d: m.name[lang()] || m.name.vi, m: money(m.price) }), m.x, gy + 2.1, m.z, D(m.x, m.z), eat);
     if (!s) { const f = (G.teaAt = teaSpot()); if (f) this.slot(3, 'tra', -1, T('p_tea'), f.x, gy + 1.35, f.z, D(f.x, f.z), () => drinkTea(f)); } else G.teaAt = null;
     // xe của mình dựng ngay cạnh, đang nhìn vào nó: cùng một nút ấy là lên xe
     const b = player.bikePos, d = D(b.x, b.z); if (player.mode === 'walk' && d < 1.7 && !this.g.hud.cardOpen && !story.busy && this.calm > 1.5 && !(player.noRide && player.noRide(p.x, p.z))) { const a = Math.atan2(b.x - p.x, b.z - p.z), y = player.yaw; if (Math.cos(a - y) > 0.55 || d < 0.5) this.slot(4, 'xe', -2, T('p_mount'), b.x, gy + 1.25, b.z, d, () => this.g.input.press('mount')); }
@@ -41,7 +42,7 @@ export class Deeds {
   }
   // mỗi khung: chọn, vẽ nhãn. Trả về việc đang mời (hoặc null)
   update(dt) {
-    const { sim, story, hud, input, G, player } = this.g; this.calm = story.busy ? 0 : (this.calm || 0) + dt; let o = null; if (story.busy) { sim.offer = sim.grab = null; G.story = null; G.teaAt = null; } else o = sim.prompt(this.view(), this.gather()); this.now = o;
+    const { sim, story, hud, input, G, player } = this.g; this.calm = story.busy ? 0 : (this.calm || 0) + dt; let o = null; if (story.busy) { sim.offer = sim.grab = null; G.story = null; G.teaAt = null; } else if (sim.by.quay?.gd) sim.offer = sim.grab = null; /* người bán đang gói hàng cho mình: chưa mời việc nào khác */ else o = sim.prompt(this.view(), this.gather()); this.now = o;
     if (!o) { this.k = 0; this.key = null; this.go1 = false; const tip = !story.busy && G.tea && G.t < (G.teaTip || (G.teaTip = G.t + 9)); hud.prompt(tip ? 'move' : null, tip ? T('tea_up') : ''); if (tip) this.moor(null, dt, 'tip'); else this.shown = null; return null; }
     const key = offerKey(o); if (key !== this.key) { this.key = key; this.t = 0; this.k = 0; this.shown = null; this.cram = false; this.go1 = false; this.arm = !input.holding; } this.t += dt; const held = input.holding && input.enabled && !G.photo; if (!held) this.arm = true; // vừa đổi việc mà tay còn đè nút: phải nhả ra đã
     if (o.hold && input.press1) { if (this.go1) this.k += dt / o.hold; } else if (o.hold) { if (held && this.arm) this.k += dt / o.hold; else this.k = Math.max(0, this.k - dt * 2.5); }

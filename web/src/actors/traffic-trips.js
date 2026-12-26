@@ -19,7 +19,7 @@ export const shares = (h) => [0.02 + 0.9 * bell(h, 7.7, 0.8), 0.04 + 0.95 * bell
 
 export class Trips {
   constructor(net, world, rnd) {
-    this.net = net; this.w = world; this.r = rnd; this.n = 0; const { ne, len, kind, main, ends, R } = net, b = world.bounds;
+    this.net = net; this.w = world; this.r = rnd; this.n = 0; this.tuChoi = 0; /* số chuyến không nhận vì phải xuyên qua phố đang cấm xe */ const { ne, len, kind, main, ends, R } = net, b = world.bounds;
     const H = new Float32Array(ne), O = new Float32Array(ne); let h = 0, o = 0; this.gates = []; // tổng dồn: nhà ở theo ngõ và phố nhỏ, công sở theo phố lớn khu Pháp, Ba Đình
     for (let e = 0; e < ne; e++) {
       const r = R[e], x = r.p[0], z = r.p[1], inside = main[ends[e * 2]] && main[ends[e * 2 + 1]] && !r.elev && !isSolemn(x, z), zn = zoneAt(x, z);
@@ -42,7 +42,7 @@ export class Trips {
   // via: cung phải đi qua (dòng xe quanh người chơi đông hơn mà vẫn đúng lý do)
   // Lai lịch cho một xe đang ở cung k, quãng s. type: loại xe. Trả về { viec, tu, toi, route, end } hoặc null (thử lại chỗ khác)
   // chuyến mới mà phải xuyên qua phố đang cấm xe thì không nhận, chọn nơi khác: route() chỉ tính phố cấm là đường đắt, gặp đoạn cụt vẫn đi xuyên rào
-  cam(q) { if (q) for (let i = 1; i < q.length; i++) if (this.net.R[q[i] >> 1].closed) return true; return false; }
+  cam(q) { if (q) for (let i = 1; i < q.length; i++) if (this.net.R[q[i] >> 1].closed) { this.tuChoi++; return true; } return false; }
   make(k, s, type, h, viec = null, toi = null, from = null, via = -1) {
     const N = this.net, car = type >= 3, lv = type === 5 ? 2 : car ? 1 : 0, o = this._o; if (!viec) { viec = type === 5 ? 'tuyen' : this.pick(h); if (car && (viec === 'giao' || viec === 'lay' || viec === 'om' || viec === 'tim')) viec = type === 4 ? 'om' : 'qua'; if (viec === 'tim') viec = 'qua'; } const V = VIEC[viec]; N.along(k, s, o); let x = o[0], z = o[1], tx = o[2], tz = o[3], lead = null;
     if (via >= 0) { if (via === k || (car && !N.car(via))) return null; N.along(via, 1, o); const dx = o[0] - x, dz = o[1] - z, d = Math.hypot(dx, dz); if (d < 30 || (dx * tx + dz * tz) / d < -0.1) return null; lead = N.route(k, via, lv, this.n++ & 15); if (!lead || this.cam(lead)) return null; let L = -s; for (const q of lead) L += N.len[q >> 1]; if (L > d * 1.7 + 60) return null; x = o[0]; z = o[1]; tx = o[2]; tz = o[3]; k = via; } // đường đi có ghé qua một phố định trước, miễn không vòng quá

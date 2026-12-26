@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { banKinh } from '../src/game/moc.js';
 import { DONG_XUAN } from '../src/world/landmarks/mat_bang.js';
+import { QUAY, quayRa, TIEM_KEM } from '../src/world/gen/pho_co.js';
 
 const world = JSON.parse(fs.readFileSync(path.resolve('public/world/hanoi.json'), 'utf8'));
 const [x0, z0, x1, z1] = world.bounds.map((v) => v / 10), O = world.origin;
@@ -36,7 +37,8 @@ for (const f of foods) {
   for (const r of rs) { let l = 0; for (let i = 0; i < r.p.length - 1; i++) l += Math.hypot(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]); if (l > bl) { bl = l; best = r; } }
   let half = bl / 2, pt = best.p[0];
   for (let i = 0; i < best.p.length - 1; i++) { const d = Math.hypot(best.p[i + 1][0] - best.p[i][0], best.p[i + 1][1] - best.p[i][1]); if (half <= d) { const t = half / d; pt = [best.p[i][0] + (best.p[i + 1][0] - best.p[i][0]) * t, best.p[i][1] + (best.p[i + 1][1] - best.p[i][1]) * t]; break; } half -= d; }
-  items.push({ id: f.id, kind: f.kind, type: f.kind, icon: f.icon, name: f.name, desc: f.description, street: f.street, price: f.price || 0, x: +pt[0].toFixed(1), z: +pt[1].toFixed(1), page: page(pt[0], pt[1]) });
+  if (f.id === QUAY.id) pt = quayRa(...QUAY.mua); // món có quầy thật: điểm đóng dấu là chỗ khách đứng trước quầy, không phải giữa lòng đường
+  items.push({ id: f.id, kind: f.kind, type: f.kind, icon: f.icon, name: f.name, desc: f.description, street: f.street, price: f.price || 0, x: +pt[0].toFixed(1), z: +pt[1].toFixed(1), page: page(pt[0], pt[1]), ...(f.id === QUAY.id ? { g: quayRa(QUAY.mua[0], 3.1).map((v) => +v.toFixed(1)) } : {}) });
 }
 
 // ----- neo điểm vào chỗ người chơi tới được -----
@@ -56,6 +58,8 @@ for (const f of foods) {
   let moved = 0;
   for (const it of items) {
     const radius = banKinh(it);
+    // kem: điểm cũ rơi giữa làn xe Tràng Tiền. Dời lên hè, ngay trước tiệm treo biển KEM
+    if (it.id === TIEM_KEM.id) { const q = he(TIEM_KEM.x + TIEM_KEM.nx * 2.2, TIEM_KEM.z + TIEM_KEM.nz * 2.2, 5); if (q) { it.x = q[0]; it.z = q[1]; it.s = q; continue; } console.warn('không thấy hè trước tiệm kem'); }
     const set = (p) => { it.x = p[0]; it.z = p[1]; };
     if (it.id === 'cau_the_huc' && th) { set(fwd(th, 23.1).map((v) => +v.toFixed(1))); it.s = fwd(th, 9).map((v) => +v.toFixed(1)); continue; }        // dấu ở giữa cầu; đi nhanh thì đứng trên cầu, cách đầu bờ 9 m
     // đền Ngọc Sơn: dấu đặt ở sân trước đền, ngay sau lầu Đắc Nguyệt (toạ độ gốc nằm trong lòng đền, không ai đứng tới được);
