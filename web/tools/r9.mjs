@@ -1,6 +1,6 @@
 // Bài của vòng 9: node tools/r9.mjs [bài ...] [--dist=dist] [--jobs=3] [--anh=shots/r9/r9] [--nhanh]; HAT=<hạt> để chạy lại đúng một ca đã hỏng.
 // Bài cố ý hỏng (hong_*) không nằm trong bộ mặc định: chạy lẻ thì PHẢI thoát khác 0. Bài am_tinh gọi chúng ở tiến trình con rồi xét đúng lý do hỏng, có ảnh, có toạ độ, có tên ô.
-import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { openGame, pilot, HAT } from './ride_lib.mjs';
 import { moLuu, giup } from './bo_ho_r7.mjs';
 import { docThoai, nghe, doiThe } from './loi_mo.mjs';
@@ -115,6 +115,8 @@ const BAI = {
       await keo(); const m = await page.evaluate(async () => { const gl = window.__game.R.r.getContext(), e = gl.getExtension('WEBGL_lose_context'); e.loseContext(); await new Promise((r) => setTimeout(r, 300)); const a = gl.isContextLost(); e.restoreContext(); await new Promise((r) => setTimeout(r, 900)); return [a, gl.isContextLost()]; }); await T('touchEnd', []); await yen(`mất rồi có lại WebGL ${m}`); dung(m[0] && !m[1], 'ngữ cảnh WebGL sống lại'); await keo(); const z = await trang(); await T('touchEnd', []); dung(z.stick[2] !== null, 'sau tất cả, cần vẫn ăn tay'); await xetLoi(G);
     } finally { await G.close(); }
   },
+  // A3. Một phiên tối thứ Bảy mưa theo đúng hạt HAT: không xe nào từ ngoài đi vào phố đã cấm. Đủ năm phiên, ba hạt: node tools/xe_cho.mjs
+  async xe() { const r = spawnSync(process.execPath, [fileURLToPath(new URL('./xe_cho.mjs', import.meta.url)), 'thu7mua', `--hat=${process.env.HAT || 20011}`, `--ra=${path.join(ANH, 'xe')}`], { encoding: 'utf8' }); console.log(r.stdout.split('\n').slice(-6).join('\n')); dung(r.status === 0, `sổ xe tối thứ Bảy, mã thoát ${r.status}`); },
   // C1. Chế độ đo: tắt thì không tải tệp nào thêm; bật thì đếm đúng khung thật, chia đoạn, tách lúc ẩn tab, xuất JSON không có gì riêng tư, không gửi mạng
   async qc() {
     { const G = await openGame(`q=${Q}`, { w: 390, h: 844, touch: true }); try { const r = await G.page.evaluate(() => ({ tep: performance.getEntriesByType('resource').filter((e) => /do_may/.test(e.name)).length, nut: !!document.getElementById('qc-nut'), qc: 'qc' in window.__game.G })); dung(!r.tep && !r.nut && !r.qc, `không có ?qc: không tải, không nút, không bộ đếm ${JSON.stringify(r)}`); } finally { await G.close(); } }
@@ -130,6 +132,6 @@ const BAI = {
     for (const [k, ly, anh] of [['hong_thoai', /KẸT LỜI THOẠI: đợi "câu đổi sau lần bấm" quá hạn/, 'hong_loi_mo.jpg'], ['hong_o', /THIẾU Ô PHỐ (\S+).*\(ô bị chặn (\S+)\), Minh ở -?\d/, 'hong_o.jpg']]) { const d = path.join(ANH, k); fs.rmSync(d, { recursive: true, force: true }); const p = spawnSync(process.execPath, [process.argv[1], k, `--anh=${d}`, ...args.filter((a) => a.startsWith('--dist') || a.startsWith('--q'))], { encoding: 'utf8', timeout: 240000 }), m = ly.exec(p.stdout), co = fs.existsSync(path.join(d, anh)); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${k}.log`), p.stdout + p.stderr); dung(p.status === 1 && m && co && (k !== 'hong_o' || p.stdout.includes('ảnh có phố: false') && m[0].includes(m[2]) && m[1] === m[2]), `${k}: cố ý hỏng thì thoát ${p.status}, đúng lý do "${m ? m[0].slice(0, 120) : p.stdout.slice(-300)}", có ảnh: ${co}`); }
   },
 };
-const DU = { bam_loan: 10, o_cham: NHANH ? 1 : 3, am_tinh: 2, toc_do_that: 2, ngo_ben: 12, ngay: 22, dem_mua: 8, khung: 12, khung_phim: 8, tay: 11, qc: 5 };
+const DU = { bam_loan: 10, o_cham: NHANH ? 1 : 3, am_tinh: 2, toc_do_that: 2, ngo_ben: 12, ngay: 22, dem_mua: 8, khung: 12, khung_phim: 8, tay: 11, qc: 5, xe: 1 };
 export { BAI };
 if (import.meta.url === `file://${process.argv[1]}`) await chayBai(BAI, DU, 'r9', opt.ten ? {} : { ds: args.filter((a) => !a.startsWith('--')).length ? args.filter((a) => !a.startsWith('--')) : Object.keys(BAI).filter((k) => !k.startsWith('hong_')) });
