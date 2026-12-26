@@ -206,7 +206,7 @@ Lệnh: `node tools/vao_choi.mjs --dist=<cũ>,<mới> --q=low --size=390x844 --l
 
 ## Vòng 9: chuyến đầu tiên của người mới (26/12/2026)
 
-Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Sau đó bản cuối `21c51e6e…` đổi cách la bàn nhớ lối, chữ trên ô ghim và bộ đo, không đổi mã vẽ hay đồ đạc; phần đo lại trên bản này ở cuối mục. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
+Vòng 8 `55452eb0…` so với vòng 9 `0536cf4c…`. Sau đó bản `21c51e6e…` đổi cách la bàn nhớ lối, chữ trên ô ghim và bộ đo, không đổi mã vẽ hay đồ đạc; phần đo lại trên bản này ở cuối mục. Bản cuối `b4afae50…` chỉ khác một dòng luật gỡ xe trong `traffic-flow.js`, không đổi mã vẽ, giao diện hay la bàn, nên không đo lại góc nhìn. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-9/so-do.json](vong-9/so-do.json).
 
 82 góc, gồm cả góc cũ và góc phố cổ, chợ đêm. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
 
@@ -240,14 +240,14 @@ Hai góc phố chỉ còn cách trần chừng 6.000 tam giác ở thời điể
 | Dựng lưới đường cho la bàn | | 36 ms một lần, mỗi lần hỏi 1 tới 4 ms | |
 | Một ô phố tới sau khi xin, chạy đúng tốc độ thật | | trung vị 112 ms, lâu nhất 136 ms | |
 
-**Đo lại trên bản cuối `21c51e6e…`, so với vòng 8.** Bảy góc trên tuyến hoặc gần trần nhất, một thời điểm:
+**Đo lại trên bản `21c51e6e…`, so với vòng 8.** Bảy góc trên tuyến hoặc gần trần nhất, một thời điểm:
 
 | Cách đo | Tăng tam giác nhiều nhất | Tăng lệnh nhiều nhất | Vượt trần |
 |---|---|---|---|
 | Nhẹ, không người / cả khung | `hang_dao_ve` +12.243 / +12.243 | 0 / 0 | không |
 | Đẹp có bóng, không người / cả khung | `hang_dao_ve` +24.684 / +23.220 | 0 / 0 | không |
 
-| Mục | Vòng 8 | Bản cuối |
+| Mục | Vòng 8 | Bản `21c51e6e…` |
 |---|---|---|
 | Tới lúc điều khiển được, Nhẹ 390×844 | 11.120 ms | 11.170 ms (+0,4%) |
 | Tới lúc điều khiển được, Đẹp 1280×720 | 14.333 ms | 14.303 ms (−0,2%) |

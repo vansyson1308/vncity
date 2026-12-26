@@ -153,7 +153,7 @@ Lý do: các lỗi chặn đường, sai tiền, kẹt xe dựng lại được 
 
 ## Phát hiện của vòng 9
 
-Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9, gồm cả phần sửa R9.1 ở cuối mục này: `21c51e6ea779152e14cf649f117c8e848827d5464b3acea3698500b2ed5c4919` (56 tệp). Bảng dưới đây ghi lúc bản còn là `0536cf4c…`; chỗ nào đo lại trên bản cuối thì nói rõ ở mục R9.1. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
+Nền so sánh: gộp vòng 8 `2d155f1`, bản dựng `55452eb0…`. Bản cuối vòng 9, gồm cả phần sửa R9.1 ở cuối mục này: `b4afae50dbf8f9af5c64cb826a729e894a1968a59f7203b513eb14c4cd48f59c` (56 tệp). Bảng dưới đây ghi lúc bản còn là `0536cf4c…`; chỗ nào đo lại trên bản cuối thì nói rõ ở mục R9.1. Số đo ở [BENCHMARKS.md](BENCHMARKS.md), JSON và ảnh ở [vong-9/](vong-9/), phiếu chơi thử ở [vong-9/CHOI-THU.md](vong-9/CHOI-THU.md).
 
 ### Bảng cho chủ repo
 
@@ -225,7 +225,7 @@ Có thêm hai chỗ chỉnh nhỏ: gỡ ghim thì quên lối cũ, và khi khôn
 
 #### Lệnh đã chạy trên bản cuối
 
-Cài lại bằng `npm ci`, dựng ra đúng mã `21c51e6e…`. Cột cuối ghi cả lượt hỏng.
+Bảng này là lượt chạy trên bản `21c51e6e…` (SHA `100fd5e`), cài lại bằng `npm ci`. Cột cuối ghi cả lượt hỏng. Lên CI thì bản ấy đỏ; bảng của bản cuối `b4afae50…` nằm ở mục tiếp theo.
 
 | Lệnh | Kết quả |
 |---|---|
@@ -250,6 +250,24 @@ Máy dựng rảnh, 60 giây game, lên xuống xe 12 lần, hai lượt mỗi b
 | Lần đầu, gồm dựng lưới đường | 42 và 44 ms | 44 và 47 ms |
 | Mỗi lần sau | không có | trung vị 0,8 tới 0,9 ms, lâu nhất 1,8 ms |
 | Khung tính trên 16,7 ms | 1 và 1 trên 1.800 | 1 và 2 trên 1.800; khung có đổi phương tiện không khung nào chậm |
+
+#### CI đỏ trên `100fd5e` và bản sửa sau đó
+
+Máy dựng xanh hết nhưng CI thì không: `ci`, `build`, `bo-ho` xanh, `pho-co` 18/19 bài và `hanh-trinh` 13/15 bài. Trang không được phát hành. Ba nguyên nhân riêng:
+
+| Bài đỏ | Quan sát | Nguyên nhân | Sửa | Kiểm lại |
+|---|---|---|---|---|
+| `dem_dau`, một xe biến mất trước mắt | `BIEN_TRUOC_MAT: 1`; bốn hạt trên máy dựng đều xanh | **Lỗi game, có từ trước vòng 9.** Xe tới nơi lúc khuất mắt được đánh dấu bỏ, sang khung sau mới gỡ. Máy quay kịp quay sang trong một khung ấy thì xe tan trước mắt. Suy ra bằng loại trừ, chưa dựng lại đúng chiếc xe trên CI | Khung gỡ mà xe đang trong tầm mắt thì xe tấp lề, rồi đi tiếp hoặc được gỡ lúc khuất | Bài mới `xe_cho.mjs mat` dựng đúng khung ấy: bản cũ tan 16/16, bản mới 0/16 |
+| `qc`, đứng 3 giây chỉ thêm 4 khung | Máy CI vẽ khoảng 2 khung mỗi giây | **Lỗi bài thử:** đợi theo giây trên máy chậm | Đợi theo số khung và quãng đường thật, có hạn 90 giây. Mức đòi hỏi giữ nguyên | Đạt trên máy dựng |
+| `dem_mua`, quá hạn 900 giây | Vòng chạy lại trên máy dựng cũng đỏ một lượt, 3/8: Minh giằng co 40 lần cạnh quầy ô mai, sau lưng hai khách | **Lỗi bài thử:** gặp người đứng chắn thì bài tạt mù sang bên, đâm vào sạp rồi quay lại lối cũ. Dựng lại được ở Hàng Đào: 2 trên 43 lượt đi dọc phố không tới nơi, và cả hai lần đều đo thấy còn hướng đi ra, nên người chơi không bị nhốt. Lượt trên CI không rõ là giằng co hay chỉ chậm | Bài dò một lối vòng quanh người và sạp như người thật; bị vây kín thì đứng đợi. Vẫn đỏ nếu đứng im quá 6 giây. Hạn mỗi tiến trình 900 → 1.500 giây | 51 lượt đi dọc phố trên ba hạt: tới nơi cả 51 |
+
+Có một bản sửa phải bỏ: ban đầu em giữ cả xe đi ra khỏi bản đồ khi còn trong tầm mắt, và 13 xe dồn lại ở một cổng rìa. Nay chỉ giữ xe tới nơi trong phố; cổng rìa ghi vào [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+`life` cũng đỏ một lượt trên bản mới ở mục âm thanh: bài so trung bình tiếng còi ở chỗ thoáng với chỗ khuất, mà hai nhóm nằm ở hướng khác nhau nên lệch ngược 0,01. Nay bài so từng chỗ khuất với chính chỗ ấy khi bỏ nhà che, chặt hơn trước.
+
+**9. Xanh trên máy nhanh chưa phải là xanh.** Quan sát: hai bài chỉ hỏng ở máy chậm hay khi có người đứng đúng chỗ. Đổi từ vòng sau: bài chạy theo giờ thật phải đợi theo số khung; máy chơi phải tránh người bằng cách nhìn quanh, không tạt mù.
+
+Bộ kiểm thử đầy đủ trên `b4afae50…` **đang chạy lại, chưa có kết quả** lúc ghi dòng này.
 
 ### Ba kết luận
 

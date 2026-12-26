@@ -1,6 +1,6 @@
 // Xe và phố cấm: ghi từng chiếc xe mỗi khi nó sinh ra, đổi cung, đổi lộ trình, biến mất, để biết chiếc nào vào chợ đêm trái phép và VÌ SAO.
 //   node tools/xe_cho.mjs [phiên ...] [--hat=20011,31,77] [--dist=dist] [--q=low] [--ra=thư mục]
-// Phiên: thu6, thu7mua, nhay, thu3, le, rao, khe (xem PHIEN). Mỗi cặp phiên và hạt là một tiến trình riêng, chạy ba cái một lúc.
+// Phiên: thu6, thu7mua, nhay, thu3, le, rao, khe, mat (xem PHIEN). Mỗi cặp phiên và hạt là một tiến trình riêng, chạy ba cái một lúc.
 // Phân biệt: xe có sẵn trong phố lúc đóng (được ra), xe sinh ra trong phố cấm, xe từ ngoài đi vào, xe chỉ cắt ngang ở nút, và chỗ xe đứng không khớp cung đang ghi.
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -18,7 +18,7 @@ export const ghiXe = () => {
   T.detour = (a) => { const cu = a.route, r = detour(a); let con = -1, e = -1; for (let j = a.i + 1; j < a.route.length; j++) if (kin(a.route[j] >> 1)) { con = j - a.i; e = a.route[j] >> 1; break; } a.__do = { t: gio(), doi: cu !== a.route, con, e }; if (con > 0) ke(cu !== a.route ? 'vong_van_xuyen' : 'khong_vong_duoc', a, { nhom: nhom(e), con, vao: pho(e) }); return r; };
   T.onward = (a, h) => { const r = onward(a, h); a.__tiep = gio(); return r; };
   T.move = (a, dt, P, h, d2) => { const R0 = a.route, i0 = a.i, k0 = R0[i0], v = move(a, dt, P, h, d2), R1 = a.route, tu = R1 === R0 ? i0 + 1 : 1; if (a.i >= tu) for (let j = tu; j <= a.i; j++) { const e = R1[j] >> 1, p = R1[j - 1] >> 1; a.__cu = R1[j - 1]; if (kin(e)) { if (kin(p) && G.phep.has(a.id)) continue; if (!kin(p) && G.phep.has(a.id)) G.phep.delete(a.id); if (kin(p)) continue; ke('VAO', a, { nhom: nhom(e), nang: true, tu: pho(p), do: a.__do || null, moi: a.id >= G.dau, phai: [...R1.slice(Math.max(0, j - 3), j + 5)].map((k) => (kin(k >> 1) ? '#' : '') + k) }); } else if (kin(p)) { ke(G.phep.has(a.id) ? 'ra' : 'ra_trai_phep', a, { nhom: nhom(p) }); G.phep.delete(a.id); } } void k0; return v; };
-  T.run = (...q) => { const cu = T.agents.slice(), v = run(...q); G.soi++; if (T.agents.length !== cu.length || T.agents.some((a, i) => a !== cu[i])) { const S = new Set(T.agents); for (const a of cu) if (!S.has(a)) { const e = a.route[a.i] >> 1, thay = T.seen(a.x, a.z), d = Math.hypot(a.x - g.player.pos.x, a.z - g.player.pos.z); if (thay && d < 150) ke('BIEN_TRUOC_MAT', a, { nang: true, d: +d.toFixed(1) }); else if (kin(e)) ke('khuat_trong_cam', a, { nhom: nhom(e), d: +d.toFixed(1), ket: a.stuck > 20 }); G.phep.delete(a.id); } }
+  T.run = (...q) => { const cu = T.agents.slice(), v = run(...q); G.soi++; if (T.agents.length !== cu.length || T.agents.some((a, i) => a !== cu[i])) { const S = new Set(T.agents); for (const a of cu) if (!S.has(a)) { const e = a.route[a.i] >> 1, thay = T.seen(a.x, a.z), d = Math.hypot(a.x - g.player.pos.x, a.z - g.player.pos.z); if (thay && d < 150) ke('BIEN_TRUOC_MAT', a, { nang: true, d: +d.toFixed(1), toi_noi: !!a.dead, ra_ban_do: !!a.xa }); else if (kin(e)) ke('khuat_trong_cam', a, { nhom: nhom(e), d: +d.toFixed(1), ket: a.stuck > 20 }); G.phep.delete(a.id); } }
     // chỗ đứng thật có khớp cung đang ghi không: tâm xe nằm giữa lòng chợ (cách hai đầu đoạn trên 6 m) mà cung đang ghi lại là phố mở, thì là lỗi định vị
     if (G.soi % 15 === 0) for (const a of T.agents) { const e = a.route[a.i] >> 1; if (kin(e) && a.dwell > 0 && !G.phep.has(a.id)) ke('dau_trong_cam', a, { nhom: nhom(e) }); const h = g.nav.nearestRoad(a.x, a.z, 8, (r) => r.sap && r.closed); if (h && h.d < h.r.w / 2 - 0.5 && !kin(e)) { const s = h.r.cum[h.seg / 2] + h.t * (h.r.cum[h.seg / 2 + 1] - h.r.cum[h.seg / 2]); if (s > 6 && s < h.r.len - 6) ke('LECH_CHO', a, { nang: false, sau: +s.toFixed(1) }); else ke('cat_ngang', null); } } return v; };
   // còn ở trong phố cấm, còn phép hay không
@@ -60,8 +60,20 @@ async function khe(hat, opt) {
     const vao = r.su.filter((s) => s.loai === 'VAO' && s.nhom === 'cho'), so = r.dem.VAO_cho || 0, ok = r.dong && r.dat >= 12 && !so && !r.trong; fs.mkdirSync(opt.ra, { recursive: true }); fs.writeFileSync(`${opt.ra}/khe_${hat}.json`, JSON.stringify(r, null, 1));
     console.log(`${ok ? '✓' : '✗'} khe hạt ${hat}: ${r.dat} xe cách nút 20 cm đúng khung rào phố${r.dong ? '' : ' (PHỐ CHƯA RÀO)'}, ${so} chiếc lọt vào chợ ${JSON.stringify(r.dem)}`); for (const s of vao.slice(0, 3)) console.log('    ', JSON.stringify(s)); return ok ? 0 : 1; } finally { await G.close(); }
 }
+// Xe tới nơi lúc khuất mà đúng khung sau máy quay sang thì không được tan ngay trước mắt. Xe ra khỏi bản đồ ở cổng rìa (xa) không thuộc bài này, xem KNOWN_ISSUES.
+async function mat(hat, opt) {
+  process.env.HAT = String(hat); if (opt.dist) process.env.DIST = opt.dist; const { moLuu } = await import('./bo_ho_r7.mjs'), G = await moLuu(10, 1, CHO, ''), { page } = G; try { await page.evaluate(ghiXe);
+    const r = await page.evaluate(() => { const g = window.__game, T = g.traffic, N = T.net, P = g.player, o = [0, 0, 0, 0], kq = { xe: 0, tan: 0, giu: 0, khuat: 0 }, dem = () => window.__ghi.dem.BIEN_TRUOC_MAT || 0; T.spawn = () => false; T.post = () => {};
+      for (let k = 0; k < N.ne * 2 && kq.xe < 24; k++) { const L = N.len[k >> 1]; if (!N.ok(k) || N.R[k >> 1].closed || L < 40) continue; N.at([k], 0, L, 0, o); const dx = o[0] - P.pos.x, dz = o[1] - P.pos.z; if (Math.hypot(dx, dz) > 130 || Math.hypot(dx, dz) < 45) continue;
+        N.at([k], 0, L - 22, 0, o); const [x, z, fx, fz] = o, nhin = { x, z, fx, fz }, lung = { x, z, fx: -fx, fz: -fz }, chay = (cam, n) => { for (let j = 0; j < n; j++) T.run(1 / 30, P, cam, 10, 1); }; T.agents.length = 0;
+        const a = T.add(1, { viec: 'lam', tu: 'bài thử', toi: 'cuối phố', route: Uint16Array.from([k]), end: L + 5, xa: false }, 0, L - 0.3); a.v = 5; a.tt = 9; T.cam = nhin; N.at([k], 0, L, 0, o); if (!T.seen(o[0], o[1])) continue; for (let j = 0; j < 30 && !a.dead; j++) chay(lung, 1); if (!a.dead) continue; kq.xe++;
+        const n0 = dem(); chay(nhin, 60); kq.tan += dem() - n0; if (T.agents.includes(a)) kq.giu++; for (let j = 0; j < 80 && T.agents.includes(a); j++) chay(lung, 30); if (dem() === n0 && !(T.agents.includes(a) && a.s >= L - 0.01 && a.route[0] === k)) kq.khuat++; }
+      return { ...kq, su: window.__ghi.su.filter((s) => s.loai === 'BIEN_TRUOC_MAT') }; });
+    const ok = r.xe >= 8 && !r.tan && r.giu === r.xe && r.khuat === r.xe; fs.mkdirSync(opt.ra, { recursive: true }); fs.writeFileSync(`${opt.ra}/mat_${hat}.json`, JSON.stringify(r, null, 1));
+    console.log(`${ok ? '✓' : '✗'} mat hạt ${hat}: ${r.xe} xe tới nơi lúc khuất rồi máy quay sang: ${r.tan} tan trước mắt, ${r.giu} còn đứng đó, quay đi thì ${r.khuat} chiếc đi tiếp hoặc thôi vẽ`); for (const s of r.su.slice(0, 2)) console.log('    ', JSON.stringify(s)); return ok ? 0 : 1; } finally { await G.close(); }
+}
 async function mot(ten, hat, opt) {
-  if (ten === 'rao') return rao(hat, opt); if (ten === 'khe') return khe(hat, opt);
+  if (ten === 'rao') return rao(hat, opt); if (ten === 'khe') return khe(hat, opt); if (ten === 'mat') return mat(hat, opt);
   process.env.HAT = String(hat); if (opt.dist) process.env.DIST = opt.dist; const { moLuu } = await import('./bo_ho_r7.mjs'), p = PHIEN[ten], t0 = Date.now(), G = await moLuu(p.gio, p.thu, p.cho, ''), { page } = G; let hong = 0;
   try {
     await page.evaluate(ghiXe); if (p.mua) await page.evaluate(() => { const g = window.__game; g.weather.pinned = false; g.weather.jump('pour'); g.weather.left = 9000; });
@@ -80,6 +92,6 @@ async function mot(ten, hat, opt) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), opt = { ra: 'shots/r9/xe', hat: '20011,31,77', ...Object.fromEntries(a.filter((q) => q.startsWith('--')).map((q) => q.slice(2).split(/=(.*)/s))) }, ten = a.filter((q) => !q.startsWith('--')), hat = opt.hat.split(',');
-  const V = (ten.length ? ten : [...Object.keys(PHIEN), 'rao', 'khe']).flatMap((t) => hat.map((h) => [t, h])); if (V.length === 1) process.exit(await mot(V[0][0], +V[0][1], opt));
+  const V = (ten.length ? ten : [...Object.keys(PHIEN), 'rao', 'khe', 'mat']).flatMap((t) => hat.map((h) => [t, h])); if (V.length === 1) process.exit(await mot(V[0][0], +V[0][1], opt));
   let sai = 0; const chay = async () => { while (V.length) { const [t, h] = V.shift(); await new Promise((ok) => { let s = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), t, `--hat=${h}`, ...a.filter((q) => q.startsWith('--') && !q.startsWith('--hat'))]); c.stdout.on('data', (d) => (s += d)); c.stderr.on('data', (d) => (s += d)); const k = setTimeout(() => c.kill('SIGKILL'), 600e3); c.on('close', (m) => { clearTimeout(k); process.stdout.write(s); if (m) sai++; ok(); }); }); } }; await Promise.all([1, 2, 3].map(chay)); console.log(sai ? `${sai} phiên hỏng` : 'mọi phiên đạt'); process.exit(sai ? 1 : 0);
 }
