@@ -314,6 +314,25 @@ Gộp xong `6ee86bd` (CI xanh), lượt `main` trên `bb52861` đỏ ở `dem_mu
 
 `bo_ho_r7`, `accept`, `life` và kết quả CI của SHA cuối ghi ở PR. Không đo lại góc nhìn và dung lượng: chỉ đổi luật lái xe, không đổi hình hay mã vẽ.
 
+### R9.3: lượt `main` đỏ sau khi gộp PR 32
+
+PR 32 xanh trên `95d996c`, gộp thành `3af2593`, cùng bản dựng `0b2cbe82`; lượt `main` đỏ ở `oto_vong` 3/4 mục. Phát hành lại bị chặn, trang vẫn là bản vòng 8. `dem_mua` lần này xanh.
+
+Bài hỏng vì ô tô lách qua Minh đang đứng yên mà chỉ hở 0,14 m, hạn 0,15. Hụt có một phân, nhưng không nới hạn: dựng lại cảnh ấy vài trăm lượt thì có lượt hở 0,07 m và có lượt đè vào chỗ Minh đứng.
+
+| Quan sát | Nguyên nhân | Sửa | Kiểm lại |
+|---|---|---|---|
+| Xe kẹt giữa chợ, lùi một bước lấy đà thì quét sát Minh | **Lỗi game.** `trongSau()` chỉ xem sau lưng có xe không, không xem có người không | `Flow.nguoiSau()`: xem trước khi lùi và trong lúc lùi | `xe_cho.mjs duoi`, kiểu lùi: bản trước 22/22 xe chạm Minh, bản sửa 0/22, hở nhỏ nhất 0,39 m |
+| Xe dạt ra xa Minh mà khoảng hở lại hẹp đi | **Lỗi game.** Đánh lái thì thân xoay quanh tâm, đuôi văng sang phía ngược lại. `ep()` ở R9.2 chỉ xét chiều dạt ngang | `Flow.xoay()`: góc xoay không vượt khoảng hở thật với người đứng cạnh, chừa 0,25 m | `duoi`, kiểu văng: bản trước 11/16 xe sát dưới 0,15 m, hai xe chạm; bản sửa 0/16, hở nhỏ nhất 0,31 m |
+| Lượt dựng lại đầu tiên hay có xe đẩy Minh ngay khung 0 | **Lỗi bài thử.** Minh bị đặt chồng lên một ô tô khác | `oto_vong` chọn lượt mà chỗ sắp đặt Minh đang trống | |
+| Lượt hỏng mất 42,7 giây, sát hạn 45 | **Bài đo lẫn việc khác.** Có lượt xe đứng 21 giây đợi khách đi chợ | Hạn 45 giây chỉ tính việc vòng qua Minh; đứng đợi người hay xe khác thì không tính, trần chung 120 giây | 640 lượt: một lượt quá 45 giây, vì đợi khách |
+
+Sau khi sửa, 1.097 lượt ô tô gặp Minh trong chợ vừa rào: hở nhỏ nhất 0,20 m. Từ 19 giờ chợ đông thì khách đi bộ vẫn có thể lấn Minh 0,15 tới 0,3 m; đó là luật chen vai có sẵn trong `player.js`, không phải xe.
+
+**11. Bài có xe mà hụt sát hạn thì dựng lại vài trăm lượt.** Quan sát: R9.2 sửa đúng một đường ép người rồi dừng, trong khi còn hai đường nữa; ba hạt đều xanh nên không thấy. Đổi từ vòng sau: đo khoảng hở nhỏ nhất qua nhiều lượt, không chỉ đếm va chạm.
+
+Kết quả lượt kiểm đủ và CI của SHA cuối ghi ở PR.
+
 ### Ba kết luận
 
 1. **Xác nhận kỹ thuật: đạt trên máy dựng**, sau ba lượt CI, hai lượt đỏ. Đủ danh sách lệnh nghiệm thu, hai hạt cho bộ vòng 9, ba hạt cho phố cổ, không góc nào trong 7 góc đo lại vượt trần. Bước chặn phát hành trên `main` đã chạy thật một lần và chặn đúng, xem R9.2.
