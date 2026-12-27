@@ -149,6 +149,11 @@ export class Flow {
     const t = (w.al + T.hl + w.r + 0.2) / Math.max(v, 0.4), m = Math.min(Math.abs(D), Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + v * 0.3)) * t); return m > 0.02 && Math.abs(w.l0) - T.hw - w.r - m < 0.28;
   }
 
+  // Đánh lái thì thân xe xoay quanh tâm: mũi ngả về phía dạt, đuôi văng sang phía kia. Có người đứng kề góc sắp văng tới thì chỉ xoay trong khoảng còn hở (rad), chừa lại một phần tư mét.
+  xoay(a, W, D) {
+    const T = TY[a.type]; let m = 9; for (const w of W) { if (w.vat || w.al * D * w.l0 <= 0 || Math.abs(w.al) > T.hl + w.r + 0.3) continue; m = Math.min(m, Math.max(0, Math.abs(w.l0) - T.hw - w.r - 0.25) / Math.min(T.hl, Math.abs(w.al) + w.r)); } return m;
+  }
+
   // Tốc độ được phép khi lướt qua vật tránh w nếu dịch ngang D mét: chiếu trước chỗ người ấy sẽ đứng lúc mình tới nơi. 99 là khỏi lo.
   pass(a, w, D) {
     const T = TY[a.type], v = a.v, gap = w.al - T.hl - w.r; if (w.al < -T.hl - w.r - 0.2) return 99; const vc = Math.max(v - w.va, 1.6), t = gap > 0 ? gap / vc : 0, rate = Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + v * 0.3)) * t, d = D > rate ? rate : D < -rate ? -rate : D, tt = t + (2 * T.hl + 2 * w.r) / vc;
@@ -214,6 +219,7 @@ export class Flow {
     this.errands(a, h, d2, rem); const P = a.stop; if (P) { let d = P.s - a.s; if (P.i > a.i) d = P.i === a.i + 1 ? rem + P.s : 99; if (d < -2 || P.i < a.i) a.stop = null; else if (d < 28) { if (P.i === a.i && !(a.ne > 0)) a.latT = Math.max(a.hi, N.w[e] / 2 - T.hw - 0.12); const x = Math.max(-3.5, idm(Math.max(0.05, d + 0.4), 0)); if (x < acc) acc = x; if (d < 1.2 && v < 0.6) { a.dwell = P.t; a.why = P.why; a.dang = P.why; a.stop = null; } } }
     if (a.dwell > 0) { acc = -4; blk = null; }
     if (W && W.some((w) => this.ep(a, w, a.latT - a.lat))) a.latT = a.lat; // về làn, tấp lề, giãn khỏi xe bên cạnh: việc gì cũng đợi đuôi xe qua khỏi người đã
+    a.xoay = W && W.length ? this.xoay(a, W, a.latT - a.lat) : 9;
     if (blk && blk !== DEN && acc < -1.2 && v > 2 && a.honk <= 0 && d2 < 6400 && this.r() < (h > 22 || h < 6 ? 0.01 : 0.03 + 0.05 * a.bold)) { a.blk = blk; this.beep(a); } // bíp một tiếng báo mình đang tới
     a.acc = acc; a.blk = blk; a.red = blk === DEN || (blk && blk.red && v < 1.5) ? 1 : 0; a.hold = blk && v < 0.4 ? 1 : 0; a.risky = risky;
   }
@@ -276,10 +282,10 @@ export class Flow {
     const N = this.net, o = this.o; a.v = Math.max(0, a.v + a.acc * dt); if (a.grow < 1) a.grow = Math.min(1, a.grow + dt); if (a.force > 0) a.force -= dt; if (a.hitT > 0) a.hitT -= dt; if (a.honk > 0) a.honk -= dt;
     if (a.dwell > 0) { a.dwell -= dt; if (a.dwell <= 0) { if (a.over) { a.over = false; this.onward(a, h); } else { a.dang = 'đang chạy'; a.why = ''; if (a.after) { a.palT = a.after; a.after = 0; } } a.latT = a.want; } }
     const R = a.route; // lấy SAU khi có thể đã nhận chuyến mới (onward đặt lại a.i = 0): cầm đường cũ thì xe tan ngay hoặc nhảy về đầu đường cũ một khung
-    if (a.back > 0) { a.back -= dt; a.v = 0; a.s = Math.max(0.05, a.s - 0.55 * dt); } a.s += a.v * dt; let L = N.len[R[a.i] >> 1];
+    if (a.back > 0 && this.nguoiSau(a, a.latT - a.lat)) a.back = 0; /* đang lùi mà có người bước vào sau xe */ if (a.back > 0) { a.back -= dt; a.v = 0; a.s = Math.max(0.05, a.s - 0.55 * dt); } a.s += a.v * dt; let L = N.len[R[a.i] >> 1];
     while (a.s >= L) { if (a.i >= R.length - 1) { a.s = L; if (a.xa || !this.seen(a.x, a.z)) { a.dead = true; this.stats.done++; } else { a.v = 0; if (!(a.dwell > 0)) { a.dwell = 4; a.over = true; } } break; } a.s -= L; const c = N.ends[R[++a.i]]; if (N.deg[c] >= 3) this.stats.cross++; if (a.ran) { a.ran = 0; this.stats.red++; } L = N.len[R[a.i] >> 1]; this.turns(a); }
     if (a.ne > 0) a.ne -= dt; const ml = Math.max(a.ne > 0 ? 0.55 : 0, Math.min(1.3, 0.12 + a.v * 0.3)) * dt, dl = a.latT - a.lat, go = Math.abs(dl) < ml ? dl : Math.sign(dl) * ml; a.lat += go; N.at(R, a.i, a.s, a.lat, o); a.x = o[0]; a.z = o[1]; const r = N.R[R[a.i] >> 1]; a.y = r.elev ? this.height(R[a.i], a.s) : 0;
-    let dy = Math.atan2(o[2], o[3]) - ((a.v > 0.3 || a.ne > 0) && Math.abs(dl) > 0.03 ? (Math.sign(dl) * 0.3) / (1 + a.v * 0.3) : 0) - a.yaw; if (dy > 3.1416) dy -= 6.2832; else if (dy < -3.1416) dy += 6.2832; const w = dy * Math.min(1, dt * 9); a.yaw += w; if (a.yaw > 3.1416) a.yaw -= 6.2832; else if (a.yaw < -3.1416) a.yaw += 6.2832; const le = a.type < 3 ? clamp((-w / Math.max(dt, 1e-3)) * a.v * 0.11, -0.42, 0.42) : 0; a.lean += (le - a.lean) * Math.min(1, dt * 5);
+    let dy = Math.atan2(o[2], o[3]) - ((a.v > 0.3 || a.ne > 0) && Math.abs(dl) > 0.03 ? Math.sign(dl) * Math.min(a.xoay ?? 9, 0.3 / (1 + a.v * 0.3)) : 0) - a.yaw; if (dy > 3.1416) dy -= 6.2832; else if (dy < -3.1416) dy += 6.2832; const w = dy * Math.min(1, dt * 9); a.yaw += w; if (a.yaw > 3.1416) a.yaw -= 6.2832; else if (a.yaw < -3.1416) a.yaw += 6.2832; const le = a.type < 3 ? clamp((-w / Math.max(dt, 1e-3)) * a.v * 0.11, -0.42, 0.42) : 0; a.lean += (le - a.lean) * Math.min(1, dt * 5);
     if (a.v < 0.25 && a.dwell <= 0 && a.blk && !a.red) this.jammed(a, dt); else if (a.v > 0.5) a.stuck = 0;
     if (a.blk && a.blk !== DEN && a.v < 1.2 && a.dwell <= 0 && !a.red) { a.wait += dt; if (a.wait > 1.6 + a.pace && a.honk <= 0 && d2 < 6400) this.beep(a); } else a.wait = Math.max(0, a.wait - dt);
     if (d2 < 900) this.contact(a, dt, P); if (a.alert) this.brush(a);
@@ -290,7 +296,12 @@ export class Flow {
     if (a.type < 5 && !a.blk.Q && a.blk !== DEN && a.stuck > (a.type < 3 ? 4 : 6) && !(a.ne > 0) && !(((this.tick + a.id) >> 1) % 15)) { this.vong(a, a.blk); return; } // người đứng yên giữa đường: xe máy đợi bốn giây, ô tô sáu giây, rồi lách qua, không đợi mãi
     if (a.stuck < 4 || a.force > 0 || ((this.tick + a.id) >> 1) % 15) return; let b = a, m = a; for (let j = 0; j < 24; j++) { b = b.blk; if (!b || b === DEN || !b.Q || b.me || b.v > 0.4) return; if (b.tk < m.tk) m = b; if (b === a) break; if (j === 23) { if (a.stuck < 18 || a.tk > a.blk.tk) return; m = a; } } // chuỗi dài mà không khép vòng: ai đợi lâu và tới trước thì chen
     const q = a.blk; if (q.blk === a && a.type < 3 !== q.type < 3) m = a.type < 3 ? q : a; m.force = 2.5; this.stats.force++; const l = m === a ? q : a; const was = m.gh; m.gh = m.stuck > 9 && l && l.blk === m ? l.id : 0; if (m.gh && m.gh !== was) this.stats.ghost++; if (!(l.blk === m || m.blk === l) || l.type > 2) return;
-    if (!this.trongSau(l, m)) return; const sx = Math.sin(l.yaw), sz = Math.cos(l.yaw); l.back = 1.6; l.latT = clamp(l.lat + ((m.x - l.x) * -sz + (m.z - l.z) * sx > 0 ? -0.8 : 0.8), l.lo, l.hi);
+    if (!this.trongSau(l, m) || this.nguoiSau(l)) return; const sx = Math.sin(l.yaw), sz = Math.cos(l.yaw); l.back = 1.6; l.latT = clamp(l.lat + ((m.x - l.x) * -sz + (m.z - l.z) * sx > 0 ? -0.8 : 0.8), l.lo, l.hi);
+  }
+  // Lùi thì phải ngoái lại: có ai đứng trong vệt đuôi xe sắp quét không, kể cả phần đuôi văng ra khi đánh lái (D: quãng dạt ngang, dương là sang phải). Người chơi hay khách qua đường đều tính.
+  nguoiSau(a, D = 0) {
+    const T = TY[a.type], s = Math.sin(a.yaw), c = Math.cos(a.yaw), lo = Math.min(0, D), hi = Math.max(0, D);
+    for (const w of this.walkers) { if (w.vat || Math.abs((w.y || 0) - a.y) > 1.6) continue; const dx = w.x - a.x, dz = w.z - a.z, f = dx * s + dz * c, l = dz * s - dx * c; if (f < 0 && f > -T.hl - w.r - 1.6 && Math.max(lo - l, l - hi) < T.hw + w.r + 0.3 + T.hl * 0.3) return true; } return false;
   }
   trongSau(l, m = null) { const sx = Math.sin(l.yaw), sz = Math.cos(l.yaw), hl = TY[l.type].hl; for (const z of this.agents) { if (z === l || z === m) continue; const dx = z.x - l.x, dz = z.z - l.z, f = dx * sx + dz * sz; if (f < 0 && f > -hl - 2.1 && Math.abs(dx * sz - dz * sx) < 0.75) return false; } return true; }
   // Cái ghế đổ nằm ngay trước mũi: đang chạy thì lách được, chứ dừng sát rồi thì phải chống chân lùi một bước, đánh lái vòng qua. Hai bên không còn chỗ, hay loay hoay mãi không xong, thì gạt nó vào lề.
@@ -299,7 +310,7 @@ export class Flow {
     for (const q of this.walkers) { const d = doc(q); if (d > -T.hl - 0.5 && d < T.hl + 3.2 && Math.abs((q.y || 0) - a.y) < 1.6) can.push([ngang(q), T.hw + q.r + (oto ? 0.4 : 0.2)]); } for (const b of this.agents) if (b !== a && b.v < 0.5) { const d = doc(b); if (d > -T.hl && d < T.hl + TY[b.type].hl + 1.5) can.push([ngang(b), T.hw + TY[b.type].hl * 0.5 + 0.3]); }
     let best = null, bd = 1e9; for (let l = lo; l <= a.hi + 0.01; l += 0.15) { if (can.some(([m, r]) => Math.abs(l - m) < r)) continue; const d = Math.abs(l - a.lat); if (d < bd) { bd = d; best = l; } }
     const cho = Math.round(w.x * 2) * 9973 + Math.round(w.z * 2); if (a.vw !== cho) { a.vw = cho; a.vn = 0; } a.vn++; // lùi ra vòng lại mấy lần mà vẫn vướng đúng cái ấy thì gạt nó đi
-    if (best !== null && (!w.vat || (a.stuck < 14 && a.vn < 7))) { a.neL = best; a.ne = 3 + bd * 1.5; if (this.trongSau(a)) a.back = oto ? 2.2 : 1.3; this.stats.vong = (this.stats.vong || 0) + 1; return; }
+    if (best !== null && (!w.vat || (a.stuck < 14 && a.vn < 7))) { a.neL = best; a.ne = 3 + bd * 1.5; if (this.trongSau(a) && !this.nguoiSau(a, best - a.lat)) a.back = oto ? 2.2 : 1.3; this.stats.vong = (this.stats.vong || 0) + 1; return; }
     if (!w.vat) return; const O = this.sim && this.sim.by && this.sim.by.props, m = ngang(w), b = m >= 0 ? 1 : -1; if ((a.stuck > 6 || a.vn > 6) && O && O.push && (w.lent || w.r < 0.5) && w.who !== 'xe:minh') { a.vn = 0; O.push(w.x, w.z, w.r + 0.4, -o[3] * b * 2.4, o[2] * b * 2.4, { who: `xe:${a.id}`, from: w.from }); a.stuck = 3; this.stats.gat = (this.stats.gat || 0) + 1; }
   }
   // lướt sát người: báo một tiếng; lăn vào vật rơi giữa đường: vật văng, xe khựng
