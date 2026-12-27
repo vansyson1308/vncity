@@ -31,7 +31,7 @@ if (opt.shots) {
   const out = path.resolve(opt.shots); fs.mkdirSync(out, { recursive: true });
   const server = await createServer({ root: path.resolve(new URL('..', import.meta.url).pathname), server: { port: 5199, strictPort: false }, logLevel: 'error' }); await server.listen();
   const port = server.config.server.port, addr = server.httpServer.address(), base = `http://localhost:${addr.port || port}`;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, channel: process.env.CHROME_PATH ? undefined : 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const name of list) {
     const page = await browser.newPage({ viewport: { width: 1800, height: 1000 } }); const errs = [];
     page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

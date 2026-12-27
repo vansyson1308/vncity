@@ -206,9 +206,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Bài chơi của vòng 9 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
         run: node tools/r9.mjs --anh=shots/r9 --jobs=3
-      - name: Chi tiết các ca la bàn, lịch phố, hai lượt chợ, bộ đo và bài cố ý hỏng
+      - name: Chi tiết tối mưa, các ca la bàn, lịch phố, hai lượt chợ, bộ đo và bài cố ý hỏng
         if: always()
-        run: for k in la_ban lich_pho hai_luot qc am_tinh; do cat shots/r9/$k/$k.log 2>/dev/null || echo "$k không có nhật ký"; done
+        run: for k in dem_mua la_ban lich_pho hai_luot qc am_tinh; do cat shots/r9/$k/$k.log 2>/dev/null || echo "$k không có nhật ký"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
