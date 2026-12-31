@@ -365,3 +365,37 @@ Chỉ làm sau khi R9.1 được nghiệm thu kỹ thuật. Chưa làm gì của
 | Hai người vấp cùng một chỗ | Sửa đúng chỗ ấy trước |
 | Máy mức Nhẹ có p50 trên 33,3 ms hoặc p95 trên 50 ms lúc đang đi, đủ mẫu | Khoanh đúng đoạn phố nặng |
 | Ít nhất 3 trên 4 người tự đi hết, không chỗ vấp nào lặp lại, cả hai máy đạt | Lúc ấy mới đề xuất mở rộng |
+
+## Phát hiện của vòng 10
+
+Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp). Bản cuối: `4ede2c9a49886bc5f73f285b5452006dad13e0fab249e462ca2e96ad0e3109a6` (58 tệp). Một lát cắt: đi thật vào sảnh trước chợ Đồng Xuân, giữ một đầu tấm vải cho cô bán hàng, hôm sau gặp lại đúng tấm ấy ở Hàng Ngang. Cái gì tự đặt, cái gì theo bản đồ: [vong-10/SANH-CHO.md](vong-10/SANH-CHO.md).
+
+### Bảng cho chủ repo
+
+| Nhóm | Vấn đề | Bằng chứng ở vòng 9 | Thay đổi | Kết quả bản cuối | Bài giữ lại |
+|---|---|---|---|---|---|
+| A | Vòm chợ là tấm đen, đi tới là đứng khựng | Giữ W 180 bước từ (−332,53; −1007,78): đi được 3,70 m | Ba vòm mở thật, sảnh sâu 8,5 m, tường và hình cùng đọc một mặt bằng | 55/55 đường vào, 6/6 cặp cửa, 80 đoạn tường không trùng, bốn cách nạp như nhau | `dong_xuan_r10.mjs tinh nap di_lai loi_ra`, `trong_nha_test.mjs` |
+| A | Xe máy, bản lưu cũ, đường sát chợ | | Dắt xe trong sảnh dưới 1,7 m/s, không hất người; bản lưu trúng quầy thì xích ra chỗ gần nhất | Đường 6723 lệch −2/0/+2 m: 0 chạm trên 579 điểm; bản lưu vòng 8, 9 chép nguyên mở được | `xe luu_cu luu_vong_truoc` |
+| B | Bên trong phải ra chợ ở mọi giờ | | Nắng qua vòm tính theo hướng mặt trời thật, đèn quầy khi trời tối hay mưa, tiếng xe dịu đi, mưa gõ mái tôn | Tiếng xe nền trong sảnh còn chừng một phần tư ngoài phố, đổi dần không nhảy | `am_thanh gio may_quay man_hinh` |
+| C | Người thật chứ không phải hình nộm | | Cô bán vải, chú vác hàng, chị khách, mỗi người một mã cố định | Đứng xem một phút thấy cô mở, trải, đo, gấp, trao gói mà không cần Minh | `mot_phut` |
+| D | Một việc làm bằng tay | | Giữ đầu vải: kẻ sọc hoặc hoa vuông, kéo cho căng, buông lúc nào cũng được | Chạm và phím đều trọn vẹn; tám cách bỏ dở đều êm, không cảm ơn nhầm | `vai_a vai_b vai_bo` |
+| E | Hôm sau thấy hệ quả | | Chỉ ghi lúc cô kẹp; tiệm ở Hàng Ngang treo đúng mẫu | Ba lượt cùng góc, cùng giờ, cùng hạt ra ba ảnh khác nhau; tắt mở lại vẫn đúng | `hom_sau tai_lai` |
+| F | Bài cũ đếm cứng 32 đoạn tường | `pho_co_r8.mjs cho_kin` | Đếm theo mặt bằng, thêm "một lần đăng ký", "không đoạn trùng", ép từ cả ba cửa và hai trụ | 5/5, vùng cấm sau lưng sảnh giữ nguyên | `cho_kin`, `am_tinh` (ba bản cố ý hỏng) |
+
+### Bài học
+
+1. **Chú thích nuốt mất lệnh.** *Thấy:* bài âm thanh đọc tiếng xe nền bằng 0 cả ngoài phố lẫn trong sảnh. *Giả thuyết:* máy thử không mở được âm thanh. *Bác bỏ:* bật âm thanh thật bằng `OfflineAudioContext`, tiếng mưa có số mà tiếng xe vẫn 0. *Nguyên nhân:* em thêm một chú thích `//` vào giữa dòng dài, phần sau của dòng, gồm cả lệnh phát tiếng xe, thành chú thích. ESLint không báo. Lỗi do chính vòng này sinh ra, chưa lên bản công khai. *Đổi:* dùng `/* */`, rà lại mọi dòng đã sửa. *Giữ:* `am_thanh`, nay đòi tiếng xe ngoài phố phải lớn hơn 0. *Số cuối:* 0,118 ngoài phố, 0,030 trong sảnh.
+2. **Bài kiểm xanh vì không đo được gì.** *Thấy:* bản đầu của `am_thanh` có điều kiện "không có tiếng thì bỏ qua". *Bác bỏ:* bỏ điều kiện ấy thì đỏ ngay và lộ lỗi số 1. *Đổi:* phép đo nào cũng phải chứng minh mình có đo. *Giữ:* `r.co && ngoài > 0,005`.
+3. **Lời mời bị chính Minh chắn.** *Thấy:* đứng đúng chỗ tự nhiên trước quầy thì đợi mãi không được mời. *Giả thuyết:* chị khách vắng. *Bác bỏ:* chị đang ở đó nhưng không tới được chỗ xem vì Minh đứng trên đường. *Đổi:* chị có hai chỗ đứng, chỗ nào trống thì tới. *Giữ:* `tai_lai`, `vai_a`.
+4. **Cầm được mà không buông được.** *Thấy:* trên màn chạm, đang giữ vải thì nút bàn tay biến mất. *Nguyên nhân:* nút chỉ hiện khi có lời mời. *Đổi:* đang giữ thì nút ở lại làm nút buông. *Giữ:* `man_hinh` (năm cỡ màn, 44×44, nhả ngón ngoài nút, xoay máy khi đang giữ).
+5. **Tấm vải bay một mình.** *Thấy:* màn dọc, lưng Minh sát tường thì máy quay lọt vào người, Minh ẩn đi, chỉ còn tấm vải lơ lửng. *Đổi:* lúc giữ vải máy quay nhìn qua vai. *Giữ:* `man_hinh`, `may_quay`.
+6. **Đếm bộ nhớ lấy nhầm mốc.** *Thấy:* số hình tăng từ 62 lên 69 sau ba vòng, giống rò rỉ. *Bác bỏ:* chạy tám vòng, từ vòng 2 tới vòng 8 chỉ đổi giữa 60 và 61. *Nguyên nhân:* vòng 1 các ô phố còn đang nạp lại. *Đổi:* so vòng 5 với vòng 2 và siết sai số từ 6 xuống 3. *Giữ:* `ngan_sach`.
+7. **Lỗi chỉ mắt mới thấy.** *Thấy:* trong ảnh trước/sau có "cái đầu người" trên đống kiện. *Nguyên nhân:* cuộn vải đặt lùi sau kiện và cao hơn 12 cm, lơ lửng giữa không khí; đầu cuộn sẫm màu. Không bài số nào bắt được. *Đổi:* gác hẳn lên hai kiện trên cùng. *Giữ:* chưa có bài tự động; phải xem ảnh `nap_*` và `cham_1_cua` mỗi vòng.
+8. **Đèn hắt mặt tiền lọt vào nhà.** *Thấy:* ban đêm tường lưng sảnh có vệt sáng hình vòm và sàn cháy sáng. *Nguyên nhân:* đèn hắt mặt tiền không biết có trong và ngoài. *Đổi:* đèn ấy tắt dần khi qua ngưỡng cửa. *Giữ:* `gio` (đêm mưa, 0 giờ).
+9. **Bài xanh nhưng số giây kể chuyện khác.** *Thấy:* `vai_bo` xanh cả, mà nhật ký ghi có lượt "đợi 72 giây" mới được mời. *Giả thuyết:* bài đứng sai chỗ. *Bác bỏ:* đứng đúng trước quầy ở mười thời điểm bất kỳ, có lượt đợi 74,5 giây. *Nguyên nhân:* chị khách nhận gói xong thì đi hẳn ra phố, vắng thêm tới 42 giây, không biết có người đang đợi. *Đổi:* thấy có người đợi thì chị ngoái lại; quãng vắng trôi nhanh gấp ba khi Minh ở quầy. *Giữ:* `doi_moi`, trần 30 giây. *Số cuối:* lâu nhất 16 giây trong mười lượt. Bản sửa đầu nới tay quá: ai đứng xem cách quầy 5 m cũng níu chị lại, `mot_phut` đỏ vì mất cảnh ra về, nên chỉ tính người đứng ngay ở quầy.
+
+### Nghi ngờ rồi đo, không phải lỗi
+
+- Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).
+- Xe trong dòng giao thông coi sảnh là phố tắt: 60.107 lượt xét trong 50 giây trước chợ, 0 lần cắt qua (`xe`).
+- Người chơi bị nhốt khi tới giờ dọn: sáu mốc giờ (7, 17 giờ 21, 17 giờ 45, 18, 19 giờ thứ Bảy, 0 giờ), Minh đứng yên không bị đẩy, sau đó vẫn ra vào được cả ba cửa (`gio`).

@@ -138,8 +138,8 @@ export class Cho {
   duocHoi() { const K = this.n.khach; return !this.don && !!K && !K.ve && !this.trong(GIO.trua) && this.h < GIO.don && this.h >= GIO.vai[0] + 0.25; }
   // ----- chị khách: vào bằng cửa giữa, xem vải, tránh người vác, về bằng cửa bên; có quãng vắng -----
   khach(dt) {
-    let K = this.n.khach; const { clock: c, g } = this.sim, P = g.player, mo = this.trong(GIO.vai) && !this.trong(GIO.trua) && this.h < GIO.don - 0.1 && this.h > GIO.vai[0] + 0.3; this.vang = Math.max(0, this.vang - dt * (this.gan(P, 9) ? 3 : 1)); // có người đứng đợi ở quầy thì chị vào sớm hơn
-    const doi = !this.don && this.gan(P, 6) && this.yen > 0.4 && !(this.noi.moi > c.play - 40);
+    let K = this.n.khach; const { clock: c, g } = this.sim, P = g.player, mo = this.trong(GIO.vai) && !this.trong(GIO.trua) && this.h < GIO.don - 0.1 && this.h > GIO.vai[0] + 0.3; this.vang = Math.max(0, this.vang - dt * (this.gan(P, 4.6) ? 3 : 1)); // có người đứng đợi ở quầy thì chị vào sớm hơn
+    const doi = !this.don && this.gan(P, 4.6) && this.yen > 0.4 && !(this.noi.moi > c.play - 40);
     if (!K) { if (mo && !this.don && !this.gd && this.vang <= 0) { K = this.goi('khach', 1.6, -7.5, choHuong(Math.PI)); this.toi(K, [[0.9, -1.4], [0.9, 1.2], DOI], 1.05, { quay: choHuong(Math.PI * 0.8) }); } return; }
     if (this.khachDi > 0 && !this.gd && (this.khachDi -= dt) <= 0) this.khachDi = 0; const di = !mo || (this.khachDi === 0 && this.khachDiR); if (this.khachDi > 0) this.khachDiR = 1;
     if (di && !K.ve && !this.gd) { K.ve = 1; this.khachDiR = 0; this.khachDi = 0; const [u, d] = choTrong(K.x, K.z); this.toi(K, [...(d > 2.6 ? [[Math.max(u, 5), 4], [12.6, 3.6]] : []), [13.6, 1.2], [13.6, -1.6], [20, -4.4], [34, -4.4]], 1.15); this.ghi('khach', 've'); }

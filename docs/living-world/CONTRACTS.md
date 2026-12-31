@@ -71,6 +71,15 @@ Ai phát gì: xe của mình → `coi`, `va`, `bat_nuoc`; dòng xe → `coi_xe`,
 - `sim.by.shop.at(x, z)` → `{ id, kind, open, stock, owner }`. Tiền: `sim.pay(±đồng)`.
 - Xe trong dòng (`traffic.agents`): `traffic.hazard(x, z, r, giây)` để cả dòng né một chỗ.
 
+## Sảnh chợ Đồng Xuân: `sim.by.cho`
+
+- Mặt bằng ở một chỗ: `DONG_XUAN` trong `world/landmarks/mat_bang.js` (ba vòm, khối đặc, quầy). Mô hình, khối tạm, tường đi, la bàn, bóng nắng đều đọc nó. Đổi mặt bằng thì chạy `dong_xuan_r10.mjs tinh am_tinh nap`.
+- Toạ độ trong sảnh: `choTrong(x, z)` ra `[u, d]`, `choRa(u, d)` ngược lại, `trongSanh(x, z, mép)` (`world/cho.js`).
+- Giờ giấc ở `GIO`, tiệm ở Hàng Ngang ở `TIEM` (`sim/cho.js`). Không đọc giờ chợ đêm.
+- `cho.don = { m, ngay, gio } | null` là kết quả duy nhất được lưu (`hn-life-v1` → `p.cho`). **Chỉ `kep()` được ghi.** Bài kiểm chỉ đọc.
+- Sự kiện `kep_mau` `{ who: 'minh', to: 's:cho_khach', mau: 1|2 }`. Hai người nhớ qua `Memory.learn(id, 'giu_vai')`.
+- Lời mời là hai offer `vai_1`, `vai_2`, kiểu `giu_vai`. Đang giữ thì `player.giuMat` có giá trị: máy quay nhìn qua vai, nút ✋ thành nút buông.
+
 ## Lưu
 
 Ngăn riêng `hn-life-v1` trong localStorage, tách khỏi `hn-save-v2` (hộ chiếu, truyện). Mỗi hệ một ngăn con qua `save()/load()`; ngăn hỏng thì bỏ riêng ngăn ấy. Chỉ lưu phần khác đi vì người chơi. Không lưu lý lịch: tính lại được.
