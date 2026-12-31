@@ -368,14 +368,14 @@ Chỉ làm sau khi R9.1 được nghiệm thu kỹ thuật. Chưa làm gì của
 
 ## Phát hiện của vòng 10
 
-Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp). Bản cuối: `4ede2c9a49886bc5f73f285b5452006dad13e0fab249e462ca2e96ad0e3109a6` (58 tệp). Một lát cắt: đi thật vào sảnh trước chợ Đồng Xuân, giữ một đầu tấm vải cho cô bán hàng, hôm sau gặp lại đúng tấm ấy ở Hàng Ngang. Cái gì tự đặt, cái gì theo bản đồ: [vong-10/SANH-CHO.md](vong-10/SANH-CHO.md).
+Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp). Bản cuối: `b2b6119dfe50cc2e2970d1dba59241bb9523d8f80f491f0c5d0c099ecad748a8` (58 tệp). Một lát cắt: đi thật vào sảnh trước chợ Đồng Xuân, giữ một đầu tấm vải cho cô bán hàng, hôm sau gặp lại đúng tấm ấy ở Hàng Ngang. Cái gì tự đặt, cái gì theo bản đồ: [vong-10/SANH-CHO.md](vong-10/SANH-CHO.md).
 
 ### Bảng cho chủ repo
 
 | Nhóm | Vấn đề | Bằng chứng ở vòng 9 | Thay đổi | Kết quả bản cuối | Bài giữ lại |
 |---|---|---|---|---|---|
 | A | Vòm chợ là tấm đen, đi tới là đứng khựng | Giữ W 180 bước từ (−332,53; −1007,78): đi được 3,70 m | Ba vòm mở thật, sảnh sâu 8,5 m, tường và hình cùng đọc một mặt bằng | 55/55 đường vào, 6/6 cặp cửa, 80 đoạn tường không trùng, bốn cách nạp như nhau | `dong_xuan_r10.mjs tinh nap di_lai loi_ra`, `trong_nha_test.mjs` |
-| A | Xe máy, bản lưu cũ, đường sát chợ | | Dắt xe trong sảnh dưới 1,7 m/s, không hất người; bản lưu trúng quầy thì xích ra chỗ gần nhất | Đường 6723 lệch −2/0/+2 m: 0 chạm trên 579 điểm; bản lưu vòng 8, 9 chép nguyên mở được | `xe luu_cu luu_vong_truoc` |
+| A | Xe máy, bản lưu cũ, đường sát chợ | | Dắt xe trong sảnh chừng 1,5 m/s, không hất người; bản lưu trúng quầy thì xích ra chỗ gần nhất | Đường 6723 lệch −2/0/+2 m: 0 chạm trên 579 điểm; bản lưu vòng 8, 9 chép nguyên mở được | `xe luu_cu luu_vong_truoc` |
 | B | Bên trong phải ra chợ ở mọi giờ | | Nắng qua vòm tính theo hướng mặt trời thật, đèn quầy khi trời tối hay mưa, tiếng xe dịu đi, mưa gõ mái tôn | Tiếng xe nền trong sảnh còn chừng một phần tư ngoài phố, đổi dần không nhảy | `am_thanh gio may_quay man_hinh` |
 | C | Người thật chứ không phải hình nộm | | Cô bán vải, chú vác hàng, chị khách, mỗi người một mã cố định | Đứng xem một phút thấy cô mở, trải, đo, gấp, trao gói mà không cần Minh | `mot_phut` |
 | D | Một việc làm bằng tay | | Giữ đầu vải: kẻ sọc hoặc hoa vuông, kéo cho căng, buông lúc nào cũng được | Chạm và phím đều trọn vẹn; tám cách bỏ dở đều êm, không cảm ơn nhầm | `vai_a vai_b vai_bo` |
@@ -395,6 +395,8 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 9. **Bài xanh nhưng số giây kể chuyện khác.** *Thấy:* `vai_bo` xanh cả, mà nhật ký ghi có lượt "đợi 72 giây" mới được mời. *Giả thuyết:* bài đứng sai chỗ. *Bác bỏ:* đứng đúng trước quầy ở mười thời điểm bất kỳ, có lượt đợi 74,5 giây. *Nguyên nhân:* chị khách nhận gói xong thì đi hẳn ra phố, vắng thêm tới 42 giây, không biết có người đang đợi. *Đổi:* thấy có người đợi thì chị ngoái lại; quãng vắng trôi nhanh gấp ba khi Minh ở quầy. *Giữ:* `doi_moi`, trần 30 giây. *Số cuối:* lâu nhất 16 giây trong mười lượt. Bản sửa đầu nới tay quá: ai đứng xem cách quầy 5 m cũng níu chị lại, `mot_phut` đỏ vì mất cảnh ra về, nên chỉ tính người đứng ngay ở quầy.
 
 10. **Xanh ở máy này, đỏ trên GitHub.** *Thấy:* lượt CI đầu (`5f6fd7e`) bốn ca `di_lai`, `tai_lai`, `gio`, `man_hinh` đỏ vì trang không mở xong trong 90 giây, 19 ca kia xanh. *Giả thuyết:* máy chậm. *Bác bỏ:* ép hai nhân, vẫn mở xong. *Nguyên nhân:* ba tiến trình cùng mở ba, bốn trang một lúc; ép một nhân thì tái hiện đúng lỗi, ba ca không ca nào mở nổi trang. *Đổi:* mỗi ca mở tối đa hai trang (`tung`), CI chạy hai tiến trình. Không nâng trần 90 giây, không chạy lại lấy may. *Giữ:* trang nào mở quá 45 giây thì ghi vào nhật ký. *Số cuối:* vẫn một nhân ấy, xanh cả ba, trang chậm nhất 57 giây.
+
+11. **Vượt trần ở góc ngoài cửa.** *Thấy:* so 82 góc, `cho_cua` mức Nhẹ thêm 21.145 tam giác, trần 20.000. *Giả thuyết:* do người qua đường. *Bác bỏ:* ghép cặp 14 thời điểm vẫn có lúc thêm hơn 22.000 ở `cho_cua` và `cho_ket`. *Nguyên nhân:* hàng hoá 12.667 tam giác vẽ đủ cả khi đứng ngoài phố, gồm hai kệ áp lưng tường mặt tiền mà ngoài phố không nhìn tới. *Đổi:* bỏ mặt khuất trong chồng vải, sau kiện; bớt cạnh của nón, rổ, bát; hàng trên hai kệ ấy và lõi giấy của cuộn vải thành lưới riêng, chỉ vẽ khi máy quay trong hoặc sát cửa. Không bỏ món nào, không bớt người, không nới trần. Có thử cuộn vải sáu cạnh, nhìn gần thấy góc cạnh nên trả lại bảy. *Số cuối:* từ ngoài phố còn 8.403; trung vị cặp cao nhất 16.772. Một trong 56 cặp còn chạm 21.668, đúng lúc có thêm người đi ngang.
 
 ### Nghi ngờ rồi đo, không phải lỗi
 
