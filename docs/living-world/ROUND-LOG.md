@@ -396,10 +396,49 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 
 10. **Xanh ở máy này, đỏ trên GitHub, và lần sửa đầu chưa đủ.** *Thấy:* lượt CI đầu (`5f6fd7e`) bốn ca đỏ vì trang không mở xong trong 90 giây, 19 ca kia xanh. *Giả thuyết 1:* mở quá nhiều trang một lúc. Ép một nhân thì tái hiện được, giới hạn hai trang mỗi ca thì hết. *Bác bỏ một phần:* lượt CI sau (`d84943e`) vẫn đỏ một ca, `mot_phut`, dù chỉ còn hai tiến trình. *Thấy tiếp:* `hom_sau` chạy ngay cạnh trong cả hai lượt, và chậm hơn máy này bốn lần trong khi ca khác chậm hai lần. *Nguyên nhân:* để máy quay đứng yên, `hom_sau` vẽ thật 72 khung mỗi trang; không có GPU thì mỗi khung chiếm hết các nhân. *Đổi:* bước mà không vẽ, chỉ vẽ mấy khung cuối để chụp; giữ cả giới hạn hai trang (`tung`), CI hai tiến trình. Không nâng trần 90 giây, không chạy lại lấy may. *Giữ:* trang nào mở quá 45 giây thì ghi vào nhật ký. *Số cuối:* hai nhân, `hom_sau` từ 118 xuống 47 giây, ca chạy cạnh từ 62 xuống 25 giây, vẫn 21/21 mục và ba ảnh như cũ.
 
-11. **Vượt trần ở góc ngoài cửa.** *Thấy:* so 82 góc, `cho_cua` mức Nhẹ thêm 21.145 tam giác, trần 20.000. *Giả thuyết:* do người qua đường. *Bác bỏ:* ghép cặp 14 thời điểm vẫn có lúc thêm hơn 22.000 ở `cho_cua` và `cho_ket`. *Nguyên nhân:* hàng hoá 12.667 tam giác vẽ đủ cả khi đứng ngoài phố, gồm hai kệ áp lưng tường mặt tiền mà ngoài phố không nhìn tới. *Đổi:* bỏ mặt khuất trong chồng vải, sau kiện; bớt cạnh của nón, rổ, bát; hàng trên hai kệ ấy và lõi giấy của cuộn vải thành lưới riêng, chỉ vẽ khi máy quay trong hoặc sát cửa. Không bỏ món nào, không bớt người, không nới trần. Có thử cuộn vải sáu cạnh, nhìn gần thấy góc cạnh nên trả lại bảy. *Số cuối:* từ ngoài phố còn 8.403; trung vị cặp cao nhất 16.772. Còn 3 trong 56 cặp vượt 20.000, cả ba ở `cho_cua`, cao nhất 21.668; ở góc ấy riêng bản cũ đã tự dao động từ 144.538 tới 163.163 vì người qua lại.
+11. **Vượt trần ở góc ngoài cửa.** *Thấy:* so 82 góc, `cho_cua` mức Nhẹ thêm 21.145 tam giác, trần 20.000. *Giả thuyết:* do người qua đường. *Bác bỏ:* ghép cặp 14 thời điểm vẫn có lúc thêm hơn 22.000 ở `cho_cua` và `cho_ket`. *Nguyên nhân:* hàng hoá 12.667 tam giác vẽ đủ cả khi đứng ngoài phố, gồm hai kệ áp lưng tường mặt tiền mà ngoài phố không nhìn tới. *Đổi:* bỏ mặt khuất trong chồng vải, sau kiện; bớt cạnh của nón, rổ, bát; hàng trên hai kệ ấy và lõi giấy của cuộn vải thành lưới riêng, chỉ vẽ khi máy quay trong hoặc sát cửa. Không bỏ món nào, không bớt người, không nới trần. Có thử cuộn vải sáu cạnh, nhìn gần thấy góc cạnh nên trả lại bảy. *Số cuối:* từ ngoài phố còn 8.403; trung vị cặp cao nhất 16.772. Còn 3 trong 56 cặp vượt 20.000, cả ba ở `cho_cua`, cao nhất 21.668; ở góc ấy riêng bản cũ đã tự dao động từ 144.538 tới 163.163 vì người qua lại. So lại đủ 82 góc cả hai mức: `cho_cua` còn thêm 17.849, không góc nào vượt.
 
 ### Nghi ngờ rồi đo, không phải lỗi
 
 - Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).
 - Xe trong dòng giao thông coi sảnh là phố tắt: 60.107 lượt xét trong 50 giây trước chợ, 0 lần cắt qua (`xe`).
 - Người chơi bị nhốt khi tới giờ dọn: sáu mốc giờ (7, 17 giờ 21, 17 giờ 45, 18, 19 giờ thứ Bảy, 0 giờ), Minh đứng yên không bị đẩy, sau đó vẫn ra vào được cả ba cửa (`gio`).
+
+### Lệnh đã chạy trên bản cuối
+
+Một máy 4 nhân, Node v22.24.0, Chromium với SwiftShader, bản `b2b6119d…`. Sau cùng chạy `npm ci`, `npm run build` lại từ đầu: giống hệt từng tệp.
+
+| Lệnh | Kết quả | Giây |
+|---|---|---|
+| `dong_xuan_r10.mjs --jobs=3`, hạt 20011 | 23/23 ca | 349 |
+| như trên, 12 ca dễ sai, hạt 31 và 77 | 12/12, 12/12 | 211, 223 |
+| `lint`, `ban_dung.mjs`, `luong_ci.mjs`, `studio`, `loi_duong.mjs`, `qc_r8.mjs`, `qc_bo_ho.mjs`, `physics` | đạt | từ 5 trở xuống |
+| `reach`, `moc_test.mjs`, `xuong_xe_test.mjs`, `trong_nha_test.mjs` | đạt | 7, 8, 20, 2 |
+| `npm test`, `story`, `life`, `accept` | đạt | 86, 99, 94, 265 |
+| `bo_ho_r7.mjs` | đạt | 606 |
+| `pho_co_r8.mjs --jobs=3` | đạt cả | 377 |
+| `r9.mjs --jobs=3` | đạt cả | 424 |
+| `xe_cho.mjs ep duoi rao`, hạt 20011, 31, 77 | đạt | 106 |
+
+Sau lượt 23 ca chỉ đổi cách ca `hom_sau` chờ máy quay đứng yên; ca ấy chạy lại, 21/21 mục. CI trên `4028f0c` xanh cả, kể cả `cho-dong-xuan`. Không chạy: điện thoại thật, trình duyệt khác Chromium.
+
+### Ba kết luận
+
+1. **Chất lượng kỹ thuật: đạt ở máy dựng và CI.** Từ trang trắng, bằng nút và phím thật: đi vào, giữ vải, ra vòm khác, về hồ. Phần hôm sau kiểm riêng: đổi giờ bằng nút của game, nhưng chỗ đứng ở Hàng Ngang do bài bày sẵn. Đủ 82 góc trong trần cả hai mức. Còn một chỗ sát: `cho_cua` mức Nhẹ có 3 trong 14 thời điểm thêm hơn 20.000 tam giác, cao nhất 21.668.
+2. **Người mới trên điện thoại: chưa đo.** Màn 390×844 giả lập đi hết hành trình chạm, nhưng đó không phải điện thoại, và máy chơi biết trước phải làm gì.
+3. **Người chơi có nhận ra việc mình làm vào hôm sau không: chưa đo.** Kỹ thuật thì đúng tấm vải, đúng tiệm, đúng ngày. Tấm hoa vuông nổi rõ ở cửa tiệm; tấm kẻ sọc sáng màu, nhìn thoáng qua dễ lẫn với hàng treo phía sau, nên hỏi riêng theo mẫu.
+
+## Việc còn lại sau vòng 10
+
+| Mức | Việc | Ở đâu |
+|---|---|---|
+| **Cao** | Hai vòng liền chưa có số máy thật và người mới | [vong-10/CHOI-THU.md](vong-10/CHOI-THU.md) |
+| Vừa | Chưa biết tấm kẻ sọc có đủ nổi ở Hàng Ngang không | `TIEM` trong `sim/cho.js` |
+| Nhẹ | 14 cột sáng chỉ đường ngoài tuyến còn đứng sai chỗ | `tools/mau/moc_can_xem.json` |
+| Nhẹ | Lỗi vật lơ lửng chưa có bài tự động | ảnh `nap_*`, `cham_1_cua` |
+
+## Đề xuất cho vòng 11
+
+**Cho bốn người chơi đúng chuyến này trên hai điện thoại, rồi chỉ sửa chỗ có từ hai người vấp trở lên.** Chưa làm gì của vòng này.
+
+Vì sao: mọi bài máy đều xanh, còn cả ba câu hỏi về người vẫn để trống từ vòng 9. Bài máy cũng đã cho thấy giới hạn của nó: bộ `vai_bo` xanh trong khi có lượt phải đứng đợi hơn 70 giây. Thêm nội dung lúc này là thêm thứ chưa ai kiểm. Cách làm và mốc ở [vong-10/CHOI-THU.md](vong-10/CHOI-THU.md).

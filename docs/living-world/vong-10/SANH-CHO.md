@@ -21,6 +21,7 @@ Gốc ở giữa mặt tiền, `u` dọc mặt tiền, `d` tính từ mép cửa
 | Ba vòm | u = −13,75 / 0 / 13,75 m, rộng 5 / 6 / 5 m, tường dày 1,2 m |
 | Trong sảnh | 40 × 7,3 m, trần 10 m |
 | Tường va chạm | 80 đoạn, đăng ký một lần, dùng chung cho mô hình thật và khối tạm |
+| Hàng hoá | 8.403 tam giác vẽ mọi lúc sảnh trong tầm mắt; thêm 2.677 của hai kệ áp lưng tường mặt tiền và lõi cuộn vải, chỉ vẽ khi máy quay trong sảnh hoặc cách mặt tiền dưới 4 m |
 | Lối dọc sảnh | đi được suốt giữa ba vòm, rộng hơn 2 m sau khi bày hàng |
 
 ## Giữ đầu vải

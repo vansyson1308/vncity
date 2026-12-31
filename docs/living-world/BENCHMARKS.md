@@ -256,3 +256,48 @@ Hai góc phố chỉ còn cách trần chừng 6.000 tam giác ở thời điể
 | Tìm lối la bàn | | lần đầu 44 tới 47 ms gồm dựng lưới, các lần sau lâu nhất 1,8 ms |
 
 Lệnh: `node tools/do_loi.mjs` cho la bàn; `node tools/ho_guom_check.mjs anh <thư mục> --dist=<bản> --q=low|high --vang=nguoi` rồi `node tools/so_goc.mjs <thư mục log> low|high`; `do_nguoi.mjs`, `vao_choi.mjs`, `do_cpu.mjs` như vòng 8.
+
+## Vòng 10: đi vào chợ Đồng Xuân (31/12/2026)
+
+Vòng 9 `690fd448…` so với vòng 10 `b2b6119d…`, đều là bản cuối của mỗi vòng. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-10/so-do.json](vong-10/so-do.json).
+
+82 góc cũ, một thời điểm mỗi góc. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
+
+| Cách đo | Tăng tam giác nhiều nhất | Tăng lệnh nhiều nhất | Tổng 82 góc |
+|---|---|---|---|
+| Nhẹ, cảnh không người | `cho_cua` +9.749 | +2 | 5.666, 10.847.869 → 5.682, 10.895.167 |
+| Nhẹ, cả khung | `cho_cua` +17.849 | +2 | 7.671, 14.522.456 → 7.684, 14.603.179 |
+| Đẹp có bóng, cảnh không người | `cho_cua` +11.089 | +3 | 17.354, 36.409.868 → 17.370, 36.473.784 |
+| Đẹp có bóng, cả khung | `cho_cua` +22.199 | +3 | 21.186, 51.570.490 → 21.177, 51.519.066 |
+
+Bốn góc gần chợ, 14 thời điểm mỗi bản, ghép cặp cùng thời điểm:
+
+| Góc | Trung vị vòng 9 → vòng 10 | Mức tăng giữa | Cặp tăng nhiều nhất |
+|---|---|---|---|
+| `cho_cua`, Nhẹ | 153.569 → 166.646 | +16.503 | **+21.668** |
+| `cho_ket`, Nhẹ | 141.243 → 156.988 | +16.772 | +19.366 |
+| `dong_xuan`, Nhẹ | 215.233 → 225.800 | +10.230 | +17.329 |
+| `dong_xuan_ve`, Nhẹ | 140.461 → 150.430 | +11.174 | +15.130 |
+| `cho_cua`, Đẹp | 734.945 → 771.798 | +35.695 | +52.641 |
+| `cho_ket`, Đẹp | 820.098 → 838.951 | +26.093 | +35.355 |
+
+Ba trong 56 cặp mức Nhẹ vượt 20.000, đều ở `cho_cua`. Riêng bản vòng 9 ở góc ấy đã tự dao động từ 144.538 tới 163.163 vì người qua lại. Phần vòng này thêm vào, không kể người qua đường, là 9.749; còn lại là ba người của chợ và người đi ngang. **Góc này sát trần, vòng sau thêm đồ trước chợ thì phải bớt chỗ khác.**
+
+Bảy góc mới trong và ngoài cửa sảnh không có gì để so, vì vòng 9 chỗ đó là khối đặc. Trần tuyệt đối đặt theo góc phố đông đã có:
+
+| Mức | Góc nặng nhất | Trần |
+|---|---|---|
+| Nhẹ | 99 lệnh (`ngoai_nhin_vao`); 158.986 tam giác (`trong_nhin_ra`) | 150; 330.000 |
+| Đẹp | 289 lệnh (`ngoai_nhin_vao`); 821.078 tam giác (`doc_sanh_trai`) | 330; 1.120.000 |
+
+| Mục | Vòng 9 | Vòng 10 | Trần |
+|---|---|---|---|
+| Tải cả bản dựng, nén gzip | 3.436.418 byte | 3.460.627 byte (+23,6 KiB) | +150 KiB |
+| Tới lúc điều khiển được, Nhẹ 390×844, trung vị 5 lượt xen kẽ | 10.654 ms | 11.145 ms (+4,6%) | +10% |
+| Tới lúc điều khiển được, Đẹp 1280×720, trung vị 3 lượt xen kẽ | 13.624 ms | 14.004 ms (+2,8%) | +10% |
+| Năm vòng ra vào và đi xa, mức Nhẹ: hình; ảnh; tường; vật trong cảnh | | 63, 71, 70, 71, 70; 27; 80; 133 | không tăng |
+| Như trên, mức Đẹp | | 255, 267, 260, 267, 262; 42; 80; 133 | không tăng |
+| Tiếng xe nền, ngoài phố → trong sảnh | | 0,1185 → 0,0298 | |
+| Tiếng mưa đường; mưa gõ mái tôn trong sảnh | | 0,34 → 0,17; 0,36 | |
+
+Lệnh: `ho_guom_check.mjs anh … --vang=nguoi` rồi `so_goc.mjs` (công cụ này tách khung có bóng và không bóng, đừng so thẳng cột `calls`); `do_nguoi.mjs`, `vao_choi.mjs` như vòng 9; `dong_xuan_r10.mjs ngan_sach am_thanh`, thêm `--q=high` cho mức Đẹp.

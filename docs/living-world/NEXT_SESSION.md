@@ -31,6 +31,7 @@ Sảnh trước chợ Đồng Xuân (vòng 10): `node tools/dong_xuan_r10.mjs --
 - **Đừng thêm chú thích `//` vào giữa một dòng dài.** Mọi lệnh sau nó thành chú thích, ESLint không báo. Vòng 10 mất tiếng xe nền vì vậy. Dùng `/* */`.
 - **"Không đo được thì bỏ qua" là bài kiểm không tồn tại.** Bắt phép đo chứng minh nó có đo (tiếng ngoài phố > 0, số mẫu > 0).
 - **Trong bài kiểm, chờ máy quay hay người đứng yên thì để `__norender = true`.** Vẽ bằng CPU chiếm hết các nhân, bài chạy cạnh hết giờ mở trang mà bài gây ra thì vẫn xanh.
+- **So góc thì dùng `tools/so_goc.mjs`.** Mức Đẹp vẽ bóng cách khung, so thẳng cột `calls`, `tris` sẽ ra lệch giả tới 300.000 tam giác.
 - **Đang có bài chạy thì đừng dựng đè lên `dist`.** Chép bản cần kiểm ra chỗ khác rồi trỏ `DIST=` vào đó.
 - **Sửa cách lái ở gần người thì đo khoảng hở, xét cả đuôi xe.** Thân xe xoay quanh tâm nên dạt ra xa vẫn có thể văng đuôi vào người. Chạy `node tools/xe_cho.mjs ep duoi` rồi `node tools/pho_co_r8.mjs oto_vong` với vài hạt.
 - **Công cụ mới mở trình duyệt thì ghi `channel: 'chromium'`.** Để mặc định, CI chạy `chrome-headless-shell`, và từ lúc game khóa được con trỏ thì trang chậm đi nhiều lần. Muốn dựng lại: `CHROME_PATH=` trỏ vào bản rút gọn ấy.
