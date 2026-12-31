@@ -394,6 +394,8 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 8. **Đèn hắt mặt tiền lọt vào nhà.** *Thấy:* ban đêm tường lưng sảnh có vệt sáng hình vòm và sàn cháy sáng. *Nguyên nhân:* đèn hắt mặt tiền không biết có trong và ngoài. *Đổi:* đèn ấy tắt dần khi qua ngưỡng cửa. *Giữ:* `gio` (đêm mưa, 0 giờ).
 9. **Bài xanh nhưng số giây kể chuyện khác.** *Thấy:* `vai_bo` xanh cả, mà nhật ký ghi có lượt "đợi 72 giây" mới được mời. *Giả thuyết:* bài đứng sai chỗ. *Bác bỏ:* đứng đúng trước quầy ở mười thời điểm bất kỳ, có lượt đợi 74,5 giây. *Nguyên nhân:* chị khách nhận gói xong thì đi hẳn ra phố, vắng thêm tới 42 giây, không biết có người đang đợi. *Đổi:* thấy có người đợi thì chị ngoái lại; quãng vắng trôi nhanh gấp ba khi Minh ở quầy. *Giữ:* `doi_moi`, trần 30 giây. *Số cuối:* lâu nhất 16 giây trong mười lượt. Bản sửa đầu nới tay quá: ai đứng xem cách quầy 5 m cũng níu chị lại, `mot_phut` đỏ vì mất cảnh ra về, nên chỉ tính người đứng ngay ở quầy.
 
+10. **Xanh ở máy này, đỏ trên GitHub.** *Thấy:* lượt CI đầu (`5f6fd7e`) bốn ca `di_lai`, `tai_lai`, `gio`, `man_hinh` đỏ vì trang không mở xong trong 90 giây, 19 ca kia xanh. *Giả thuyết:* máy chậm. *Bác bỏ:* ép hai nhân, vẫn mở xong. *Nguyên nhân:* ba tiến trình cùng mở ba, bốn trang một lúc; ép một nhân thì tái hiện đúng lỗi, ba ca không ca nào mở nổi trang. *Đổi:* mỗi ca mở tối đa hai trang (`tung`), CI chạy hai tiến trình. Không nâng trần 90 giây, không chạy lại lấy may. *Giữ:* trang nào mở quá 45 giây thì ghi vào nhật ký. *Số cuối:* vẫn một nhân ấy, xanh cả ba, trang chậm nhất 57 giây.
+
 ### Nghi ngờ rồi đo, không phải lỗi
 
 - Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).

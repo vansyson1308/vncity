@@ -19,7 +19,7 @@ export async function openGame(q, { w = 960, h = 540, touch = false, kho = null,
   }, HAT);
   if (mang) await mang(page);
   if (kho) await page.addInitScript((k) => { if (!localStorage.getItem('hn-save-v2')) for (const a in k) localStorage.setItem(a, k[a]); }, kho); // kho: mở như người chơi thật với bản lưu này, không ?shot, không ?fresh
-  const ts = new URLSearchParams(q), md = Object.entries({ lang: 'vi', dpr: '1', q: 'medium' }).filter(([k]) => !ts.has(k)).map(([k, v]) => `${k}=${v}`); /* game đọc giá trị đầu tiên của mỗi tham số, nên mặc định chỉ thêm khi bài thử không tự đặt */ await page.goto(`${url}?${[...(kho ? [] : ['shot', 'fresh']), ...md, q].filter(Boolean).join('&')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); await page.evaluate(() => window.__freeze());
+  const ts = new URLSearchParams(q), md = Object.entries({ lang: 'vi', dpr: '1', q: 'medium' }).filter(([k]) => !ts.has(k)).map(([k, v]) => `${k}=${v}`); /* game đọc giá trị đầu tiên của mỗi tham số, nên mặc định chỉ thêm khi bài thử không tự đặt */ const t0 = Date.now(); await page.goto(`${url}?${[...(kho ? [] : ['shot', 'fresh']), ...md, q].filter(Boolean).join('&')}`); await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000 }); if (Date.now() - t0 > 45000) console.log(`  (mở trang mất ${((Date.now() - t0) / 1000).toFixed(0)} giây, trần 90: máy đang quá tải?)`); await page.evaluate(() => window.__freeze());
   return { page, errs, close };
 }
 export const save = async (fs, page, file, fn, arg) => { const d = await page.evaluate(fn, arg); fs.writeFileSync(file, Buffer.from(d.split(',')[1], 'base64')); };

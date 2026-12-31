@@ -248,7 +248,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - name: Bài chơi của vòng 10 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
-        run: node tools/dong_xuan_r10.mjs --anh=shots/r10 --jobs=3
+        run: node tools/dong_xuan_r10.mjs --anh=shots/r10 --jobs=2
       - name: Chi tiết hai hành trình, bản lưu, ngân sách và bài cố ý hỏng
         if: always()
         run: for k in hanh_trinh_cham hanh_trinh_phim hom_sau luu_vong_truoc ngan_sach am_tinh; do cat shots/r10/$k/$k.log 2>/dev/null || echo "$k không có nhật ký"; done
