@@ -215,9 +215,52 @@ jobs:
           name: hanh-trinh-vong-9
           path: web/shots/r9/
           if-no-files-found: ignore
+  # Vòng 10: đi xuyên sảnh chợ, giữ đầu vải, hôm sau gặp lại ở Hàng Ngang, bản lưu cũ, ngân sách vẽ và ba bản cố ý hỏng
+  cho-dong-xuan:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ban-dung
+          path: web/dist
+      - name: Đúng bản đã dựng (lệch mã băm thì dừng ở đây)
+        env:
+          BAM: ${{ needs.build.outputs.bam }}
+        run: |
+          mkdir -p shots/r10
+          node tools/ban_dung.mjs dist | tee shots/r10/ban_dung.json
+          test -n "$BAM" && grep -q "\"bam\":\"$BAM\"" shots/r10/ban_dung.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Bài chơi của vòng 10 (hỏng thì có ảnh, log, số liệu của từng bài trong gói tải về)
+        run: node tools/dong_xuan_r10.mjs --anh=shots/r10 --jobs=3
+      - name: Chi tiết hai hành trình, bản lưu, ngân sách và bài cố ý hỏng
+        if: always()
+        run: for k in hanh_trinh_cham hanh_trinh_phim hom_sau luu_vong_truoc ngan_sach am_tinh; do cat shots/r10/$k/$k.log 2>/dev/null || echo "$k không có nhật ký"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cho-dong-xuan-vong-10
+          path: web/shots/r10/
+          if-no-files-found: ignore
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [build, bo-ho, pho-co, hanh-trinh]
+    needs: [build, bo-ho, pho-co, hanh-trinh, cho-dong-xuan]
     runs-on: ubuntu-24.04
     environment:
       name: github-pages

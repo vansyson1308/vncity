@@ -1,0 +1,13 @@
+{
+ "ghi_chu": "Chép nguyên localStorage sau khi chơi bản vòng 8 (55452eb0…) và vòng 9 (690fd448…) dựng lại từ git: ba dấu, tiền 100.000, đứng trước cửa chợ, rồi lưu. Đừng sửa tay.",
+ "r8": {
+  "hn-save-v2": "{\"visited\":[\"cau_the_huc\",\"o_quan_chuong\",\"cho_dong_xuan\"],\"money\":100000,\"rides\":1,\"flags\":{\"g_bike\":1,\"g_first\":1,\"story\":{\"v\":1,\"ch\":0,\"got\":{},\"seen\":{\"mo\":1},\"hint\":{},\"miss\":{},\"tea\":{}},\"pos\":[-331,-1008.4,0.4],\"hours\":10.04,\"dow\":2,\"day\":9,\"hn-save-v2\":\"{\\\"visited\\\":[\\\"thap_but_dai_nghien\\\",\\\"cau_the_huc\\\",\\\"den_ngoc_son\\\"],\\\"money\\\":73000,\\\"rides\\\":1,\\\"flags\\\":{\\\"g_bike\\\":1,\\\"g_food\\\":1,\\\"g_fare\\\":1}}\",\"g_food\":1,\"g_fare\":1,\"xe\":[-329.99,-1008.83,0.4],\"g_stamp3\":1}}",
+  "hn-life-v1": "{\"v\":1,\"p\":{\"nho\":{},\"bike\":{},\"props\":{\"l\":[],\"n\":[]},\"mind\":{\"m\":{},\"s\":{},\"t\":{\"n\":0,\"l\":[]}},\"shop\":{\"r\":{},\"tr\":[9,\"33333333333-------------\",\"\"],\"tui\":[0,0,[]],\"xe\":{},\"toc\":-99,\"dem\":[-1,0]},\"talk\":{\"v\":1,\"so\":[]},\"tales\":{\"c\":{\"v\":1,\"xong\":{},\"loi\":{},\"dang\":null},\"vai\":{},\"tin\":{},\"vat\":[],\"hen\":[],\"no\":{},\"choi\":15},\"duongdi\":{\"d\":\"-268 -820 1 268 -123 1 -331 -65 1\",\"n\":[],\"g\":null}}}",
+  "hn-lang": "vi"
+ },
+ "r9": {
+  "hn-save-v2": "{\"visited\":[\"cau_the_huc\",\"o_quan_chuong\",\"cho_dong_xuan\"],\"money\":100000,\"rides\":1,\"flags\":{\"g_bike\":1,\"g_first\":1,\"story\":{\"v\":1,\"ch\":0,\"got\":{},\"seen\":{\"mo\":1},\"hint\":{},\"miss\":{},\"tea\":{}},\"pos\":[-331,-1008.4,0.4],\"hours\":10.04,\"dow\":2,\"day\":9,\"hn-save-v2\":\"{\\\"visited\\\":[\\\"thap_but_dai_nghien\\\",\\\"cau_the_huc\\\",\\\"den_ngoc_son\\\"],\\\"money\\\":73000,\\\"rides\\\":1,\\\"flags\\\":{\\\"g_bike\\\":1,\\\"g_food\\\":1,\\\"g_fare\\\":1}}\",\"g_food\":1,\"g_fare\":1,\"xe\":[-329.99,-1008.83,0.4],\"g_stamp3\":1}}",
+  "hn-life-v1": "{\"v\":1,\"p\":{\"nho\":{},\"bike\":{},\"props\":{\"l\":[],\"n\":[]},\"mind\":{\"m\":{},\"s\":{},\"t\":{\"n\":0,\"l\":[]}},\"shop\":{\"r\":{},\"tr\":[9,\"33333333333-------------\",\"\"],\"tui\":[0,0,[]],\"xe\":{},\"toc\":-99,\"dem\":[-1,0]},\"talk\":{\"v\":1,\"so\":[]},\"tales\":{\"c\":{\"v\":1,\"xong\":{},\"loi\":{},\"dang\":null},\"vai\":{},\"tin\":{},\"vat\":[],\"hen\":[],\"no\":{},\"choi\":15},\"duongdi\":{\"d\":\"-268 -820 1 268 -123 1 -331 -65 1\",\"n\":[],\"g\":null}}}",
+  "hn-lang": "vi"
+ }
+}
