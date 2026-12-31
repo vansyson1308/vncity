@@ -39,7 +39,8 @@ function quayVai(g) {
 function kienHang(g) {
   const [u0, d0, , d1] = Q.kien, B = [[0, 0, 1.35, 0.72, 0.95, 0xb9a988], [1.42, 0.05, 1.4, 0.66, 0.95, 0x8fa0a6], [2.9, 0, 1.45, 0.7, 0.95, 0xc7b898], [0.1, 0.72, 1.3, 0.56, 0.95, 0xa39474], [1.5, 0.7, 1.3, 0.58, 1, 0xb9a988], [2.95, 0.75, 1.35, 0.5, 0.9, 0x9aa79a], [0.75, 1.28, 1.35, 0.1, 0.92, 0xc7b898], [2.2, 1.28, 1.3, 0.1, 0.92, 0x8fa0a6]];
   for (const [x, y, w, hh, s, c] of B) { const a = u0 + x, y0 = 0.14 + y, d = d0 + 0.12 + 0.35 * hash(x * 10 + y, 8), H = y >= 1.2 ? 0.5 : hh; g.mat(MAT.weave).color(c).box(a, y0, Z(d + s), a + w, y0 + H, Z(d), 'xXYzZ'); g.mat().color(0x4a3a26); for (const t of [0.28, 0.72]) g.box(a + w * t - 0.012, y0, Z(d + s) - 0.008, a + w * t + 0.012, y0 + H + 0.008, Z(d) + 0.008, 'xXYzZ'); g.box(a - 0.008, y0 + H * 0.5 - 0.012, Z(d + s) - 0.008, a + w + 0.008, y0 + H * 0.5 + 0.012, Z(d) + 0.008, 'xXzZ'); }
-  g.mat(MAT.weave); for (let i = 0; i < 5; i++) { const y = 0.24 + (i > 2 ? 0.17 : 0), z = Z(d1 - 0.35 ) + (i > 2 ? 0.1 : 0); g.color(mau(i * 3 + 90)).tube([u0 + 0.3, 1.98 + y - 0.1, z + (i % 3) * 0.2 - 0.3], [u0 + 2.1, 1.98 + y - 0.1, z + (i % 3) * 0.2 - 0.26], 0.085, 8); }
+  // năm cuộn dài gác vắt ngang hai kiện trên cùng: ba cuộn sát nhau, hai cuộn nằm khe; mặt trên của kiện ở 0,14 + 1,28 + 0,5 m
+  g.mat(MAT.weave); for (let i = 0; i < 5; i++) { const tren = i > 2 ? 1 : 0, r = 0.085, L = 2.45 - tren * 0.2 + 0.1 * (i % 2), c = mau(i * 3 + 90); g.push().move(u0 + 0.95 + 0.06 * (i % 3), 1.92 + r + tren * r * 1.7, Z(d0 + 0.58 + (i % 3) * r * 2.1 + tren * r)).rotZ(-Math.PI / 2); g.color(c).cyl(0, 0, 0, r, r, L, 8, false); for (const [y, k] of [[L, 1], [0, -1]]) { g.push().move(0, y, 0); if (k < 0) g.rotX(Math.PI); g.color(c).shade(0.8).disc(0, 0, 0, r, 8).color(c).shade(1.2).disc(0, 0.002, 0, r * 0.66, 6).color(0x6b5138).disc(0, 0.004, 0, r * 0.3, 4).pop(); } g.pop(); }
 }
 // gian nón và đồ đan
 function gianNon(g) {
@@ -87,7 +88,7 @@ export function hangPhu(g) {
   g.push().move(DX.tam, 0, 0); const [u0, d0, u1, d1, h] = Q.vai; bat(g, u0 - 0.06, d0 - 0.07, u1 + 0.06, d0 + 0.98, h + 0.34, 0.2, 0x3d5f77, 1); vach(g, u0 - 0.02, u1 + 0.9, d1 - 0.56, 0.05, 2.75, 0x54707e, 2);
   { const q = Q.non; bat(g, q[0] - 0.05, q[1] - 0.05, q[2] + 0.05, q[3], q[4] + 0.72, 0.15, 0x5d6b4c, 3); } { const q = Q.gom; bat(g, q[0] - 0.05, q[1] - 0.05, q[2] + 0.05, q[3] - 0.3, q[4] + 0.38, 0.15, 0x6b5a4a, 4); }
   { const q = Q.keTrai; vach(g, q[0], q[2], q[3] + 0.05, 0.08, 1.95, 0x5d6b4c, 5); } { const q = Q.kePhai; vach(g, q[0], q[2], q[3] + 0.05, 0.08, 1.95, 0x3d5f77, 6); }
-  { const q = Q.kien; bat(g, q[0] - 0.04, q[1] + 0.02, q[2] + 0.04, q[3], q[4] + 0.72, 0.7, 0x6b5a4a, 7); } g.pop(); g.mat().color(0xffffff);
+  { const q = Q.kien; bat(g, q[0] - 0.04, q[1] + 0.02, q[2] + 0.04, q[3], q[4] + 0.78, 0.7, 0x6b5a4a, 7); } g.pop(); g.mat().color(0xffffff);
 }
 // trưa: nửa quầy vải phủ một tấm vải mộc, cô bán hàng ngồi nghỉ
 export function hangTrua(g) { g.push().move(DX.tam, 0, 0); const [u0, d0, u1, , h] = Q.vai; bat(g, (u0 + u1) / 2 - 0.2, d0 - 0.06, u1 + 0.05, d0 + 0.98, h + 0.33, 0.45, 0xb9a988, 11); g.pop(); g.mat().color(0xffffff); }
