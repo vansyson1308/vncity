@@ -75,10 +75,10 @@ export class FollowCamera {
     if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
       const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
   }
-  // Đang giữ đầu tấm vải (player.giuMat): máy dạt sang vai trái, thấp hơn đầu một chút, để thấy tay, vải và người bên kia quầy, kể cả khi lưng sát tường. Hướng xoay vẫn của người chơi; buông tay thì về chỗ cũ.
+  // Đang giữ đầu tấm vải (player.giuMat): máy dạt sang một bên vai (giuMat.ben: 1 trái, -1 phải, phía không có người đứng xem), thấp hơn đầu một chút, để thấy tay, vải và người bên kia quầy, kể cả khi lưng sát tường. Hướng xoay vẫn của người chơi; buông tay thì về chỗ cũ.
   quaVai(dt, player, tx, ty, tz, dx, dy, dz, rx, rz) {
     this.vai = damp(this.vai || 0, player.giuMat && player.mode === 'walk' && !this.photo ? 1 : 0, 3.2, dt); if (this.vai < 0.01) { this.vai = 0; return; }
-    const N = this.nav, k = this.vai * this.vai * (3 - 2 * this.vai), l = Math.hypot(dx, dz) || 1, bx = dx / l, bz = dz / l, s = Math.max(0, Math.min(1.7, N.raycast(tx, tz, -rx, -rz, 2.2, ty, 0) - 0.4)), ax = tx - rx * s, az = tz - rz * s, b = Math.max(0, Math.min(2.1 * this.zoom, N.raycast(ax, az, bx, bz, 5, ty, 0) - 0.4)); if (Math.hypot(s, b) < 0.95) return;
+    if (player.giuMat) this.benVai = player.giuMat.ben || 1; const ben = this.benVai || 1, N = this.nav, k = this.vai * this.vai * (3 - 2 * this.vai), l = Math.hypot(dx, dz) || 1, bx = dx / l, bz = dz / l, s = Math.max(0, Math.min(1.7, N.raycast(tx, tz, -rx * ben, -rz * ben, 2.2, ty, 0) - 0.4)), ax = tx - rx * s * ben, az = tz - rz * s * ben, b = Math.max(0, Math.min(2.1 * this.zoom, N.raycast(ax, az, bx, bz, 5, ty, 0) - 0.4)); if (Math.hypot(s, b) < 0.95) return;
     const c = this.cam, q = this._vq || (this._vq = new THREE.Object3D()), t = this._vt || (this._vt = new THREE.Vector3()); q.position.set(ax + bx * b, Math.max(player.y + 0.5, ty + 0.12 + dy * 1.6), az + bz * b); t.set(2 * q.position.x - (tx - bx * 1.5), 2 * q.position.y - (ty - 0.42 - dy * 0.5), 2 * q.position.z - (tz - bz * 1.5)); q.lookAt(t); // Object3D quay +z về đích, máy ảnh nhìn theo -z
     c.position.lerp(q.position, k); c.quaternion.slerp(q.quaternion, k); this.close = Math.hypot(c.position.x - tx, c.position.z - tz, c.position.y - ty);
   }

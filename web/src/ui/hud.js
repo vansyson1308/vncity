@@ -105,8 +105,10 @@ $('c-name').dataset.icon = it.icon;
   prompt(key, text) { this.label(key && text ? { key, text } : null); }
   // nhãn một việc: full là hiện chữ (quen tay rồi thì chỉ còn nút), other là việc kế bên, k là vòng giữ nút 0..1
   deed(o, text, full, other, k) { this.label({ key: 'interact', text, full, other, ring: !!o.hold }); if (o.hold) { const r = this._ring; if (r && Math.abs((this._k || 0) - k) > 0.004) { this._k = k; r.style.setProperty('--k', k.toFixed(3)); } } }
+  // tay đang giữ một thứ (đầu tấm vải): không có nhãn che cảnh, nhưng nút ✋ phải còn đó để chạm mà buông
+  giuTay(on) { if (this.dangGiu === on) return; this.dangGiu = on; if (!this._prompt) $('t-use').classList.toggle('an', !on); }
   label(v) {
-    const P = $('prompt'); if (!v) { if (this._prompt) { P.classList.add('hidden'); this._prompt = null; $('t-use').classList.add('an'); } return; }
+    const P = $('prompt'); if (!v) { if (this._prompt) { P.classList.add('hidden'); this._prompt = null; $('t-use').classList.toggle('an', !this.dangGiu); } return; }
     const full = v.full !== false, sig = `${v.key}|${v.text}|${full}|${v.other || ''}`; if (this._prompt === sig) return; const was = this._prompt; this._prompt = sig;
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }, a = el('div', 'viec'), key = this.keys.put(el('span', `phim${v.ring ? ' vong' : ''}`), this.keys.name(v.key)); key.setAttribute('aria-hidden', 'true'); a.append(key, el('span', 'chu', v.text)); this._ring = v.ring ? key : null; this._k = 0; P.replaceChildren(a);
     if (v.other) { const b = el('div', 'kia'), q = this.keys.put(el('span', 'phim'), this.keys.name('alt')); q.setAttribute('aria-hidden', 'true'); b.append(q, el('span', '', v.other)); P.append(b); }

@@ -21,7 +21,7 @@ const VAI = { ban: { id: 's:cho_vai', hint: { job: 'buonban', fem: true, age: 52
 const NHAN = [['Giữ đầu tấm kẻ sọc', 'Hold the striped end'], ['Giữ đầu tấm hoa vuông', 'Hold the square-flower end']];
 // áo quần cố định để nhìn từ xa cũng nhận ra: cô bán vải áo cánh nâu tím, tạp dề, thước dây quàng cổ, tóc muối tiêu búi thấp; chị khách sơ mi xanh nhạt, quần sẫm, túi chéo; chú vác áo bạc màu, khăn vắt vai, mũ mềm
 const DO = { ban: { tint: [0.3, 0.12, 0.2], code: wearCode(0, 0.5, 4, 1), pants: pantCode(1, 1), hair: 'bui', hairC: [0.16, 0.15, 0.14], grey: 0.4, belly: 0.45, items: [['tapde', [0.1, 0.15, 0.27]], ['thuocday', null], ['kinh', null]] },
-  khach: { tint: [0.5, 0.62, 0.66], code: wearCode(6, 0.5, 1, 0), pants: pantCode(4, 1), hair: 'duoi', hairC: [0.03, 0.018, 0.012], items: [['tuicheo', [0.3, 0.14, 0.07]]] }, vac: { tint: [0.24, 0.3, 0.26], code: wearCode(0, 0, 4, 1), pants: pantCode(2, 0.75), hat: 'taibeo', hatC: [0.32, 0.3, 0.22], items: [['khanvai', null]], tone: 0.85 } };
+  khach: { tint: [0.5, 0.62, 0.66], code: wearCode(6, 0.5, 1, 1), pants: pantCode(4, 1), hair: 'tocdai', hairC: [0.05, 0.03, 0.02], items: [['tuicheo', [0.3, 0.14, 0.07]]] }, vac: { tint: [0.24, 0.3, 0.26], code: wearCode(0, 0, 4, 1), pants: pantCode(2, 0.75), hat: 'taibeo', hatC: [0.32, 0.3, 0.22], items: [['khanvai', null]], tone: 0.85 } };
 const CHO_BAN = [2.95, 7.56], XEM = [4.75, 5.62], DOI = [0.75, 4.7], LOI = {
   nhan: [['Giữ cô đầu này một tí.', 'Hold this end for me a moment.']],
   lui: [['Lùi ra phía cửa, từ từ thôi.', 'Back toward the door, nice and slow.'], ['Lùi chút nữa cho nó căng.', 'A bit further, till it pulls flat.']],
@@ -46,7 +46,7 @@ function voiTay(P, s, t, k) {
 }
 
 export class Cho {
-  constructor() { this.name = 'cho'; this.don = null; this.gd = null; this.n = {}; this.st = null; this.t = 0; this.yen = 0; this.vang = 0; this.cu = null; this.noi = {}; this.so = []; this.lop = 3; this.dem = { giu: 0, buong: 0, kep: 0 }; this.hang = null; this.tv = null; this.vacS = 'nghi'; this.vacT = 3; this.vong = 0; this.den = 0; }
+  constructor() { this.name = 'cho'; this.don = null; this.gd = null; this.n = {}; this.st = null; this.t = 0; this.yen = 0; this.vang = 0; this.cu = null; this.noi = {}; this.so = []; this.lop = 3; this.dem = { giu: 0, buong: 0, kep: 0 }; this.hang = null; this.tv = null; this.vacS = 'nghi'; this.vacT = 3; this.vong = 0; this.den = 0; this.mon = 0; }
   start(sim) {
     this.sim = sim; const g = sim.g; if (!CHO.co || !g.scene) return; const [x, z] = choRa(0, 0); this.y = g.nav.groundY(...choRa(0, 4));
     this.tv = new TamVai({ cuon: CUON, y: D.quay.vai[4], mep: D.quay.vai[1], don: [2.925, 6.44] }); const m = this.tv.mesh; m.position.set(x, this.y, z); m.rotation.y = CHO.yaw; m.updateMatrix(); m.matrixAutoUpdate = false; m.visible = false; g.scene.add(m);
@@ -86,18 +86,18 @@ export class Cho {
   nhin(a, p, t = 0.4) { a.re = { t, look: { x: p.x, z: p.z } }; }
   // ----- cô bán vải: tháo dây → trải → đo → gấp → trao, có quãng nghỉ; dừng lại hỏi giữ đầu vải khi khách cần nhìn -----
   dat(st) { this.st = st; this.t = 0; }
-  moiDuoc() { const { sim } = this, P = sim.g.player, K = this.n.khach, V = this.n.ban; if (this.st !== 'hoi' || this.gd || this.don || !V || !K || K.ve || P.mode !== 'walk' || this.yen < 0.25 || sim.g.story.busy || sim.by.props?.tay || sim.by.quay?.gd) return null; const [u, d] = choTrong(P.pos.x, P.pos.z); const [ku, kd] = choTrong(K.x, K.z); return d > 3.4 && d < D.quay.vai[1] && u > 0.6 && u < 5.4 && Math.hypot(ku - XEM[0], kd - XEM[1]) < 1.6 ? [u, d] : null; }
+  moiDuoc() { const { sim } = this, P = sim.g.player, K = this.n.khach, V = this.n.ban; if (this.st !== 'hoi' || this.gd || this.don || !V || !K || K.ve || P.mode !== 'walk' || this.yen < 0.25 || sim.g.story.busy || sim.by.props?.tay || sim.by.quay?.gd) return null; const [u, d] = choTrong(P.pos.x, P.pos.z); const [ku, kd] = choTrong(K.x, K.z); return d > 3.4 && d < D.quay.vai[1] && u > 0.6 && u < 5.4 && kd > 3.8 && ku > 0.4 && ku < 6.4 ? [u, d] : null; }
   offers() {
     if (!this.tv) return null; if (this.gd && this.gd.st === 'giu') return [{ text: '', act: () => this.buong('tay') }]; const q = this.moiDuoc(); if (!q) return null; const L = [];
     CUON.forEach(([u], i) => { const [x, z] = choRa(u, D.quay.vai[1] - 0.05); L.push({ id: `vai_${i + 1}`, kind: 'giu_vai', text: NHAN[i], pri: 3, d: Math.hypot(q[0] - u, q[1] - D.quay.vai[1]), at: { x, y: this.y + 0.95, z }, act: () => this.cam(i + 1) }); }); return L;
   }
   cam(l) {
-    if (this.gd || !this.moiDuoc()) return false; const P = this.sim.g.player, [x, z] = choRa(...CUON[l - 1]); this.gd = { l, st: 'giu', t: 0, ok: 0, chung: 0, keo: 0, k: 0 }; P.giuMat = { x, z, v: 0.85 }; P.vx = P.vz = 0; this.tv.cam(l); this.dem.giu++; this.ghi('minh', 'cam' + l); this.tieng('vai', 0.5);
+    if (this.gd || !this.moiDuoc()) return false; const P = this.sim.g.player, [x, z] = choRa(...CUON[l - 1]); this.gd = { l, st: 'giu', t: 0, ok: 0, chung: 0, keo: 0, k: 0 }; P.giuMat = { x, z, v: 0.85, ben: choTrong(this.n.khach.x, this.n.khach.z)[0] < choTrong(P.pos.x, P.pos.z)[0] ? -1 : 1 }; P.vx = P.vz = 0; this.tv.cam(l); this.dem.giu++; this.sim.g.hud.giuTay?.(true); this.ghi('minh', 'cam' + l); this.tieng('vai', 0.5);
     if (!this.noi.meo) { this.noi.meo = 1; this.sim.g.hud.toast(T(this.sim.g.hud.touch ? 'v_meo_t' : 'v_meo'), 6); } return true;
   }
   tieng(n, vol, u = 3, d = 6.4) { const [x, z] = choRa(u, d); this.sim.by.sound?.emit(n, x, this.y + 1, z, { vol, ref: 2, rate: 0.9 + Math.random() * 0.2 }); }
   // buông: tự tay, kéo quá, lên truyện, đi xa, đổi giờ, xoá bản lưu. ngay: cất vải tức thì, không diễn
-  buong(vi, ngay = false) { const G = this.gd, P = this.sim && this.sim.g.player; if (!G) return; this.gd = null; P.giuMat = null; this.ghi('minh', 'buong_' + vi); if (ngay) { this.tv.an(); this.tv.hien(0, true); } else this.tha = 1.3; if (G.st === 'giu') { this.dem.buong++; if (!ngay) { this.noiCau(this.n.ban, 'buong', this.dem.buong, 2.6); this.dat('thu'); this.khachDi = 6; this.noi.hen = 0; } else this.dat('nghi'); } }
+  buong(vi, ngay = false) { const G = this.gd, P = this.sim && this.sim.g.player; if (!G) return; this.gd = null; P.giuMat = null; this.sim.g.hud.giuTay?.(false); this.ghi('minh', 'buong_' + vi); if (ngay) { this.tv.an(); this.tv.hien(0, true); } else this.tha = 1.3; if (G.st === 'giu') { this.dem.buong++; if (!ngay) { this.noiCau(this.n.ban, 'buong', this.dem.buong, 2.6); this.dat('thu'); this.khachDi = 6; this.noi.hen = 0; } else this.dat('nghi'); } }
   // chỗ duy nhất ghi kết quả
   kep(l) {
     if (this.don) return false; const S = this.sim, c = S.clock, M = S.memory, V = VAI.ban.id, K = VAI.khach.id; this.don = { m: l, ngay: c.day, gio: c.h }; for (const id of [V, K]) { M.meet(id, 0.5); M.learn(id, 'giu_vai', { w: 0.95, x: l }); M.like(id, 0.2); M.of(id).giu = 1; } const [x, z] = choRa(...CUON[l - 1]); S.bus.emit('kep_mau', { x, z, who: 'minh', to: K, mag: 0.4, mau: l }); this.dem.kep++; this.tv.kepMau(l); this.ghi('ban', 'kep' + l); this.tieng('keo', 0.4); S.store(); return true;
@@ -108,7 +108,7 @@ export class Cho {
     const f = Math.hypot(u - cu, d - cd) - 0.44, move = Math.hypot(P.vx, P.vz), qua = f - DAI * 0.985; if (qua > 0) { const x = cu + ((u - cu) / (f + 0.44)) * (DAI * 0.985 + 0.44), y = cd + ((d - cd) / (f + 0.44)) * (DAI * 0.985 + 0.44); [P.pos.x, P.pos.z] = choRa(x, y); G.keo = move > 0.5 ? G.keo + dt : Math.max(0, G.keo - dt); if (G.keo > 1.6) { this.buong('keo'); return; } } else G.keo = Math.max(0, G.keo - dt); // hết cây vải mà cứ lùi: vải tuột khỏi tay
     const cang = this.tv.cang, sang = this.den > 0.5 ? 'den' : d < 5 ? 'ro' : null, tot = cang > 0.83 && sang && f > 0; chatVai().userData.uni.uCang.value += ((cang > 0.8 ? 1 : 0) - chatVai().userData.uni.uCang.value) * (1 - Math.exp(-dt * 3));
     if (G.st === 'giu') { if (tot) { G.ok += dt; G.chung = 0; } else { G.ok = Math.max(0, G.ok - dt * 0.7); G.chung += dt; if (G.chung > 5 && G.t > 6) { G.chung = -7; this.noiCau(V, 'chung', 0, 2.8); } } if (G.t > 0.7 && !G.noi) { G.noi = 1; this.noiCau(V, this.den > 0.5 ? 'mua' : 'lui', this.dem.giu, 3); }
-      if (G.ok > 0.7 && !G.theo) { G.theo = 1; this.toi(K, [[clamp((u + cu) / 2 + 1.15, 2.2, 5.3), clamp((d + cd) / 2 - 0.35, 3.6, 5.5)]], 0.9, { quay: choHuong(Math.PI * 0.62 + Math.PI) }); } if (G.ok > 2.6 && G.theo && !K.diem.length) { G.st = 'chot'; G.t = 0; this.ghi('khach', 'nhin'); this.noiCau(K, sang, 0, 2.8); } }
+      if (G.ok > 0.7 && !G.theo) { G.theo = 1; const ben = P.giuMat.ben || 1; this.toi(K, [[clamp((u + cu) / 2 + 1.15 * ben, 0.4, 5.3), clamp((d + cd) / 2 - 0.35, 3.6, 5.5)]], 0.9, { quay: choHuong(Math.PI * (ben > 0 ? 1.62 : 0.38)) }); } if (G.ok > 2.6 && G.theo && !K.diem.length) { G.st = 'chot'; G.t = 0; this.ghi('khach', 'nhin'); this.noiCau(K, sang, 0, 2.8); } }
     else if (G.st === 'chot') { if (G.t > 2.6 && !G.c) { G.c = 1; this.noiCau(K, 'chot', G.l - 1, 3); } if (G.t > 4.2) { const l = G.l; this.kep(l); this.buong('xong'); this.noiCau(V, 'camon', 0, 4); this.dat('gapsau'); this.khachDi = 9; } }
     if (G.st === 'chot' && move > 0.05 && cang < 0.6) { G.st = 'giu'; G.ok = 0; G.c = 0; G.t = 5; } // chị đang nhìn mà mình bước lại thì vải chùng, chị đợi
   }
@@ -117,19 +117,19 @@ export class Cho {
     if (this.gd) { const G = this.gd, b = CUON[G.l - 1]; if (!V.diem.length && Math.abs(choTrong(V.x, V.z)[0] - b[0] - 0.05) > 0.2) this.toi(V, [[b[0] + 0.05, 7.5]], 0.8); clip = G.st === 'chot' && G.t > 2.9 ? 'gapvai' : G.ok > 1 ? 'dovai' : 'giuvai'; q = P.pos; }
     else if (trua && !this.don0) { clip = 'quat'; if (this.st !== 'trua') { this.dat('trua'); tv.trai(l, 0, 0, 0, 0, 0); } if (!this.noi.trua && this.gan(P, 4) && this.yen > 0.6) { this.noi.trua = 1; this.noiCau(V, 'trua', 0, 3.4); } }
     else if (h >= GIO.don || h < GIO.vai[0] + 0.25) { clip = Math.floor(t / 6) % 2 ? 'gapvai' : 'work'; if (this.st !== 'dondep') { this.dat('dondep'); tv.trai(l, 0, 0, 0, 0, 0); } }
-    else switch (this.st) {
+    else switch (this.st) { // mon: đã hỏi mà Minh chỉ đứng xem, cô làm trọn một món cho khách cầm về rồi mới hỏi nữa
       case 'coi': clip = t < 1 ? 'stand' : 'work'; V.quay = t < 1.8 ? choHuong(Math.PI * 0.86) : ra; if (den(3.4)) { this.dat('trai'); this.tieng('vai', 0.35, 4.6); } break;
       case 'trai': clip = 'giuvai'; tv.trai(l, 4.1, 6.62, clamp(t / 1.8, 0, 1), 0, t); if (den(2.2)) this.dat('do'); break;
       case 'do': clip = 'dovai'; tv.trai(l, 4.1, 6.62, 1, 0, t); if (den(6.5)) { this.dat('gap'); this.tieng('keo', 0.3, 4.6); } break;
       case 'gap': clip = 'gapvai'; tv.trai(l, 4.1, 6.62, 1, clamp(t / 4.6, 0, 1), t); if (den(5.4)) { this.dat('goi'); this.tieng('vai', 0.3, 4.6); } break;
       case 'goi': clip = 'work'; tv.trai(l, 4.1, 6.62, 1, 1, 0); if (den(2.2)) this.dat('dua'); break;
-      case 'dua': clip = 'duavai'; tv.trai(l, 0, 0, 0, 0, 0); if (K && !K.diem.length) q = K; if (den(2.4)) { this.dat('nghi'); this.vong++; } break;
-      case 'thu': clip = this.tha > 0 ? 'giuvai' : 'gapvai'; if (den(4)) this.dat('nghi'); break;
+      case 'dua': clip = 'duavai'; tv.trai(l, 0, 0, 0, 0, 0); if (K && !K.diem.length) q = K; if (den(2.4)) { this.dat('nghi'); this.vong++; if (this.mon && K) { this.noiCau(K, 'nho', 0, 2.8); this.khachDi = 3; } this.mon = 0; } break;
+      case 'thu': this.mon = 0; clip = this.tha > 0 ? 'giuvai' : 'gapvai'; if (den(4)) this.dat('nghi'); break;
       case 'gapsau': clip = 'gapvai'; if (den(6)) this.dat('nghi'); break;
-      case 'hoi': { clip = this.gan(P, 4.6) ? 'chi' : 'giuvai'; q = this.gan(P, 6) ? P.pos : K; if (clip === 'chi' && t % 9 > 2.4) clip = 'giuvai'; if (this.gan(P, 4.2) && this.yen > 0.2 && !(this.noi.moi > this.sim.clock.play - 25) && this.moiDuoc()) { this.noi.moi = this.sim.clock.play; this.noiCau(V, 'nhan', 0, 3.4); this.t = 0; } if (!this.duocHoi() || t > (this.gan(P, 9) ? 75 : 40)) { this.dat('nghi'); if (K) { this.noiCau(K, 'nho', 0, 2.8); this.khachDi = 0.1; } } break; }
+      case 'hoi': { clip = this.gan(P, 4.6) ? 'chi' : 'giuvai'; q = this.gan(P, 6) ? P.pos : K; if (clip === 'chi' && t % 9 > 2.4) clip = 'giuvai'; if (this.gan(P, 4.2) && this.yen > 0.2 && !(this.noi.moi > this.sim.clock.play - 25) && this.moiDuoc()) { this.noi.moi = this.sim.clock.play; this.noiCau(V, 'nhan', 0, 3.4); this.t = 0; } if (!this.duocHoi() || t > (this.gan(P, 9) ? 30 : 14)) { this.mon = 1; this.dat(this.duocHoi() ? 'coi' : 'nghi'); } break; }
       default: clip = t % 11 < 6 ? 'work' : 'stand'; this.st = 'nghi'; if (this.duocHoi() && !this.khachDi && (den(5) || (this.gan(P, 6) && den(0.6)))) this.dat('hoi'); else if (den(9 + 5 * hash(this.vong, 7))) this.dat('coi');
     }
-    if (this.st !== 'hoi' && !this.gd && this.duocHoi() && !this.khachDi && this.gan(P, 4.6) && this.yen > 0.15 && (this.st === 'do' || this.st === 'nghi' || this.st === 'coi')) { tv.trai(l, 0, 0, 0, 0, 0); this.dat('hoi'); }
+    if (this.st !== 'hoi' && !this.gd && this.duocHoi() && !this.khachDi && this.gan(P, 4.6) && this.yen > 0.15 && !this.mon && (this.st === 'do' || this.st === 'nghi' || this.st === 'coi')) { tv.trai(l, 0, 0, 0, 0, 0); this.dat('hoi'); }
     if (this.don && !this.gd && this.gan(P, 3.4) && this.yen > 0.5 && this.sim.clock.day > this.don.ngay && this.noi.nhoBan !== this.sim.clock.day && this.daGiao && this.sim.memory.recall(V.pid, 'giu_vai')) { this.noi.nhoBan = this.sim.clock.day; this.noiCau(V, 'nhoBan', this.don.m - 1, 4.2); q = P.pos; }
     const cho = CHO_BAN; if (!this.gd && !V.diem.length && V.xong !== 2) { const [vu, vd] = choTrong(V.x, V.z), tu = ['trai', 'do', 'gap', 'goi', 'dua', 'coi'].includes(this.st) ? 4.65 : cho[0]; if (Math.hypot(vu - tu, vd - cho[1]) > 0.3) this.toi(V, [[tu, cho[1]]], 0.8); }
     this.buoc(V, dt, 'walk', clip); if (q) this.nhin(V, q);
@@ -142,11 +142,13 @@ export class Cho {
     if (!K) { if (mo && !this.don && !this.gd && this.vang <= 0) { K = this.goi('khach', 1.6, -7.5, choHuong(Math.PI)); this.toi(K, [[0.9, -1.4], [0.9, 1.2], DOI], 1.05, { quay: choHuong(Math.PI * 0.8) }); } return; }
     if (this.khachDi > 0 && !this.gd && (this.khachDi -= dt) <= 0) this.khachDi = 0; const di = !mo || (this.khachDi === 0 && this.khachDiR); if (this.khachDi > 0) this.khachDiR = 1;
     if (di && !K.ve && !this.gd) { K.ve = 1; this.khachDiR = 0; this.khachDi = 0; const [u, d] = choTrong(K.x, K.z); this.toi(K, [...(d > 2.6 ? [[Math.max(u, 5), 4], [12.6, 3.6]] : []), [13.6, 1.2], [13.6, -1.6], [20, -4.4], [34, -4.4]], 1.15); this.ghi('khach', 've'); }
-    const V = this.n.vac, gd = this.gd, xem = this.st === 'hoi' || gd; if (!K.ve) { const muon = xem ? XEM : ['coi', 'trai', 'do', 'gap', 'goi', 'dua'].includes(this.st) ? [4.95, 5.6] : DOI, [u, d] = choTrong(K.x, K.z); K.quay = xem || muon !== DOI ? choHuong(Math.PI) : choHuong(Math.PI * 0.75);
+    const V = this.n.vac, gd = this.gd, xem = this.st === 'hoi' || gd; if (!K.ve) { const muon = xem ? this.choXem(K) : ['coi', 'trai', 'do', 'gap', 'goi', 'dua'].includes(this.st) ? [4.95, 5.6] : this.gan(P, 9) ? [5.05, 5.1] : DOI, [u, d] = choTrong(K.x, K.z); K.quay = xem || muon !== DOI ? choHuong(Math.PI) : choHuong(Math.PI * 0.75);
       const ne = V && V.dk.v > 0.2 && Math.hypot(V.x - K.x, V.z - K.z) < 2.1 && !xem; if (ne && !K.ne) { K.ne = 2.6; this.toi(K, [[Math.min(u + 1, 1.9), Math.min(d + 0.35, 5.7)]], 1.1, { quay: Math.atan2(V.x - K.x, V.z - K.z) }); this.ghi('khach', 'ne'); } K.ne = Math.max(0, (K.ne || 0) - dt); if (!K.ne && !K.diem.length && !(gd && gd.theo) && Math.hypot(u - muon[0], d - muon[1]) > 0.35) this.toi(K, [muon], 0.95, { quay: K.quay }); if (gd && gd.theo) K.quay = Math.atan2(...this.huongVai(K)); }
     this.buoc(K, dt, 'walk', gd && gd.theo ? 'xemvai' : xem || this.st === 'do' ? 'xemvai' : this.st === 'dua' ? 'duavai' : 'dung'); if (this.st === 'dua' && !gd) K.clip = K.diem.length ? K.clip : 'stand'; if (gd) this.nhin(K, { x: (P.pos.x + choRa(...CUON[gd.l - 1])[0]) / 2, z: (P.pos.z + choRa(...CUON[gd.l - 1])[1]) / 2 }); else if (xem && this.gan(P, 5)) this.nhin(K, P.pos);
     if (K.ve && (!K.diem.length || (choTrong(K.x, K.z)[1] < -3 && Math.hypot(K.x - P.pos.x, K.z - P.pos.z) > 32))) { this.bo('khach'); this.vang = 18 + 24 * hash(this.vong, c.day + 3); }
   }
+  // chỗ đứng xem: bình thường bên phải đầu vải; Minh đứng chắn mất lối thì chị xem ngay từ bên này
+  choXem(K) { const P = this.sim.g.player.pos, [pu, pd] = choTrong(P.x, P.z), [u] = choTrong(K.x, K.z); if (this.gd && P && this.sim.g.player.giuMat?.ben < 0) return [CUON[this.gd.l - 1][0] - 1.3, 5.85]; return !this.gd && pd > 4.7 && pu < XEM[0] + 0.5 && u < pu ? [clamp(pu - 0.95, 0.9, 3.4), 5.55] : XEM; }
   huongVai(K) { const P = this.sim.g.player.pos, [x, z] = choRa(...CUON[this.gd.l - 1]); return [(P.x + x) / 2 - K.x, (P.z + z) / 2 - K.z]; }
   // ----- chú vác hàng: cuộn vải dài ngoài cửa → vác lên vai → lùi qua cửa giữa cho lọt cuộn dài → gian để kiện → nghỉ -----
   vac(dt) {
@@ -175,7 +177,7 @@ export class Cho {
     // tiệm Hàng Ngang
     { const d = Math.hypot(px - TIEM.x, pz - TIEM.z), m = this.daGiao ? this.don.m : 0, on = d < 110 && this.trong(GIO.tiem); if (m !== this.treoM) { this.treoM = m; this.treo.geometry.dispose(); this.treo.geometry = vaiTreo(m); } this.treo.visible = on; if (d < 70 || (this.n.khach && this.n.khach.the)) this.oTiem(px, pz); }
     // hàng hoá và đèn
-    const mo = this.trong(GIO.vai), gan = xa < 170, H = this.hang, sang = this.canDen; if (H) { H.mo.visible = gan && mo; H.phu.visible = gan && !mo; H.trua.visible = gan && mo && (this.trong(GIO.trua) || this.h >= GIO.don || this.h < GIO.vai[0] + 0.25); const dem = !this.trong(GIO.sanh), lit = skyU.uLit.value > 0.02; H.denMo.visible = gan && !dem && lit; H.denDem.visible = gan && dem; } this.tv.mesh.visible = xa < 90 && mo && !this.trong(GIO.trua) && this.h < GIO.don;
+    const mo = this.trong(GIO.vai), gan = xa < 170, H = this.hang, sang = this.canDen; if (H) { const f = this.phuK === undefined || nhay || !gan ? (mo ? 0 : 1) : clamp(this.phuK + (mo ? -dt : dt) / 3.2, 0, 1); if (f !== this.phuK) { this.phuK = f; H.phu.scale.y = Math.max(0.02, f * f * (3 - 2 * f)); H.phu.updateMatrix(); } H.mo.visible = gan && f < 1; H.phu.visible = gan && f > 0; /* bạt kéo lên dần trong ba giây, không bật ra trước mắt */ H.trua.visible = gan && mo && (this.trong(GIO.trua) || this.h >= GIO.don || this.h < GIO.vai[0] + 0.25); const dem = !this.trong(GIO.sanh), lit = skyU.uLit.value > 0.02; H.denMo.visible = gan && !dem && lit; H.denDem.visible = gan && dem; } this.tv.mesh.visible = xa < 90 && mo && !this.trong(GIO.trua) && this.h < GIO.don;
     const mode = !gan ? 0 : this.trong(GIO.sanh) ? (sang ? 2 : 0) : 1; if (mode !== this.dm) { this.dm = mode; g.denCho && g.denCho(this.boDen(mode)); } this.den += ((mode === 2 ? 1 : 0) - this.den) * (1 - Math.exp(-dt * 6)); { const u = skyU.uChoHat, m = c.nang ? 1.55 : 1; u.value = nhay || this.hatMoi === undefined ? m : u.value + (m - u.value) * (1 - Math.exp(-dt * 0.8)); this.hatMoi = 1; } skyU.uChoDen.value = this.den < 0.01 ? 0 : this.den;
     if (xa > 110) { if (this.gd) this.buong('xa', true); for (const k in this.n) if (!this.n[k].the) this.bo(k); return; }
     if (this.trong(GIO.vai)) { if (!this.n.ban) { this.goi('ban', ...CHO_BAN, choHuong(0)); this.dat('nghi'); } this.n.ban.ve = 0; if (!this.n.khach && !this.don && !this.vaoRoi) { this.vaoRoi = 1; const K = !this.trong(GIO.trua) && this.h < GIO.don - 0.1 && this.h > GIO.vai[0] + 0.3 && this.goi('khach', ...DOI, choHuong(Math.PI * 0.8)); if (K) K.quay = choHuong(Math.PI * 0.8); } this.ban(dt); }

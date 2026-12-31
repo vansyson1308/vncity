@@ -139,12 +139,13 @@ const n1 = (v) => v.toFixed(3);
 const CHO_GLSL = `
 uniform vec4 uCho; uniform float uChoDen; uniform float uChoHat;
 float choCua(vec2 q) { float a = abs(q.x), g = step(6.9, a), w = mix(3.0, 2.5, g); vec2 e = vec2(mix(a, abs(a - 13.75), g), max(q.y - mix(3.6, 3.4, g), 0.0)); return w - length(e); }
+float choHien(vec3 p) { vec2 q = p.xz - uCho.xy; float u = q.x * uCho.z - q.y * uCho.w - ${n1(DX.tam)}, d = ${n1(DX.zf)} - q.x * uCho.w - q.y * uCho.z; return abs(u) > ${n1(DX.hong + 0.05)} || d > ${n1(DX.sau + 0.06)} || p.y > 10.5 ? 1.0 : 1.0 - 0.88 * smoothstep(0.1, 1.0, d); } // đèn rọi mặt tiền không lọt vào lòng sảnh
 vec2 choSanh(vec3 p, vec3 n) {
   vec2 q = p.xz - uCho.xy; if (max(abs(q.x), abs(q.y)) > 60.0) return vec2(1.0);
   float u = q.x * uCho.z - q.y * uCho.w - ${n1(DX.tam)}, d = ${n1(DX.zf)} - q.x * uCho.w - q.y * uCho.z, y = p.y - 0.15;
   if (abs(u) > ${n1(DX.hong + 0.05)} || d < 0.01 || d > ${n1(DX.sau + 0.06)} || y > 10.4) return vec2(1.0);
   vec3 L = uSunDir.y > -0.02 ? uSunDir : uMoonDir; float lu = L.x * uCho.z - L.z * uCho.w, ld = L.x * uCho.w + L.z * uCho.z, nang = 0.0;
-  if (ld > 0.02) { float t1 = d / ld, t0 = max(d - ${n1(DX.day)}, 0.0) / ld; float m = min(choCua(vec2(u + lu * t1, y + L.y * t1)), t0 > 0.0 ? choCua(vec2(u + lu * t0, y + L.y * t0)) : 9.0); nang = smoothstep(-0.02 - 0.012 * t0, 0.03 + 0.012 * t0, m); }
+  if (ld > 0.02) { float t1 = d / ld, t0 = max(d - ${n1(DX.day - 0.04)}, 0.0) / ld; float m = min(choCua(vec2(u + lu * t1, y + L.y * t1)), t0 > 0.0 ? choCua(vec2(u + lu * t0, y + L.y * t0)) : 9.0); nang = smoothstep(-0.02 - 0.012 * t0, 0.03 + 0.012 * t0, m); }
   vec3 N = vec3(n.x * uCho.z - n.z * uCho.w, n.y, n.x * uCho.w + n.z * uCho.z); float f = 0.0;
   for (int i = -1; i < 2; i++) { float k = float(i); vec3 v = vec3(k * 13.75 - u, 2.6 - y, d - 0.4); float r2 = dot(v, v), A = i == 0 ? 30.0 : 24.0; f += A / (1.5 * r2 + A) * (0.55 + 0.45 * dot(N, v) / sqrt(r2 + 0.01)); }
   if (uChoDen > 0.0) { vec3 v = vec3(${n1(DX.den[0])} - u, ${n1(DX.den[1])} - y, d - ${n1(DX.den[2])}); float r2 = dot(v, v); f += uChoDen * 2.6 / (2.0 + r2) * (0.45 + 0.55 * max(dot(N, v) / sqrt(r2 + 0.01), 0.0)); } // đèn treo trên quầy vải: ban ngày, trời mưa cũng thấy
