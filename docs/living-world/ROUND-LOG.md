@@ -404,6 +404,8 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 
 14. **Lời nhắc còn trong suốt lúc đo.** *Thấy:* gộp PR 34 xong, lượt CI của `main` (`5032bb1`) đỏ ở `hanh-trinh`, ca `khung`, 844×390: không thấy lời nhắc đầu tiên, và chỉ đếm được 8 nút thay vì 9. Bước phát hành bị chặn, trang giữ bản vòng 9. Cùng cây mã ấy đã xanh trên nhánh. *Giả thuyết 1:* Minh đã lên xe hay lời nhắc hết giờ. *Bác bỏ:* lặp 12 lượt ở ba mức ghìm CPU, trạng thái game giống hệt nhau, lời nhắc đang bật. *Nguyên nhân:* hiệu ứng hiện dần của CSS chạy theo đồng hồ thật; bài đợi 400 ms cố định rồi đo, máy nghẽn thì `#dan` và `#minimap` còn trong suốt. Đo sớm ở máy này cũng mất đúng `minimap`, còn 8 nút. *Đổi:* bài đợi mọi hiệu ứng chuyển chạy hết rồi mới đo, quá 15 giây là lỗi có nêu tên (`hienXong` trong `r9.mjs`). Game không đổi. *Thử hai chiều:* làm hiệu ứng chậm đi thì bài cũ đỏ đúng kiểu CI, bài mới xanh; giấu hẳn lời nhắc thì bài mới vẫn đỏ. *Chưa chắc:* nhật ký CI không ghi độ mờ lúc ấy, nên phần "máy CI nghẽn" là suy từ dấu vết trùng khớp.
 
+15. **Người khách vừa định đi.** *Thấy:* CI của PR 35 (`fe2452c`) đỏ ở `pho-co`, ca `omai_khach`, một mục có từ vòng 8: Minh tới mua mà khách không lùi sang chỗ đợi. PR ấy không đụng quầy ô mai hay bộ phố cổ. *Giả thuyết:* khách tự rời quầy trước lúc Minh bấm mua. *Bằng chứng:* khách chỉ nhường khi Minh đã bấm mua hoặc đứng sát dưới 0,85 m, mà chỗ mua cách chỗ khách 1,12 m; bài thì đặt Minh vào rồi 20 khung sau mới bấm. Chọn đúng khách sắp hết giờ xem thì ra y dấu vết trên CI: khách rời quầy 0,37 giây trước cú bấm, cách gần nhất 0,6 m, Minh vẫn trả đúng 30.000 đ. *Nguyên nhân:* bài bắt khách ở thời điểm bất kỳ; game làm đúng. *Đổi:* hỏi hai cảnh riêng: khách vừa đứng xem thì phải lùi sang chỗ đợi, khách vừa quyết xong thì Minh vẫn mua được và không ai đụng ai. Game không đổi.
+
 ### Nghi ngờ rồi đo, không phải lỗi
 
 - Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).
@@ -429,7 +431,7 @@ Một máy 4 nhân, Node v22.24.0, Chromium với SwiftShader, bản `e95cc38c�
 
 Hai mục đỏ của `ui_check` có từ trước vòng này: bản vòng 9 `690fd448…` đỏ y hệt, 84 dòng bố cục hỏng trùng nhau từng dòng (chữ của các nút tròn góc trên), không dòng nào về nút mời. Chưa sửa.
 
-CI: `4028f0c` xanh; `379674b` đỏ ở `hanh-trinh` (bài học 12); `b85105c` đỏ ở `cho-dong-xuan` (bài học 13), `hanh-trinh` xanh; `cecfbc9`, mã game và bài kiểm cuối cùng, xanh cả. Sau `cecfbc9` chỉ đổi tài liệu. `5032bb1` trên `main`: đỏ ở `hanh-trinh` (bài học 14), chưa phát hành.
+CI: `4028f0c` xanh; `379674b` đỏ ở `hanh-trinh` (bài học 12); `b85105c` đỏ ở `cho-dong-xuan` (bài học 13), `hanh-trinh` xanh; `cecfbc9`, mã game và bài kiểm cuối cùng, xanh cả. Sau `cecfbc9` chỉ đổi tài liệu. `5032bb1` trên `main`: đỏ ở `hanh-trinh` (bài học 14), chưa phát hành. `fe2452c` (PR 35): đỏ ở `pho-co` (bài học 15).
 
 Không chạy: điện thoại thật, trình duyệt khác Chromium.
 
