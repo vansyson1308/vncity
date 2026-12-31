@@ -259,7 +259,7 @@ Lệnh: `node tools/do_loi.mjs` cho la bàn; `node tools/ho_guom_check.mjs anh <
 
 ## Vòng 10: đi vào chợ Đồng Xuân (31/12/2026)
 
-Vòng 9 `690fd448…` so với vòng 10 `b2b6119d…`, đều là bản cuối của mỗi vòng. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-10/so-do.json](vong-10/so-do.json).
+Vòng 9 `690fd448…` so với vòng 10 `b2b6119d…`. Bản cuối của vòng 10 là `e95cc38c…`, chỉ khác hai dòng CSS của nút mời: mã JS và mô hình so từng tệp giống hệt, nên các số vẽ dưới đây không đo lại; tải nén đo lại lệch 4 byte. **Máy dựng không có card đồ hoạ (SwiftShader). Chưa đo trên điện thoại thật**, đừng suy ra tốc độ điện thoại từ bảng này. Số từng góc ở [vong-10/so-do.json](vong-10/so-do.json).
 
 82 góc cũ, một thời điểm mỗi góc. Trần: Nhẹ +8 lệnh, +20.000 tam giác; Đẹp có bóng +18 lệnh, +60.000. **Không góc nào vượt.**
 

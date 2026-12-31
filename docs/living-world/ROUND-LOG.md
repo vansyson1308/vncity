@@ -368,7 +368,7 @@ Chỉ làm sau khi R9.1 được nghiệm thu kỹ thuật. Chưa làm gì của
 
 ## Phát hiện của vòng 10
 
-Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp). Bản cuối: `b2b6119dfe50cc2e2970d1dba59241bb9523d8f80f491f0c5d0c099ecad748a8` (58 tệp). Một lát cắt: đi thật vào sảnh trước chợ Đồng Xuân, giữ một đầu tấm vải cho cô bán hàng, hôm sau gặp lại đúng tấm ấy ở Hàng Ngang. Cái gì tự đặt, cái gì theo bản đồ: [vong-10/SANH-CHO.md](vong-10/SANH-CHO.md).
+Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp). Bản cuối: `e95cc38cedf3f40b722689bc7646b6b2fe64c9cad250e87d7133e5800cedc0ce` (58 tệp). Một lát cắt: đi thật vào sảnh trước chợ Đồng Xuân, giữ một đầu tấm vải cho cô bán hàng, hôm sau gặp lại đúng tấm ấy ở Hàng Ngang. Cái gì tự đặt, cái gì theo bản đồ: [vong-10/SANH-CHO.md](vong-10/SANH-CHO.md).
 
 ### Bảng cho chủ repo
 
@@ -400,6 +400,8 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 
 12. **Hai bên nhường nhau mãi.** *Thấy:* CI trên `379674b`, lần đẩy chỉ đổi tài liệu, đỏ ở `ngo_ben`: Minh "đứng im quá 6 giây" cạnh một xe máy đang đợi Minh. Sửa xong chạy lại cả bộ ở máy này thì `hanh_trinh_phim` đỏ: đi xe được 1.008,8 m trên 1.027. *Giả thuyết 1:* Minh bị xe nhốt thật. *Bác bỏ:* đứng sát hông xe, giữ một phím 1,5 giây là bước ra 1,8 m, cả ba hướng; Minh dựng xe đứng yên giữa làn 150 giây thì xe trong dòng lâu nhất 32,5 giây là tự lách. *Giả thuyết 2, cho lượt đi xe:* có gì khoá điều khiển theo đồng hồ thật. *Bác bỏ:* không có chỗ nào khoá; tổng giờ game 478 giây, lượt xanh chừng 300, tức là xe chạm trần 420 giây của chặng. *Nguyên nhân:* cả hai nằm ở người lái của bài kiểm. Chạm hông xe thì Minh đứng cách tâm xe 0,6 m, lọt trong vòng cấm 1 m của phép dò lối, mọi bước đầu đều bị cấm nên nó đứng đợi chiếc xe đang đợi nó. Đi xe thì nhích tới, phanh, nhích tới, phanh tới hết giờ. *Đổi:* đang lọt trong vòng cấm thì được bước ra xa, ra rồi vẫn giữ đủ khoảng cách cũ; lái xe mà 12 giây không tiến nổi 3 m thì lùi ra, vòng qua đầu hay đuôi xe, bằng cần và phanh của game. Không nới hạn 6 giây hay 420 giây; game không đổi, băm bản dựng giữ nguyên. *Sai giữa chừng:* bản đầu của ca đi xe tự đỏ, xe khựng giữa đường trống. Đó là chiếc xe em ghim: trong lượt cập nhật nó vẫn va chạm ở chỗ cũ trên lộ trình. Rút nó khỏi lượt ấy (`ghimXe`), bỏ hết số đo cũ, đo lại từ đầu. *Giữ:* `xe_chan`, `lai_xe_chan` trong `r9.mjs`, cả hai đỏ với người lái cũ. *Số cuối:* 36 thế xe đứng chắn, người lái cũ hỏng 9 (7 thế chắn ngang, 2 thế ô tô ngay trước mặt), người lái mới qua cả 36, lặp 216 lượt đều qua, lâu nhất 58,6 giây. *Chưa chắc:* lượt đi xe đỏ ấy không ghi lại xe nào chắn, và 112 lượt trọn chặng sau đó với người lái cũ không gặp lại, nên đây là suy từ dấu hiệu trùng khớp, chưa bắt tận tay. Từ nay chặng đỏ thì ghi rõ lý do và chỗ dừng.
 
+13. **Nút mời thiếu một điểm ảnh.** *Thấy:* CI trên `b85105c` đỏ ở `man_hinh`: màn 360×800, nút mời 43×44 px. Mọi lượt trước xanh, cùng một mã game. *Giả thuyết:* bài đo sớm, chữ chưa kịp hiện. *Bác bỏ:* 43 px là cỡ thật của dạng gọn: đã làm việc ấy đủ năm lần, hoặc màn nhỏ chật chỗ, thì nút chỉ còn biểu tượng. Các lượt xanh chỉ vì gặp đúng lúc nút đủ chữ. *Nguyên nhân:* CSS cho dạng gọn đủ cao mà không giữ bề rộng. Đo từng hàng ở mọi khung thì lộ thêm hàng "việc kế bên" cao 40 px; bài cũ đo gộp hai hàng nên bỏ sót. *Đổi:* hai dòng CSS, cả hai đủ 44 px; không hạ mức của bài. *Giữ:* `man_hinh` đo từng hàng ở mọi khung nút hiện, tách dạng gọn và đủ chữ; đỏ 6 mục với bản cũ, xanh với bản mới ở hạt 20011, 31, 62, 77.
+
 ### Nghi ngờ rồi đo, không phải lỗi
 
 - Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).
@@ -408,23 +410,24 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 
 ### Lệnh đã chạy trên bản cuối
 
-Một máy 4 nhân, Node v22.24.0, Chromium với SwiftShader, bản `b2b6119d…`. Sau cùng chạy `npm ci`, `npm run build` lại từ đầu: giống hệt từng tệp.
+Một máy 4 nhân, Node v22.24.0, Chromium với SwiftShader, bản `e95cc38c…`. Chạy lại trọn danh sách sau lần sửa cuối, không chép số của bản trước.
 
 | Lệnh | Kết quả | Giây |
 |---|---|---|
-| `dong_xuan_r10.mjs --jobs=3`, hạt 20011 | 23/23 ca | 349 |
-| như trên, 12 ca dễ sai, hạt 31 và 77 | 12/12, 12/12 | 211, 223 |
+| `dong_xuan_r10.mjs --jobs=3`, hạt 20011 | 23/23 ca | 377 |
+| như trên, 12 ca dễ sai, hạt 31 và 77 | 12/12, 12/12 | 233, 230 |
 | `lint`, `ban_dung.mjs`, `luong_ci.mjs`, `studio`, `loi_duong.mjs`, `qc_r8.mjs`, `qc_bo_ho.mjs`, `physics` | đạt | từ 5 trở xuống |
 | `reach`, `moc_test.mjs`, `xuong_xe_test.mjs`, `trong_nha_test.mjs` | đạt | 7, 8, 20, 2 |
-| `npm test`, `story`, `life`, `accept` | đạt | 86, 99, 94, 265 |
-| `bo_ho_r7.mjs` | đạt | 606 |
-| `pho_co_r8.mjs --jobs=3` | đạt cả | 377 |
-| `r9.mjs --jobs=3` | đạt cả | 424 |
-| `xe_cho.mjs ep duoi rao`, hạt 20011, 31, 77 | đạt | 106 |
+| `npm test`, `story`, `life`, `accept` | đạt | 83, 84, 81, 259 |
+| `bo_ho_r7.mjs` | đạt | 540 |
+| `pho_co_r8.mjs --jobs=3` | đạt cả | 375 |
+| `r9.mjs --jobs=3`, có `xe_chan`, `lai_xe_chan` | đạt cả | 417 |
+| `xe_cho.mjs ep duoi rao`, hạt 20011, 31, 77 | đạt | 61 |
+| `ui_check.mjs` (ngoài danh sách, không nằm trong CI) | **2 mục đỏ** | 74 |
 
-Sau lượt 23 ca chỉ đổi cách ca `hom_sau` chờ máy quay đứng yên; ca ấy chạy lại, 21/21 mục. CI trên `4028f0c` xanh cả, kể cả `cho-dong-xuan`. CI trên `379674b` đỏ ở `hanh-trinh` (bài học 12).
+Hai mục đỏ của `ui_check` có từ trước vòng này: bản vòng 9 `690fd448…` đỏ y hệt, 84 dòng bố cục hỏng trùng nhau từng dòng (chữ của các nút tròn góc trên), không dòng nào về nút mời. Chưa sửa.
 
-Sau khi sửa người lái của bài kiểm, chạy lại mọi bộ dùng tới nó, vẫn trên bản `b2b6119d…`: `dong_xuan_r10.mjs` 23/23 ca (364 giây), hai ca `hanh_trinh_*` thêm hạt 31 và 77; `r9.mjs` trọn bộ kể cả hai ca mới (429 giây), năm ca đi đường thêm hạt 31 và 77; `pho_co_r8.mjs` (592), `bo_ho_r7.mjs` (523), `xuong_xe_test.mjs`, `qc_bo_ho.mjs`, `xe_cho.mjs ep duoi rao`, `lint`, `luong_ci.mjs`: đạt cả.
+CI: `4028f0c` xanh; `379674b` đỏ ở `hanh-trinh` (bài học 12); `b85105c` đỏ ở `cho-dong-xuan` (bài học 13), `hanh-trinh` xanh; `cecfbc9`, mã game và bài kiểm cuối cùng, xanh cả. Sau `cecfbc9` chỉ đổi tài liệu.
 
 Không chạy: điện thoại thật, trình duyệt khác Chromium.
 
