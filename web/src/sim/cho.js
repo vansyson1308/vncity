@@ -139,13 +139,13 @@ export class Cho {
   // ----- chị khách: vào bằng cửa giữa, xem vải, tránh người vác, về bằng cửa bên; có quãng vắng -----
   khach(dt) {
     let K = this.n.khach; const { clock: c, g } = this.sim, P = g.player, mo = this.trong(GIO.vai) && !this.trong(GIO.trua) && this.h < GIO.don - 0.1 && this.h > GIO.vai[0] + 0.3; this.vang = Math.max(0, this.vang - dt);
-    if (!K) { if (mo && !this.don && this.vang <= 0) { K = this.goi('khach', 1.6, -7.5, choHuong(Math.PI)); this.toi(K, [[0.9, -1.4], [0.9, 1.2], DOI], 1.05, { quay: choHuong(Math.PI * 0.8) }); } return; }
+    if (!K) { if (mo && !this.don && !this.gd && this.vang <= 0) { K = this.goi('khach', 1.6, -7.5, choHuong(Math.PI)); this.toi(K, [[0.9, -1.4], [0.9, 1.2], DOI], 1.05, { quay: choHuong(Math.PI * 0.8) }); } return; }
     if (this.khachDi > 0 && !this.gd && (this.khachDi -= dt) <= 0) this.khachDi = 0; const di = !mo || (this.khachDi === 0 && this.khachDiR); if (this.khachDi > 0) this.khachDiR = 1;
     if (di && !K.ve && !this.gd) { K.ve = 1; this.khachDiR = 0; this.khachDi = 0; const [u, d] = choTrong(K.x, K.z); this.toi(K, [...(d > 2.6 ? [[Math.max(u, 5), 4], [12.6, 3.6]] : []), [13.6, 1.2], [13.6, -1.6], [20, -4.4], [34, -4.4]], 1.15); this.ghi('khach', 've'); }
     const V = this.n.vac, gd = this.gd, xem = this.st === 'hoi' || gd; if (!K.ve) { const muon = xem ? XEM : ['coi', 'trai', 'do', 'gap', 'goi', 'dua'].includes(this.st) ? [4.95, 5.6] : DOI, [u, d] = choTrong(K.x, K.z); K.quay = xem || muon !== DOI ? choHuong(Math.PI) : choHuong(Math.PI * 0.75);
       const ne = V && V.dk.v > 0.2 && Math.hypot(V.x - K.x, V.z - K.z) < 2.1 && !xem; if (ne && !K.ne) { K.ne = 2.6; this.toi(K, [[Math.min(u + 1, 1.9), Math.min(d + 0.35, 5.7)]], 1.1, { quay: Math.atan2(V.x - K.x, V.z - K.z) }); this.ghi('khach', 'ne'); } K.ne = Math.max(0, (K.ne || 0) - dt); if (!K.ne && !K.diem.length && !(gd && gd.theo) && Math.hypot(u - muon[0], d - muon[1]) > 0.35) this.toi(K, [muon], 0.95, { quay: K.quay }); if (gd && gd.theo) K.quay = Math.atan2(...this.huongVai(K)); }
     this.buoc(K, dt, 'walk', gd && gd.theo ? 'xemvai' : xem || this.st === 'do' ? 'xemvai' : this.st === 'dua' ? 'duavai' : 'dung'); if (this.st === 'dua' && !gd) K.clip = K.diem.length ? K.clip : 'stand'; if (gd) this.nhin(K, { x: (P.pos.x + choRa(...CUON[gd.l - 1])[0]) / 2, z: (P.pos.z + choRa(...CUON[gd.l - 1])[1]) / 2 }); else if (xem && this.gan(P, 5)) this.nhin(K, P.pos);
-    if (K.ve && (!K.diem.length || (choTrong(K.x, K.z)[1] < -3 && Math.hypot(K.x - P.pos.x, K.z - P.pos.z) > 32))) { this.bo('khach'); this.vang = 40 + 50 * hash(this.vong, c.day + 3); }
+    if (K.ve && (!K.diem.length || (choTrong(K.x, K.z)[1] < -3 && Math.hypot(K.x - P.pos.x, K.z - P.pos.z) > 32))) { this.bo('khach'); this.vang = 18 + 24 * hash(this.vong, c.day + 3); }
   }
   huongVai(K) { const P = this.sim.g.player.pos, [x, z] = choRa(...CUON[this.gd.l - 1]); return [(P.x + x) / 2 - K.x, (P.z + z) / 2 - K.z]; }
   // ----- chú vác hàng: cuộn vải dài ngoài cửa → vác lên vai → lùi qua cửa giữa cho lọt cuộn dài → gian để kiện → nghỉ -----

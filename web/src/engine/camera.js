@@ -70,9 +70,17 @@ export class FollowCamera {
     this.close = Math.hypot(P.x - tx, P.z - tz, cy - ty); // main.js ẩn nhân vật khi camera áp sát (dưới 0,8 m)
     if (this.shake > 0.001 && !this.calm) { c.position.x += (Math.random() - 0.5) * this.shake; c.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-dt * 9); }
     if (this.close < 0.5) c.lookAt(tx - dx * 4, ty - dy * 4 + 0.1, tz - dz * 4); else c.lookAt(tx + rx * side, ty + 0.1, tz + rz * side);
+    this.quaVai(dt, player, tx, ty, tz, dx, dy, dz, rx, rz);
     if (c.aspect < 1 && !this.photo) c.rotateX(0.17 * clamp((this.close - 1) / 2, 0, 1)); // màn dọc: ngẩng máy lên cho người nằm ở phần ba dưới, đỡ nửa màn toàn mặt đường
     if (!this.calm && !this.photo) { // hơi thở của người cầm máy: nhún theo bước chân, ngả nhẹ theo xe
       const b = this.step(dt, player); c.position.y += b * 0.018; this.roll = damp(this.roll, riding ? -player.lean * 0.16 : 0, 5, dt); c.rotateZ(this.roll); }
+  }
+  // Đang giữ đầu tấm vải (player.giuMat): máy dạt sang vai trái, thấp hơn đầu một chút, để thấy tay, vải và người bên kia quầy, kể cả khi lưng sát tường. Hướng xoay vẫn của người chơi; buông tay thì về chỗ cũ.
+  quaVai(dt, player, tx, ty, tz, dx, dy, dz, rx, rz) {
+    this.vai = damp(this.vai || 0, player.giuMat && player.mode === 'walk' && !this.photo ? 1 : 0, 3.2, dt); if (this.vai < 0.01) { this.vai = 0; return; }
+    const N = this.nav, k = this.vai * this.vai * (3 - 2 * this.vai), l = Math.hypot(dx, dz) || 1, bx = dx / l, bz = dz / l, s = Math.max(0, Math.min(1.7, N.raycast(tx, tz, -rx, -rz, 2.2, ty, 0) - 0.4)), ax = tx - rx * s, az = tz - rz * s, b = Math.max(0, Math.min(2.1 * this.zoom, N.raycast(ax, az, bx, bz, 5, ty, 0) - 0.4)); if (Math.hypot(s, b) < 0.95) return;
+    const c = this.cam, q = this._vq || (this._vq = new THREE.Object3D()), t = this._vt || (this._vt = new THREE.Vector3()); q.position.set(ax + bx * b, Math.max(player.y + 0.5, ty + 0.12 + dy * 1.6), az + bz * b); t.set(2 * q.position.x - (tx - bx * 1.5), 2 * q.position.y - (ty - 0.42 - dy * 0.5), 2 * q.position.z - (tz - bz * 1.5)); q.lookAt(t); // Object3D quay +z về đích, máy ảnh nhìn theo -z
+    c.position.lerp(q.position, k); c.quaternion.slerp(q.quaternion, k); this.close = Math.hypot(c.position.x - tx, c.position.z - tz, c.position.y - ty);
   }
   // phần đoạn thẳng từ đầu nhân vật tới máy (0..1) còn thoáng, tính theo hộp của ô tô (nới 0,45 m) ở quanh đó
   behindCar(x, y, z, vx, vy, vz) {
