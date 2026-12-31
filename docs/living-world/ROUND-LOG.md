@@ -398,6 +398,8 @@ Vòng 10 bắt đầu từ `f79ca42` (băm bản dựng `690fd448…`, 56 tệp)
 
 11. **Vượt trần ở góc ngoài cửa.** *Thấy:* so 82 góc, `cho_cua` mức Nhẹ thêm 21.145 tam giác, trần 20.000. *Giả thuyết:* do người qua đường. *Bác bỏ:* ghép cặp 14 thời điểm vẫn có lúc thêm hơn 22.000 ở `cho_cua` và `cho_ket`. *Nguyên nhân:* hàng hoá 12.667 tam giác vẽ đủ cả khi đứng ngoài phố, gồm hai kệ áp lưng tường mặt tiền mà ngoài phố không nhìn tới. *Đổi:* bỏ mặt khuất trong chồng vải, sau kiện; bớt cạnh của nón, rổ, bát; hàng trên hai kệ ấy và lõi giấy của cuộn vải thành lưới riêng, chỉ vẽ khi máy quay trong hoặc sát cửa. Không bỏ món nào, không bớt người, không nới trần. Có thử cuộn vải sáu cạnh, nhìn gần thấy góc cạnh nên trả lại bảy. *Số cuối:* từ ngoài phố còn 8.403; trung vị cặp cao nhất 16.772. Còn 3 trong 56 cặp vượt 20.000, cả ba ở `cho_cua`, cao nhất 21.668; ở góc ấy riêng bản cũ đã tự dao động từ 144.538 tới 163.163 vì người qua lại. So lại đủ 82 góc cả hai mức: `cho_cua` còn thêm 17.849, không góc nào vượt.
 
+12. **Hai bên nhường nhau mãi.** *Thấy:* CI trên `379674b`, lần đẩy chỉ đổi tài liệu, đỏ ở `ngo_ben`: Minh "đứng im quá 6 giây" cạnh một xe máy đang đợi Minh. Sửa xong chạy lại cả bộ ở máy này thì `hanh_trinh_phim` đỏ: đi xe được 1.008,8 m trên 1.027. *Giả thuyết 1:* Minh bị xe nhốt thật. *Bác bỏ:* đứng sát hông xe, giữ một phím 1,5 giây là bước ra 1,8 m, cả ba hướng; Minh dựng xe đứng yên giữa làn 150 giây thì xe trong dòng lâu nhất 32,5 giây là tự lách. *Giả thuyết 2, cho lượt đi xe:* có gì khoá điều khiển theo đồng hồ thật. *Bác bỏ:* không có chỗ nào khoá; tổng giờ game 478 giây, lượt xanh chừng 300, tức là xe chạm trần 420 giây của chặng. *Nguyên nhân:* cả hai nằm ở người lái của bài kiểm. Chạm hông xe thì Minh đứng cách tâm xe 0,6 m, lọt trong vòng cấm 1 m của phép dò lối, mọi bước đầu đều bị cấm nên nó đứng đợi chiếc xe đang đợi nó. Đi xe thì nhích tới, phanh, nhích tới, phanh tới hết giờ. *Đổi:* đang lọt trong vòng cấm thì được bước ra xa, ra rồi vẫn giữ đủ khoảng cách cũ; lái xe mà 12 giây không tiến nổi 3 m thì lùi ra, vòng qua đầu hay đuôi xe, bằng cần và phanh của game. Không nới hạn 6 giây hay 420 giây; game không đổi, băm bản dựng giữ nguyên. *Sai giữa chừng:* bản đầu của ca đi xe tự đỏ, xe khựng giữa đường trống. Đó là chiếc xe em ghim: trong lượt cập nhật nó vẫn va chạm ở chỗ cũ trên lộ trình. Rút nó khỏi lượt ấy (`ghimXe`), bỏ hết số đo cũ, đo lại từ đầu. *Giữ:* `xe_chan`, `lai_xe_chan` trong `r9.mjs`, cả hai đỏ với người lái cũ. *Số cuối:* 36 thế xe đứng chắn, người lái cũ hỏng 9 (7 thế chắn ngang, 2 thế ô tô ngay trước mặt), người lái mới qua cả 36, lặp 216 lượt đều qua, lâu nhất 58,6 giây. *Chưa chắc:* lượt đi xe đỏ ấy không ghi lại xe nào chắn, và 112 lượt trọn chặng sau đó với người lái cũ không gặp lại, nên đây là suy từ dấu hiệu trùng khớp, chưa bắt tận tay. Từ nay chặng đỏ thì ghi rõ lý do và chỗ dừng.
+
 ### Nghi ngờ rồi đo, không phải lỗi
 
 - Tường lưng sảnh hở khi mô hình tới muộn: ép vào tường trước, trong và sau lúc mô hình tới, không lọt; tường không đăng ký lại (`nap`).
@@ -420,7 +422,11 @@ Một máy 4 nhân, Node v22.24.0, Chromium với SwiftShader, bản `b2b6119d�
 | `r9.mjs --jobs=3` | đạt cả | 424 |
 | `xe_cho.mjs ep duoi rao`, hạt 20011, 31, 77 | đạt | 106 |
 
-Sau lượt 23 ca chỉ đổi cách ca `hom_sau` chờ máy quay đứng yên; ca ấy chạy lại, 21/21 mục. CI trên `4028f0c` xanh cả, kể cả `cho-dong-xuan`. Không chạy: điện thoại thật, trình duyệt khác Chromium.
+Sau lượt 23 ca chỉ đổi cách ca `hom_sau` chờ máy quay đứng yên; ca ấy chạy lại, 21/21 mục. CI trên `4028f0c` xanh cả, kể cả `cho-dong-xuan`. CI trên `379674b` đỏ ở `hanh-trinh` (bài học 12).
+
+Sau khi sửa người lái của bài kiểm, chạy lại mọi bộ dùng tới nó, vẫn trên bản `b2b6119d…`: `dong_xuan_r10.mjs` 23/23 ca (364 giây), hai ca `hanh_trinh_*` thêm hạt 31 và 77; `r9.mjs` trọn bộ kể cả hai ca mới (429 giây), năm ca đi đường thêm hạt 31 và 77; `pho_co_r8.mjs` (592), `bo_ho_r7.mjs` (523), `xuong_xe_test.mjs`, `qc_bo_ho.mjs`, `xe_cho.mjs ep duoi rao`, `lint`, `luong_ci.mjs`: đạt cả.
+
+Không chạy: điện thoại thật, trình duyệt khác Chromium.
 
 ### Ba kết luận
 
