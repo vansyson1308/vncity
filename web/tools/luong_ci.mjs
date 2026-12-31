@@ -12,4 +12,5 @@ const M = 'refs/heads/main', bang = [['PR, xanh cả', 'pull_request', 'refs/pul
 for (const [ten, sk, nh, kq, mong] of bang) { const r = chay(sk, nh, kq); dung(r === mong, `${ten}: ${r ? 'phát hành' : 'không phát hành'}`); }
 // đủ bài: mọi bài mặc định của hai bộ đều được gọi, không bài nào hai lần
 const lenh = (k) => ((J[k] && J[k].steps) || []).map((s) => s.run || '').join('\n'); dung(/loi_duong\.mjs/.test(lenh('build')) && /do_may_test\.mjs/.test(lenh('build')), 'build chạy bài la bàn và bài bộ đo'); dung(/pho_co_r8\.mjs --anh/.test(lenh('pho-co')), 'pho-co gọi trọn bộ vòng 8 (không liệt kê bài, nên không sót)'); dung(/r9\.mjs --anh/.test(lenh('hanh-trinh')) && !/hong_/.test(lenh('hanh-trinh')), 'hanh-trinh gọi trọn bộ vòng 9; bài cố ý hỏng chỉ chạy bên trong am_tinh');
+dung(/dong_xuan_r10\.mjs --anh=\S+ --jobs=\d+\s*$/m.test(lenh('cho-dong-xuan')) && !/hong_/.test(lenh('cho-dong-xuan')), 'cho-dong-xuan gọi trọn bộ vòng 10; bài cố ý hỏng chỉ chạy bên trong am_tinh');
 console.log(sai ? `${sai} mục KHÔNG đạt` : 'đạt cả'); process.exit(sai ? 1 : 0);

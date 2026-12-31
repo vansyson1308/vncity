@@ -198,7 +198,8 @@ export class Crowd {
       let hop = 0; const yaw0 = a.yaw, X0 = a.x, Z0 = a.z, umb = a.umbAt < this.coat && !a.seat && !a.vendor, wetNo = this.rain > 0.2 && !umb && !a.seat && a.mua !== 0;
       if (a.re && (a.re.t -= dt) <= 0) a.re = null;
       if (a.lt > 0) a.lt -= dt;
-      if (!a.idle) {
+      if (a.dk) { a.mov = a.dk.v > 0.06; a.sp = a.dk.v; hop = a.dk.hop; } // có hệ khác dắt từng bước (người trong chợ: sim/cho.js), ở đây chỉ diễn dáng
+      else if (!a.idle) {
         if (a.sat && !a.den) { if ((a.satT = (a.satT || 0) + dt) > 40) { a.satT = 0; const R = this.life && this.life.leaveSeat(a); if (R) { a.trip = R; a.sat = false; a.spot = null; } } } else if (a.satT) a.satT = 0; // ngồi xuống mà quá giờ, hay chỗ đã có người, nên không được nhận vào hàng ghế: đứng dậy về
         const pd = Math.hypot(px - a.x, pz - a.z), T = a.trip, re = a.re, toi = re && re.to ? re.to : a.di || null; // toi: đang phải bước tới một chỗ ngoài lộ trình
         let v = a.v, face = null; if (a.pause > 0) { a.pause -= dt; v = 0; } if (a.hold === 'quet' && a.act === 'quet') v *= 0.55; if (a.c === 'ngoixuong') v = 0; if (re) { if (re.v !== undefined) v *= re.v; if (re.side && a.path) a.push = clamp((a.push || 0) + re.side * dt, -0.6, 1.6); if (re.look) face = re.look; }
@@ -279,7 +280,7 @@ export class Crowd {
       frames(a, R, d2 > 900, F); a.thua = d2 > (a.thua ? 900 : 1156); (a.thua ? L : B).put(a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); if (d2 > 9025) continue;
       let k = -1; const wear = (name, hue, ep = 0) => { if (k < 0) { k = ng++; E.person(k, a.x, y, a.z, a.yaw, a.scale, F[0], F[1], F[2], a.hy, a.hp, a); } E.add(k, name, hue, d2, ep); };
       const hat = umb ? null : a.hat === true ? 'nonla' : a.hat, tool = inHand(a), hair = a.hair === true ? 'bob' : a.hair; if (hair) wear(hat && (hair === 'buicao' || hair === 'xoan') ? 'bob' : hair, a.hairC || HAIR0, hat ? 1 : 0); if (hat) wear(hat, a.hatC); if (a.items) for (const it of a.items) if (it[0] !== 'khautrang' || a.role === 1 || !SITTING.has(a.c)) wear(it[0], it[1]); // ngồi uống nước thì bỏ khẩu trang
-      if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
+      if (tool) wear(tool === 'dienthoai' && a.b && a.b.foreign && !a.seat && a.kind === 'thamquan' && a.phase < 0.4 ? 'mayanhtay' : tool, tool === 'o' ? a.umb : tool === 'cuondai' ? a.cuonC : null); if (a.vendor) wear('ganh', null); if (a.left && /xach/.test(a.w < 0.5 && a.p ? a.p : a.c)) wear(a.left, a.leftC);
     }
     B.end(); E.end(); if (L !== B) L.end();
   }

@@ -56,6 +56,20 @@ export const DKNT = { hoa: 5.3, bon: 4.55, day: [[-1.5, 8.08, 6.9, 5.23], [9.5, 
 // Nhà chợ phía sau rộng 76,6 m, sâu 76,3 m; dãy mặt tiền nhô ra 8,1 m, rộng 59,6 m, lệch tâm 3,3 m. Vòng va chạm nắn các cạnh lệch dưới 0,25 m cho vuông.
 export const DONG_XUAN = { truoc: [-26.5, 33.1], zf: 32, zh: 23.5, zb: -52.85, x0: -34.5, x1: 42.1 };
 { const D = DONG_XUAN; D.tam = (D.truoc[0] + D.truoc[1]) / 2; D.nua = (D.truoc[1] - D.truoc[0]) / 2;
-  D.vong = [[D.truoc[0], D.zf], [D.truoc[1], D.zf], [D.truoc[1], D.zh], [D.x1, D.zh], [D.x1, D.zb], [D.x0, D.zb], [D.x0, D.zh], [D.truoc[0], D.zh]];
+  // Sảnh trước (vòng 10) đi vào được: khoảng giữa mặt tiền và tường nhà chợ, sâu 8,5 m. Toạ độ (u, d): u so với giữa mặt tiền, d sâu vào trong.
+  // Ba cửa vòm ở u = −13,75 / 0 / 13,75, rộng 5 / 6 / 5 m; tường mặt tiền dày 1,2 m; hai cánh ngoài cùng (|u| > 20) vẫn là nhà kín.
+  // Cách bày quầy, chỗ đi lại trong sảnh là lựa chọn thiết kế cho trò chơi, KHÔNG phải số đo hiện trạng của chợ.
+  D.day = 1.2; D.sau = D.zf - D.zh; D.hong = 20; D.cua = [[-13.75, 5], [0, 6], [13.75, 5]]; D.p = (u, d) => [D.tam + u, D.zf - d];
+  // Một đường khép kín duy nhất: hai cánh, vai tường ngoài của cửa bên, tường lưng của sảnh và nhà chợ phía sau (vẫn đóng). Đi theo chiều kim đồng hồ nhìn từ trên.
+  D.vong = [[-D.nua, 0], [-16.25, 0], [-16.25, D.day], [-D.hong, D.day], [-D.hong, D.sau], [D.hong, D.sau], [D.hong, D.day], [16.25, D.day], [16.25, 0], [D.nua, 0], [D.nua, D.sau]].map(([u, d]) => D.p(u, d))
+    .concat([[D.x1, D.zh], [D.x1, D.zb], [D.x0, D.zb], [D.x0, D.zh], D.p(-D.nua, D.sau)]);
+  // khối rời trong sảnh [u0, d0, u1, d1, cao]: hai mảng tường giữa các cửa, rồi quầy kệ và cột. Khối thấp thì máy quay và tia nhìn đi qua phía trên.
+  D.tuong = [[-11.25, 0, -3, D.day, 8], [3, 0, 11.25, D.day, 8]];
+  D.quay = { vai: [1.6, 6.2, 6.4, 8.5, 0.92], kien: [-6.6, 6.3, -2.2, 8.5, 1.5], non: [-17.2, 6.4, -10.4, 8.5, 0.8], gom: [10.4, 6.4, 17.2, 8.5, 0.8], keTrai: [-10.6, D.day, -4.2, 1.95, 2], kePhai: [4.2, D.day, 10.6, 1.95, 2] };
+  D.den = [3.1, 2.55, 5.5]; // bóng đèn treo trước quầy vải: [u, cao, d]
+  D.cot = [-7.95, 7.95].map((u) => [u - 0.25, 6.7, u + 0.25, 7.2, 8]);
+  D.khoi = [...D.tuong, ...Object.values(D.quay), ...D.cot].map(([u0, d0, u1, d1, h]) => [D.tam + u0, D.zf - d1, D.tam + u1, D.zf - d0, h]);
   D.tru = [[-D.nua + 0.55, 12.6], [-20, 10.2], [-7.5, 10.2], [7.5, 10.2], [20, 10.2], [D.nua - 0.55, 12.6]]; // sáu trụ mặt tiền: [x so với giữa mặt tiền, cao]; chân trụ lồi 0,5 m ra hè nên cũng là khối đặc
+  // mọi thứ đặc theo khung (u, d): hai mảng tường, quầy kệ, cột, chân trụ, hai hồi bên và thân nhà sau lưng (world/cho.js raKhoi)
+  D.dac = [...D.tuong, ...Object.values(D.quay), ...D.cot, [-D.nua, 0, -16.25, D.day], [16.25, 0, D.nua, D.day], [-D.nua, D.day, -D.hong, D.sau], [D.hong, D.day, D.nua, D.sau], ...D.tru.map(([x]) => [x - 0.65, -0.5, x + 0.65, 0.1]), [D.x0 - D.tam, D.sau, D.x1 - D.tam, D.zf - D.zb]].map((q) => q.slice(0, 4));
   D.chan = D.tru.map(([x]) => [D.tam + x - 0.65, D.zf - 0.1, D.tam + x + 0.65, D.zf + 0.5]); }

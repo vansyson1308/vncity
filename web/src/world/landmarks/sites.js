@@ -6,6 +6,8 @@
 // fit: lấy hướng theo cạnh thật của toà nhà (góc gần yaw nhất); có fit mà bản đồ không cho đúng MỘT toà hợp lệ thì công trình bị bỏ qua, khối nhà cũ ở lại.
 // dai: lấy hướng theo cạnh dài nhất thay vì trung bình các cạnh. trum: khối nhà khác trong bản đồ nằm TRỌN trong mặt bằng này là bản ghi chồng của cùng toà nhà, thay luôn.
 // poly: va chạm theo đường khép kín [[x, z], ...] (nhà có sảnh lùi, mặt bằng gãy khúc), thêm vào các khối `solid`.
+// solid [x0, z0, x1, z1, cao]: khối rời; cao (mặc định 8 m) chỉ để tia nhìn và máy quay biết quầy thấp thì nhìn qua được, người thì khối nào cũng chặn.
+// nap [x0, z0, x1, z1, y]: tấm mái phủ khoảng đi vào được, chỉ khối tạm (mô hình không nạp được) dùng tới.
 // lake: dùng chất liệu có đèn trang trí quanh Hồ Gươm (tắt theo giờ, world/hours.js).
 // floor: mặt nền cao đi lên được [x0, z0, x1, z1, cao]; edge: mép nền không bước qua được [x0, z0, x1, z1, cao], tia nhìn vẫn đi qua phía trên.
 import { DINH, DEN, HOA_PHONG, BUU_DIEN, MUA_ROI, TRANG_TIEN, DKNT, DONG_XUAN, nenFloors } from './mat_bang.js';
@@ -51,7 +53,8 @@ export const SITES = [
   { id: 'nha_hat_lon', name: 'Nhà hát Lớn', at: [591, 513], yaw: -H },
   { id: 'o_quan_chuong', name: 'Ô Quan Chưởng', at: [-2, -943], yaw: H, open: true, solid: [[-10, -3.5, -2.0, 3.5], [2.0, -3.5, 10, 3.5]] },
   // mặt chính nhìn ra phố Đồng Xuân; hướng lấy theo cạnh thật của toà nhà (phố chạy chéo, đặt cứng −90° là góc chợ thò ra lòng đường)
-  { id: 'cho_dong_xuan', name: 'Chợ Đồng Xuân', at: [-300.9, -1025.4], near: 30, area: [5500, 7200], yaw: -H, fit: true, open: true, tam: 14, poly: [DONG_XUAN.vong], solid: DONG_XUAN.chan },
+  { id: 'cho_dong_xuan', name: 'Chợ Đồng Xuân', at: [-300.9, -1025.4], near: 30, area: [5500, 7200], yaw: -H, fit: true, open: true, tam: 14, poly: [DONG_XUAN.vong], solid: [...DONG_XUAN.chan, ...DONG_XUAN.khoi],
+    nap: [[DONG_XUAN.tam - DONG_XUAN.hong, DONG_XUAN.zh, DONG_XUAN.tam + DONG_XUAN.hong, DONG_XUAN.zf, 10.2]] },
   { id: 'ga_ha_noi', name: 'Ga Hà Nội', at: [-1210, 421], yaw: H },
   { id: 'lang_bac', name: 'Lăng Chủ tịch Hồ Chí Minh', at: [-1815, -881], yaw: H },
   // lift: nâng mô hình để mặt nước ao sen (y = -0,3 trong mô hình) nổi trên nền đất thành một bể xây
@@ -90,7 +93,7 @@ export function resolveSites(world, list = SITES) {
         if (s.trum) chong = world.buildings.filter((b) => b !== best && namTron(b.p, best.p)).map((b) => [b.cx, b.cz]); } }
       if (why) console.warn('sites:', s.id, why);
     }
-    return { id: s.id, x, z, yaw, names: s.name ? [s.name] : null, house, chong, ring, clear: s.clear ?? 0, open: !!s.open, solid: s.solid || null, poly: s.poly || null, tam: s.tam || 0, paths: s.paths || null, floor: s.floor || null, edge: s.edge || null, lift: s.lift || 0, lake: !!s.lake, fit: !!s.fit, found: !!house, why };
+    return { id: s.id, x, z, yaw, names: s.name ? [s.name] : null, house, chong, ring, clear: s.clear ?? 0, open: !!s.open, solid: s.solid || null, poly: s.poly || null, nap: s.nap || null, tam: s.tam || 0, paths: s.paths || null, floor: s.floor || null, edge: s.edge || null, lift: s.lift || 0, lake: !!s.lake, fit: !!s.fit, found: !!house, why };
   });
 }
 const cung = (b, h) => Math.abs(b.cx - h[0]) < 0.05 && Math.abs(b.cz - h[1]) < 0.05;
@@ -105,7 +108,7 @@ export function siteRings(s) {
 }
 // Tường quanh các khối ấy: đoạn va chạm thế giới [ax, az, bx, bz, cao] × n.
 export function siteSolids(s) {
-  const col = []; for (const R of siteRings(s)) for (let i = 0; i < R.length; i += 2) { const j = (i + 2) % R.length; col.push(R[i], R[i + 1], R[j], R[j + 1], 8); }
+  const col = [], np = (s.poly || []).length; siteRings(s).forEach((R, k) => { const cao = k < np ? 8 : s.solid[k - np][4] || 8; for (let i = 0; i < R.length; i += 2) { const j = (i + 2) % R.length; col.push(R[i], R[i + 1], R[j], R[j + 1], cao); } });
   return new Float32Array(col);
 }
 // Mép nền cao (đoạn thấp, không che tia nhìn) và mặt nền đi lên được, đổi ra toạ độ thế giới cho Nav.

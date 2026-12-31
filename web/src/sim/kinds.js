@@ -30,7 +30,7 @@ export const EV = {
   do: { r: 18, tai: 1, v: -0.1, a: 0.4, nho: 0.3 },               // đồ đạc đổ, văng
   bat_nuoc: { r: 5, v: -0.5, a: 0.6, nho: 0.7 },                  // bị nước bắn
   chup: { r: 14, v: 0.12, a: 0.2, nho: 0.2 },                     // giơ máy ảnh lên chụp
-  chao: { r: 6, v: 0.15, a: 0.1, nho: 0.15 }, giup: { r: 16, v: 0.5, a: 0.2, nho: 0.9 }, tra_do: { r: 10, v: 0.6, a: 0.3, nho: 1 }, // chào, giúp một tay, trả lại đồ
+  chao: { r: 6, v: 0.15, a: 0.1, nho: 0.15 }, giup: { r: 16, v: 0.5, a: 0.2, nho: 0.9 }, tra_do: { r: 10, v: 0.6, a: 0.3, nho: 1 }, kep_mau: { r: 8, v: 0.3, a: 0.1, nho: 0.7 }, // chào, giúp một tay, trả lại đồ
   mua: { r: 200, v: -0.1, a: 0.3, nho: 0 }, sam: { r: 400, tai: 1, v: -0.05, a: 0.5, nho: 0 }, tau: { r: 90, tai: 1, v: 0.05, a: 0.3, nho: 0 },
   cho_sua: { r: 30, tai: 1, v: 0, a: 0.25, nho: 0 }, chim_bay: { r: 20, v: 0.05, a: 0.1, nho: 0 }, bong: { r: 14, v: 0.1, a: 0.2, nho: 0.1 },
   tu_tap: { r: 22, v: 0.02, a: 0.2, nho: 0.3 }, het_hang: { r: 8, v: -0.2, a: 0.1, nho: 0.4 }, giao_hang: { r: 8, v: 0.3, a: 0.1, nho: 0.6 }, chuyen: { r: 0, v: 0, a: 0, nho: 1 }, // chuyen: bước ngoặt của một chuyện phố

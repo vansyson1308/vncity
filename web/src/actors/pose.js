@@ -90,6 +90,13 @@ const U = {
   lean: (p, t, o) => { const b = 0.006 * wave(t); p.bow(-0.03).hand(1, -0.1, 1.17 + b + o[1], 0.22 + o[2], 0.9, 0.7, 0.6, 0.1).hand(-1, -0.12, 1.13 + b + o[1], 0.25 + o[2], 0.9, 0.7, 0.6, 0.1); },
   baba: (p, t, o) => { p.nod(0.3).hand(1, 0.15, 1.12 + o[1], 0.33 + o[2], 0.7).hand(-1, 0.15, 1.12 + o[1], 0.33 + o[2], 0.7); }, // cầm tờ báo
   tea: (p, t, o) => { const k = hump(t, 0.55, 0.68, 0.76, 0.9); p.hold(-1, -0.7 * k).nod(-0.1 * k); p.hand(-1, 0.12 - 0.07 * k, 1.0 + 0.46 * k + o[1], 0.33 - 0.12 * k + o[2], 0.7, 0.5, 0.6, -0.1).hand(1, 0.15, 0.98 + o[1], 0.24 + o[2], 0.9); },
+  // hàng vải trong chợ (sim/cho.js): hai tay giữ một đầu tấm vải; đặt thước mà vuốt; gấp đôi rồi vuốt; vác cuộn vải dài trên vai trái
+  giuvai: (p, t, o) => { const b = 0.008 * wave(t); p.bow(0.05).nod(0.16).hand(1, 0.25, 1.1 + b + o[1], 0.4 + o[2], 0.85).hand(-1, 0.25, 1.1 + b + o[1], 0.4 + o[2], 0.85); },
+  dovai: (p, t, o) => { const x = 0.24 * wave(t); p.hold(-1, 0, 1.5).bow(0.2).nod(0.3).twist(-0.12 * wave(t)).hand(1, 0.3 - 0.06 * wave(t, 2), 1.04 + o[1], 0.4 + o[2], 0.8).hand(-1, 0.1 + x, 1.06 + o[1], 0.42 + o[2] - 0.05 * Math.abs(wave(t)), 0.75); },
+  gapvai: (p, t, o) => { const k = hump(t, 0.06, 0.3, 0.42, 0.6), v = hump(t, 0.62, 0.7, 0.86, 0.96); p.bow(0.17 + 0.05 * v).nod(0.28).hand(1, 0.36 - 0.3 * k, 1.05 + 0.2 * k + o[1], 0.4 + o[2], 0.8).hand(-1, 0.3 - 0.24 * v + 0.05 * k, 1.05 + 0.02 * v + o[1], 0.4 + o[2], 0.8); },
+  duavai: (p, t, o) => { p.bow(0.1).nod(0.05).hand(1, 0.12, 1.14 + o[1], 0.5 + o[2], 0.8).hand(-1, 0.1, 1.15 + 0.008 * wave(t) + o[1], 0.52 + o[2], 0.8); },
+  xemvai: (p, t, o) => { const k = hump(t, 0.1, 0.25, 0.7, 0.88); p.bow(0.1 + 0.14 * k).nod(0.24 + 0.1 * k).hand(-1, 0.16 - 0.05 * wave(t, 2) * k, 0.95 + 0.12 * k + o[1], 0.18 + 0.24 * k + o[2], 0.7).hand(1, 0.2, 0.96 + o[1], 0.16 + o[2], 0.6); },
+  vac: (p, t, o) => { p.turn(B.Spine2, Z, -0.07).nod(-0.05).hand(1, 0.2, 1.5 + o[1], 0.3 + o[2], 0.2, 0.7, 0.5, 0.1); },
   giat: (p, t, o) => { const k = ease(clamp(t / 0.16, 0, 1)) * (1 - 0.75 * ease(clamp((t - 0.35) / 0.65, 0, 1))); p.bow(-0.2 * k).nod(-0.06 * k).turn(B.L_Clavicle, Z, 0.26 * k).turn(B.R_Clavicle, Z, -0.26 * k); p.hand(1, 0.24 - 0.1 * k, 0.9 + 0.44 * k + o[1], 0.03 + 0.19 * k + o[2], 0.9 * k).hand(-1, 0.24 - 0.1 * k, 0.9 + 0.5 * k + o[1], 0.03 + 0.19 * k + o[2], 0.9 * k); },
 };
 const off = (p, R, c = 0) => [0, p.J[B.Neck * 3 + 1] - R.stand.J[B.Neck * 3 + 1], p.J[B.Neck * 3 + 2] - R.stand.J[B.Neck * 3 + 2], c]; // vai đã dời đi đâu so với lúc đứng
@@ -100,11 +107,12 @@ const knees = (p, R, dy, dx = 0, dz = 0) => { p.move(dx, dy, dz); for (const s o
 const DEF = {
   // đi, chạy
   walk: [24, 1, 'd', walk], cham: [24, 1, 'd', slow], chay: [20, 1, 'd', jog], chay_chedau: [20, 1, 'd', on(jog, U.chedau)],
-  di_phone: W(U.phone), di_o: W(U.o), di_be: W(U.be), di_ganh: W(U.ganh), di_chaptay: W(U.chaptay, slow), di_xach: W(U.xach), di_gay: W(U.di_gay, slow), di_dat_t: W(U.dat_t), di_dat_p: W(U.dat_p), di_con_t: W(U.con_t), di_con_p: W(U.con_p), di_khoatay: W(U.khoatay), di_vay: W(U.vay),
+  di_phone: W(U.phone), di_o: W(U.o), di_be: W(U.be), di_ganh: W(U.ganh), di_chaptay: W(U.chaptay, slow), di_xach: W(U.xach), di_gay: W(U.di_gay, slow), di_dat_t: W(U.dat_t), di_dat_p: W(U.dat_p), di_con_t: W(U.con_t), di_con_p: W(U.con_p), di_khoatay: W(U.khoatay), di_vay: W(U.vay), di_vac: W(U.vac), di_lui: [24, 1, 'd', (p, t, R) => { walk(p, 1 - t, R); U.vac(p, t, off(p, R, 1)); }],
   di_quet: [24, 1, 'd', (p, t, R) => { slow(p, t, R); sweep(p, t, R); }],
   // đứng
   stand: [8, 4.5, '', stand], phone: D(12, 5, U.phone), o: D(6, 4, U.o), be: D(6, 4, U.be), ganh: D(6, 4, U.ganh), chaptay: D(8, 5, U.chaptay), xach: D(6, 4, U.xach), gay: D(6, 4, U.gay), dat_t: D(4, 4, U.dat_t), dat_p: D(4, 4, U.dat_p), con_t: D(4, 4, U.con_t), con_p: D(4, 4, U.con_p),
   talk: D(36, 5.2, U.khoatay), khoatay: D(36, 4.2, U.khoatay), work: D(20, 3.2, U.work), chong: D(8, 5, U.chong), lean: D(8, 5, U.lean), vay: D(16, 1.5, U.vay), chi: D(8, 2, U.chi), chupanh: D(8, 4, U.chupanh), chedau: D(6, 3, U.chedau), rot: D(20, 4, U.rot), giatminh: D(12, 1.3, U.giat, '1'),
+  giuvai: D(8, 4, U.giuvai), dovai: D(20, 3.4, U.dovai), gapvai: D(24, 2.9, U.gapvai), duavai: D(6, 3, U.duavai), xemvai: D(20, 4.4, U.xemvai), vac: D(6, 4, U.vac),
   // đứng nghỉ một chân: hông lệch, gối kia chùng
   dung: [10, 6, '', (p, t, R) => { stand(p, t, R); knees(p, R, -0.012, 0.035 + 0.006 * wave(t)); p.turn(B.Spine, Z, -0.05).turn(B.Spine2, Z, 0.045); p.hand(-1, 0.25, 0.9, 0.07); }],
   // tập dưỡng sinh: hai tay nâng lên ngang vai theo hơi thở, ấn xuống, dồn trọng tâm sang trái rồi sang phải

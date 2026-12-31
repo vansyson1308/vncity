@@ -36,6 +36,11 @@ const gon = (q) => `${q.mode === 'bike' ? 'xe' : 'bộ'} ở ${q.at}: "${q.la}",
 // Lối đi bộ và lối đi xe từ cùng một chỗ, tính riêng (không đụng vào lối game đang giữ): cách nhau bao xa sau khi đi được `s` mét
 const lechBoXe = (page, tu) => page.evaluate(([x, z]) => { const g = window.__game, L = g.shell.loi, t = g.shell.trail.pin, p = g.player.pos, B = L.tim(x, z, t.x, t.z, false).P; let m = 1e9; for (let i = 0; i < B.length - 1; i++) { const a = B[i], b = B[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(a[0] + dx * u - p.x, a[1] + dz * u - p.z)); } return +m.toFixed(1); }, tu);
 const xetLoi = async (G) => dung(!G.errs.length, `không lỗi trang ${G.errs[0] || ''}`);
+// Ghim một chiếc xe đứng yên ở chỗ c = { x, z, yaw, type } cho cảnh dựng. Nó không nằm trong lượt cập nhật của dòng xe: nằm trong ấy thì game vẫn cho nó va chạm ở chỗ cũ trên lộ trình, thành một chiếc xe vô hình giữa phố.
+// Xong lượt mới đặt vào danh sách và gọi đúng hàm va chạm của game. Xe thật quanh đó 70 m thì dẹp: một chiếc xe đứng mãi giữa phố làm xe dồn cục hai bên, thành bài khác. Gọi không có gì để thôi ghim.
+const ghimXe = () => { const g = window.__game, T = g.traffic, goc = T.update.bind(T), L = T.agents; let A = null; const bo = () => { const i = L.indexOf(A); if (i >= 0) L.splice(i, 1); };
+  window.__ghimXe = (c) => { bo(); A = c && { ...L.find((a) => a.type === c.type) || L[0], id: -1, so: 0, v: 0, blk: null, ...c }; window.__xeGhim = c && { khung: 0, gan: 99 }; };
+  T.update = (...a) => { bo(); if (A) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - A.x, L[i].z - A.z) < 70) L.splice(i, 1); const v = goc(...a); if (A) { const P = g.player, W = window.__xeGhim; for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - A.x, L[i].z - A.z) < 70) L.splice(i, 1); A.v = 0; A.y = P.y; L.push(A); T.contact(A, 1 / 30, P); W.khung++; W.gan = Math.min(W.gan, Math.hypot(P.pos.x - A.x, P.pos.z - A.z)); } return v; }; };
 const BAI = {
   // A1. Bấm không đúng nhịp: mỗi động tác không bao giờ nuốt hai câu, và không bao giờ làm người chơi mất đường đi tiếp
   async bam_loan() {
@@ -69,6 +74,23 @@ const BAI = {
       for (const s of [70, 235, 400, 600]) { const o = docPho(0, false, s, s + 4)[0]; const re = await ngoGan(page, o); if (!re) { dung(false, `${ten}, mét ${s}: không thấy phố bên nào`); continue; }
         const vao = await toi(page, [re[2], re[3]], 260), qa = await chupCo(page, ANH, `${thu === 5 ? 'dem' : 'ngay'}_${s}`, { sach: false }), ra = await toi(page, o, 260); n++; dung(vao.ok && ra.ok && qa.ok, `${ten}, mét ${s}: vào ${re[1]} rồi quay ra tim phố, ${vao.dai} + ${ra.dai} m, né ${vao.ne.length + ra.ne.length} lần, ô thiếu ${qa.thieu}/${qa.tong} ${JSON.stringify([vao.ket, ra.ket])}`, qa); }
       const J = await page.evaluate(() => ({ sai: window.__hanh.sai, nhay: window.__hanh.nhay, trong: window.__hanh.trong })); dung(n === 4 && !J.sai && J.nhay < 0.6, `${ten}: cả bốn ngõ, không kẹt, không nhảy, không chui khối ${JSON.stringify(J)}`); await xetPho(page, `${ten}, ngõ bên`); } finally { await G.close(); } }
+  },
+  // Cảnh dựng: một xe máy dừng ngang lối vì đang nhường Minh. Chạm hông xe thì Minh đứng cách tâm xe 0,6 m. Người bấm phím phải bước sang hai bên hay lùi ra được; người lái bài kiểm cũng phải tự vòng qua, không đứng đợi chiếc xe đang đợi mình.
+  async xe_chan() {
+    const G = await moLuu(19.4, 5, [-210.6, -577.4, 0], '&wx=rain'), { page } = G; try { await page.evaluate(neXe); await page.evaluate(mayDi); await page.evaluate(ghimXe);
+      const R = await page.evaluate(() => { const g = window.__game, P = g.player, J = window.__hanh, bx = -212.7, bz = -575.3, O = []; window.__step(200, 1 / 30); window.__ghimXe({ x: bx, z: bz, yaw: Math.PI / 4, type: 0 });
+        for (const [ten, ux, uz] of [['đông nam', -0.7071, 0.7071], ['tây bắc', 0.7071, -0.7071]]) { const X = bx - ux * 3, Z = bz - uz * 3, phim = {};
+          for (const [k, dx, dz] of [['trái', uz, -ux], ['phải', -uz, ux], ['lùi', -ux, -uz]]) { P.teleport(bx - ux * 0.62, bz - uz * 0.62); window.__step(2, 1 / 30); const x = P.pos.x, z = P.pos.z; window.__keys('w'); for (let i = 0; i < 45; i++) { g.cam.yaw = Math.atan2(-dx, -dz); window.__step(1, 1 / 30); } window.__keys(''); phim[k] = +Math.hypot(P.pos.x - x, P.pos.z - z).toFixed(2); }
+          P.teleport(X, Z); window.__step(2, 1 / 30); J.sai = null; J.im = 0; window.__xeGhim.gan = 9; const r = window.__diNe([[bx + ux * 4, bz + uz * 4]], { chay: true, toi: 0.7, han: 30 }); O.push({ ten, phim, may: { ok: r.ok, t: r.t, ne: r.ne.length, cho: r.cho || 0, gan: +window.__xeGhim.gan.toFixed(2), ket: r.ket || null, sai: J.sai && J.sai.vi } }); } return O; });
+      for (const o of R) { dung(Object.values(o.phim).every((d) => d > 1), `sát hông xe máy từ phía ${o.ten}: giữ phím 1,5 giây là bước ra được ${JSON.stringify(o.phim)} m`); dung(o.may.ok && o.may.ne > 0 && o.may.gan > 0.4 && !o.may.cho && !o.may.sai, `xe máy chắn ngang, đi tới từ phía ${o.ten}: tự vòng qua, không xuyên xe, không đứng đợi chiếc xe đang đợi mình ${JSON.stringify(o.may)}`); } dung(!G.errs.length, `không lỗi trang ${G.errs[0] || ''}`); } finally { await G.close(); }
+  },
+  // Cùng cảnh ấy khi đang lái xe, sáng ngày thường (tối cuối tuần đoạn này rào làm chợ đêm): nhích tới, phanh, nhích tới, phanh thì hai xe nhường nhau tới hết giờ; phải lùi ra rồi vòng qua đầu hay đuôi xe kia
+  async lai_xe_chan() {
+    const G = await moLuu(8.1, 2, [-250, -798, 3], ''), { page } = G; try { const L = docPho(1.5, false, DAI - 75, DAI - 12), i = L.length - 10, h = Math.atan2(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); await page.evaluate(pilot); await page.evaluate(giup); await page.evaluate(tayPhim); await page.evaluate(ghimXe);
+      await page.evaluate(([x, z]) => { window.__game.player.teleport(x, z, 0); window.__step(5, 1 / 30); }, L[0]); await page.keyboard.press('f'); await page.evaluate(() => window.__step(10, 1 / 30));
+      for (const [ten, type] of [['xe máy', 0], ['ô tô', 3]]) { const len = await page.evaluate(([x, z, h, c]) => { const P = window.__game.player; P.teleport(x, z, h, true); P.speed = 0; window.__ghimXe(c); window.__step(5, 1 / 30); return P.mode === 'bike'; }, [...L[0], h, { x: L[i][0], z: L[i][1], yaw: h + Math.PI / 2, type }]);
+        const A = await chang(page, L, { vmax: 6.5, xa: 3, han: 180 }), W = await page.evaluate(() => { const W = window.__xeGhim; window.__ghimXe(null); return W; }); dung(len && A.ok && !A.ket && A.vong > 0 && W.khung > A.t * 29 && W.gan > 0.5 && A.nhay < 0.5, `đang lái thì ${ten} chắn ngang: lùi ra rồi vòng qua, không xuyên xe ${JSON.stringify({ ok: A.ok, t: A.t, dai: A.dai, vong: A.vong, ket: A.ket, gan: +W.gan.toFixed(2), nhay: A.nhay })}`); }
+      dung(!G.errs.length, `không lỗi trang ${G.errs[0] || ''}`); } finally { await G.close(); }
   },
   // B3. Ban ngày, hồ sơ mới, điện thoại dọc, từ nút Bắt đầu tới cửa chợ Đồng Xuân rồi quay về hồ. Chỉ chạm và vuốt; đường đi là đường la bàn chỉ sau khi ghim trên bản đồ
   async ngay() {
@@ -182,6 +204,6 @@ const BAI = {
     for (const [k, ly, anh] of [['hong_thoai', /KẸT LỜI THOẠI: đợi "câu đổi sau lần bấm" quá hạn/, 'hong_loi_mo.jpg'], ['hong_o', /THIẾU Ô PHỐ (\S+).*\(ô bị chặn (\S+)\), Minh ở -?\d/, 'hong_o.jpg'], ['hong_la_ban', /LA BÀN CHỈ LỐI SAI \(vừa lên xe, giữ nguyên ghim\): lối không khớp phương tiện hay phố đang rào/, 'sai_xe.jpg']]) { const d = path.join(ANH, k); fs.rmSync(d, { recursive: true, force: true }); const p = spawnSync(process.execPath, [process.argv[1], k, `--anh=${d}`, ...args.filter((a) => a.startsWith('--dist') || a.startsWith('--q'))], { encoding: 'utf8', timeout: 240000 }), m = ly.exec(p.stdout), co = fs.existsSync(path.join(d, anh)); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${k}.log`), p.stdout + p.stderr); dung(p.status === 1 && m && co && (k !== 'hong_o' || p.stdout.includes('ảnh có phố: false') && m[0].includes(m[2]) && m[1] === m[2]), `${k}: cố ý hỏng thì thoát ${p.status}, đúng lý do "${m ? m[0].slice(0, 120) : p.stdout.slice(-300)}", có ảnh: ${co}`); }
   },
 };
-const DU = { bam_loan: 10, o_cham: NHANH ? 1 : 3, am_tinh: 3, la_ban: 15, lich_pho: 14, hai_luot: 6, toc_do_that: 2, ngo_ben: 12, ngay: 22, dem_mua: 8, khung: 12, khung_phim: 8, tay: 12, qc: 9, xe: 6 };
-export { BAI };
+const DU = { bam_loan: 10, o_cham: NHANH ? 1 : 3, am_tinh: 3, la_ban: 15, lich_pho: 14, hai_luot: 6, toc_do_that: 2, ngo_ben: 12, xe_chan: 5, lai_xe_chan: 3, ngay: 22, dem_mua: 8, khung: 12, khung_phim: 8, tay: 12, qc: 9, xe: 6 };
+export { BAI, ghimXe, moMoi, tayNguoi, chuanTay, toi, loiSong, xetLoi, chamDup, CUA };
 if (import.meta.url === `file://${process.argv[1]}`) await chayBai(BAI, DU, 'r9', opt.ten ? {} : { ds: args.filter((a) => !a.startsWith('--')).length ? args.filter((a) => !a.startsWith('--')) : Object.keys(BAI).filter((k) => !k.startsWith('hong_')) });

@@ -13,6 +13,7 @@ import { buildMaterials, propGeometry } from './world/materials.js';
 import { Chunks, LightPools } from './world/chunks.js';
 import { buildLandmarks } from './world/landmarks/index.js';
 import { siteDecks, siteFloors } from './world/landmarks/sites.js';
+import { CHO, MAT_BANG, datCho, trongSanh, choTrong, choRa, choHuong, raCua, raKhoi } from './world/cho.js';
 import { bongHo } from './world/landmarks/guong.js';
 import { signAtlas } from './world/atlas.js';
 import { Player } from './actors/player.js';
@@ -80,7 +81,7 @@ async function boot() {
   const chunks = new Chunks(scene, world, mats, nav, quality);
   const pools = new LightPools(scene);
   const fields = new Fields(R.r, scene, quality); fields.group = chunks.group;
-  let lampList = [], hours = null, stallLamps = new Float32Array(0); const setLamps = () => { const l = hours ? [...lampList, hours.lamps, stallLamps] : lampList; pools.set(l); fields.setLamps(l); }; chunks.onLamps = (l) => { lampList = l; setLamps(); fields.dirty = true; };
+  let lampList = [], hours = null, stallLamps = new Float32Array(0), choLamps = new Float32Array(0); const setLamps = () => { const l = hours ? [...lampList, hours.lamps, stallLamps, choLamps] : lampList; pools.set(l); fields.setLamps(l); }; chunks.onLamps = (l) => { lampList = l; setLamps(); fields.dirty = true; };
   const minimap = new Minimap($('minimap'), world, nav);
   chunks.onMap = (bmp, ppm) => minimap.setBitmap(bmp, ppm);
   const ready = await chunks.init(base('world/hanoi.json'), null, quality.name === 'low' ? 0.5 : 0.75);
@@ -90,7 +91,9 @@ async function boot() {
   // cầu Thê Húc: mặt cầu vòm đi bộ được
   for (const d of siteDecks(sites)) nav.addDeck(d); for (const f of siteFloors(sites)) nav.addFloor(f);
   { const b = bongHo(sites), U = mats.water.uniforms; U.uCau.value.fromArray(b.cau); U.uGuong.value = b.cau[3] && params.get('guong') !== '0' ? 1 : 0; if (U.uBongA) for (const [k, v] of [['uBongA', b.a], ['uBongB', b.b], ['uBongC', b.c]]) U[k].value.forEach((q, i) => q.fromArray(v[i])); } // bóng công trình trên mặt hồ; ?guong=0 để tắt riêng mà so
+  datCho(site('cho_dong_xuan')); if (CHO.co) skyU.uCho.value.set(CHO.x, CHO.z, CHO.c, CHO.s);
   const landmarks = await buildLandmarks(scene, sites, mats, nav, world, (id) => params.get('hong') === id);
+  for (const l of landmarks) if (l.site.id === 'cho_dong_xuan') { l.mesh.userData.occ = 0; fields.them.push(l.mesh); } // mái chợ che mưa, che nắng thật: đứng trong sảnh thì khô và râm
 
   const player = new Player(scene, nav, humanGltf, mats, humanLod, quality.name === 'low');
   const cam = new FollowCamera(camera, nav);
@@ -114,7 +117,10 @@ async function boot() {
   // khu vực trang nghiêm: không chạy xe
   const solemn = passport.items.filter((i) => i.solemn).map((i) => ({ x: i.x, z: i.z, r: i.id === 'quang_truong_ba_dinh' ? 150 : 100 }));
   const isSolemnAt = (x, z) => solemn.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
-  player.noRide = (x, z) => isSolemnAt(x, z) || hours.walkOnly(x, z);
+  player.noRide = (x, z) => isSolemnAt(x, z) || hours.walkOnly(x, z) || trongSanh(x, z, 0.6); // trong sảnh chợ: dắt xe, không lên xe, không dựng xe
+  player.raKhoi = raKhoi;
+  player.ngoaiCua = (x, z) => { if (!trongSanh(x, z, 0.6)) return null; const u = choTrong(x, z)[0], c = MAT_BANG.cua.reduce((p, q) => (Math.abs(q[0] - u) < Math.abs(p[0] - u) ? q : p))[0]; return [...choRa(c, -2.6), choHuong(Math.PI / 2)]; }; // mở lại bản lưu, hay đi nhanh mà rơi vào trong sảnh: xe để ngoài cửa gần nhất
+  const camXe = (x, z) => T(isSolemnAt(x, z) ? 'g_solemn' : trongSanh(x, z, 1) ? 'g_cho' : 'g_walkst');
 
   // phần sống của thành phố: dân phố, sự kiện, trí nhớ (src/sim). shot, fresh: không đọc cũng không ghi bản lưu cũ
   let store = null; try { store = window.localStorage; } catch { store = { getItem: () => null, setItem() {}, removeItem() {} }; }
@@ -154,7 +160,7 @@ async function boot() {
   const setView = (first) => { cam.first = first; cam._first = true; cam.pyaw = player.yaw; if (first) cam.pitch = Math.min(cam.pitch, 0.12); keep('hn-first', first); };
   const setPure = (on) => { G.pure = on; $('hud').classList.toggle('pure', on); passport.uni.uShow.value = on ? 0 : 1; keep('hn-pure', on); if (on) hud.toast(T('pure_on'), 4, '', '🍃', true); };
   cam.calm = pref('hn-calm', matchMedia('(prefers-reduced-motion: reduce)').matches); cam.first = params.has('first') || (!params.has('shot') && pref('hn-first', false));
-  const G = { started: false, photo: false, t: 0, saveT: 0, slowT: 0, wasNight: sky.night > 0.5, crossT: 0, fps: 60 };
+  const G = { started: false, photo: false, t: 0, saveT: 0, slowT: -99, wasNight: sky.night > 0.5, crossT: 0, fps: 60 };
   const waitBar = () => { // ngồi quán nào cũng đợi được: sang buổi khác, đợi mưa, đợi tạnh, đợi cuối tuần
     const on = !!G.tea && !story.busy && !hud.modal && G.started, key = on ? `${lang()}${!!G.tea.ba}${story.done}${season.dow}${Math.floor(sky.hours * 2)}${weather.v.rain > 0.2}` : ''; if (key === G.waitKey) return; G.waitKey = key; const box = $('wait'); box.classList.toggle('hidden', !on); $('hud').classList.toggle('sit', on); if (!on) return; box.replaceChildren(); if (document.pointerLockElement) document.exitPointerLock();
     const go = async (f, text) => { if (story.busy) return; story.busy = 'ngoi'; await story.talk.fade(text); f(); if (G.tea) G.tea.t = 6; await story.talk.unfade(); story.busy = null; G.waitKey = null; }, add = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.addEventListener('click', () => go(f, `${T('w_until')} ${text}`)); box.append(b); }, sp = document.createElement('span'); sp.textContent = T('w_until'); box.append(sp);
@@ -256,9 +262,9 @@ async function boot() {
   train.onHorn = (d) => { const p = pan(train.nx, train.nz); audio.trainHorn(d, p); sim.bus.emit('tau', { x: train.nx, z: train.nz }); if (d < 90 && !story.busy && flag('g_train')) hud.toast(T('g_train'), 6); };
   const pan = (x, z) => { const dx = x - player.pos.x, dz = z - player.pos.z; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(cam.yaw) - dz * Math.sin(cam.yaw)) / (6 + Math.hypot(dx, dz) * 0.8))); };
 
-  Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
+  Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt, denCho: (l) => { choLamps = l; setLamps(); fields.dirty = true; } }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
   const eat = () => { if (!passport.pending) return; if (passport.pending.id === sim.by.quay.mon?.id) { sim.by.quay.mua(); return; } if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
-  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings })); story.g.shell = shell;
+  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings })); story.g.shell = shell; shell.loi.raCua = raCua;
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');
@@ -294,7 +300,7 @@ async function boot() {
       if (input.take('camera') && !story.soi) setView(!cam.first);
       if (input.take('pure')) setPure(!G.pure);
       if (G.photo && input.take('interact')) capture();
-      if (input.take('mount') && !story.soi) { const r = player.toggleBike(); if (r === 'fast') hud.toast(T('g_fast'), 3); else if (r === 'chat') hud.toast(T('g_chat'), 4); else if (r === 'forbidden') hud.toast(T(isSolemnAt(player.pos.x, player.pos.z) ? 'g_solemn' : 'g_walkst'), 4); else audio.click(); }
+      if (input.take('mount') && !story.soi) { const r = player.toggleBike(); if (r === 'fast') hud.toast(T('g_fast'), 3); else if (r === 'chat') hud.toast(T('g_chat'), 4); else if (r === 'forbidden') hud.toast(camXe(player.pos.x, player.pos.z), 4); else audio.click(); }
       if (input.take('horn') && player.mode === 'bike' && !player.inNoRide) { audio.horn(0, 0.3); traffic.scare(player.pos.x, player.pos.z, Math.sin(player.yaw), Math.cos(player.yaw)); sim.bus.emit('coi', { x: player.pos.x, z: player.pos.z, who: 'minh' }); }
       if (input.take('interact') && (hud.dangDoc || !shell.act())) hud.toggleCard(); // truyện, cuốc xe, món ăn, phần sống, quán trà: chung một chỗ chọn ở ui/deeds.js
     } else if (hud.modal) { if ((input.take('map') && hud.modal === 'map') || (input.take('book') && hud.modal === 'book') || (input.take('job') && hud.modal === 'envelope')) hud.close(); }
@@ -348,7 +354,7 @@ async function boot() {
         hud.setClock(sky.hours, season.dow); hud.fare(fares, fares.cust ? fares.name(lang()) : ''); counts();
         // lời nhắc theo tình huống
         const night = sky.night > 0.5; if (night && !G.wasNight && flag('g_night')) hud.toast(T('g_night'), 6); G.wasNight = night;
-        if (player.inNoRide && G.t - G.slowT > 20) { G.slowT = G.t; hud.toast(T(isSolemnAt(player.pos.x, player.pos.z) ? 'g_solemn' : 'g_walkst'), 5); }
+        if (player.inNoRide && G.t - G.slowT > 20) { G.slowT = G.t; hud.toast(camXe(player.pos.x, player.pos.z), 5); }
         if (player.mode === 'walk' && nav.onRoad(player.pos.x, player.pos.z) && traffic.countNear(player.pos.x, player.pos.z, 14) >= 3 && flag('g_cross')) hud.toast(T('g_cross'), 7);
         if (passport.visited.size >= 2 && passport.money >= 45000 && ![...passport.visited].some((id) => passport.byId.get(id).kind === 'food') && flag('g_food')) hud.toast(T('g_food'), 6);
         const b = world.bounds; if ((player.pos.x < b.x0 + 12 || player.pos.x > b.x1 - 12 || player.pos.z < b.z0 + 12 || player.pos.z > b.z1 - 12) && G.t - (G.edgeT || -99) > 12) { G.edgeT = G.t; hud.toast(T('g_edge'), 4); }

@@ -4,6 +4,7 @@
 //   sim.by.sound.loudness(x, z, e)  0..1: người đứng ở (x, z) nghe sự kiện e to cỡ nào (đã trừ đường xa, nhà che, và tiếng ồn quanh người ấy). 0 là không nghe thấy
 //   sim.by.sound.occlusion(x0, z0, x1, z1)  0..1: bị nhà che bao nhiêu · sim.by.sound.ambient(x, z)  dB: quanh đó đang ồn cỡ nào
 //   sim.by.sound.emit(tên, x, y, z, { vol, rate, ref, bus })  phát một tiếng trong audio/recipes.js tại một chỗ · sim.g.audio.duck(k, giây)  hạ nền khi có người nói với mình
+import { trongSanh, choRa, MAT_BANG } from '../world/cho.js';
 import { clamp, hash, smooth } from '../core/util.js';
 import { CS } from '../world/data.js';
 
@@ -23,7 +24,7 @@ const HO = { an: 1, trada: 1, bia: 1, caphe: 1, cattoc: 1, suaxe: 1 };
 
 export class Sound {
   constructor() {
-    this.name = 'sound'; this.ray = ray; this.sim = null; this.time = 0; this.S = null; this.scan = new Float32Array(12).fill(45); this.si = 0; this.vi = 0; this.width = 14; this.open = 0; this.near = 8; this.w = { ngo: 0, pho: 1, quang: 0, mai: 0, gam: 0 }; this.roof = 0; this.under = 0;
+    this.name = 'sound'; this.ray = ray; this.sim = null; this.time = 0; this.S = null; this.cho = 0; this.scan = new Float32Array(12).fill(45); this.si = 0; this.vi = 0; this.width = 14; this.open = 0; this.near = 8; this.w = { ngo: 0, pho: 1, quang: 0, mai: 0, gam: 0 }; this.roof = 0; this.under = 0;
     this.W = Array.from({ length: 90 }, () => ({})); this.wn = 0; this.seen = []; this.T = { want: 0, places: 0, air: 0, ground: 0, bed: 0, horn: 4, bird: 1, frog: 2, drip: 1, bark: 0 }; this.places = new Map(); this.lone = new Map(); this.trees = []; this.water = null; this.eaves = []; this.smiths = null; this.toll = []; this.h0 = null; this.vend = new WeakMap(); this.legs = new WeakMap();
     this.ground = 'buoc_gach'; this.wet = 0; this.cache = new Map(); this.amb = new Map(); this.bo = 0.3; this.k = { tau: {}, song: {}, loa: {} }; this._p = { x: 0, z: 0 };
   }
@@ -107,7 +108,7 @@ export class Sound {
   // chỗ đứng: rộng hẹp, có mái không, dưới gầm cầu không → trọng số phòng vang, mặt đường dưới chân
   airs(S, g, p, c) {
     const D = this.scan; let w = 90, open = 0, m = 0; for (let i = 0; i < 6; i++) w = Math.min(w, D[i] + D[i + 6]); for (let i = 0; i < 12; i++) { if (D[i] > 44) open++; m += D[i]; } this.width += (w - this.width) * 0.35; this.open += (open / 12 - this.open) * 0.35; this.near = m / 12;
-    const F = g.fields, nav = g.nav, y = g.player.y, roof = F ? F.shelter(p.x, p.z) : 0, er = nav.hasElev && nav.elevatedAt(p.x, p.z, Infinity), un = er && nav.eY > y + 2.5 ? 1 : 0; this.roof = roof; this.under += (un - this.under) * 0.4;
+    this.cho += ((trongSanh(p.x, p.z, -0.6) ? 1 : 0) - this.cho) * 0.3; const F = g.fields, nav = g.nav, y = g.player.y, roof = F ? F.shelter(p.x, p.z) : 0, er = nav.hasElev && nav.elevatedAt(p.x, p.z, Infinity), un = er && nav.eY > y + 2.5 ? 1 : 0; this.roof = roof; this.under += (un - this.under) * 0.4;
     const W = this.w, u = this.under, mai = roof === 1 && !un ? 0.55 : 0, k = (1 - u) * (1 - mai), ngo = 1 - smooth(5.5, 10, this.width), qu = smooth(20, 34, this.width) * smooth(1, 0.55, this.open), pho = Math.max(0, (1 - ngo) * (1 - smooth(20, 34, this.width))) * (1 - 0.6 * this.open), E = F ? F.enclosure(p.x, p.z) : 0; W.gam = u * 0.9; W.mai = mai; W.ngo = k * ngo * (0.75 + 0.35 * E); W.pho = k * pho * 0.72; W.quang = k * qu * 0.8; S.air(W);
     const s = this.sim.by.surface ? this.sim.surface(p.x, p.z) : null; this.wet = s ? Math.max(s.wet, s.puddle) : 0; const deck = nav.decks.length && nav.deckAt(p.x, p.z, 0.3); this.ground = deck ? 'buoc_go' : nav.onRoad(p.x, p.z) ? 'buoc_nhua' : roof === 0.55 && this.trees.length > 3 && !nav.nearestRoad(p.x, p.z, 7) ? 'buoc_dat' : 'buoc_gach';
     this.backs(S, g, p, c);
@@ -116,10 +117,10 @@ export class Sound {
   // nền hai tai, 5 lần mỗi giây
   backs(S, g, p, c) {
     let l = 0, r = 0, n = 0, pick = null; for (const a of g.traffic.agents) { const d2 = (a.x - S.lx) ** 2 + (a.z - S.lz) ** 2; if (d2 > 48000) continue; n++; if (R() < 1 / n) pick = a; const e = (a.type >= 3 ? 1.7 : 1) * (0.25 + Math.min(1, a.v / 7)) * 16 / Math.max(120, d2), q = this.side(S, a.x, a.z); l += e * (1 - q); r += e * (1 + q); }
-    if (pick) this.bo += (this.occlusion(S.lx, S.lz, pick.x, pick.z, S.ly, 1.2) - this.bo) * 0.06; const V = veil(this.bo), day = 1 - c.night, city = 0.012 + 0.022 * day, k = V.gain * 0.3, u = this.under; S.bed('xe_xa', city + k * Math.sqrt(l) * (1 + u), city + k * Math.sqrt(r) * (1 + u), u > 0.4 ? 420 : 900 + V.hz * 0.35);
+    if (pick) this.bo += (this.occlusion(S.lx, S.lz, pick.x, pick.z, S.ly, 1.2) - this.bo) * 0.06; const V = veil(this.bo), day = 1 - c.night, tuong = 1 - 0.55 * this.cho, city = (0.012 + 0.022 * day) * tuong, k = V.gain * 0.3 * tuong, u = this.under; /* tường và mái chợ chắn bớt tiếng xe */ S.bed('xe_xa', city + k * Math.sqrt(l) * (1 + u), city + k * Math.sqrt(r) * (1 + u), u > 0.4 ? 420 : (900 + V.hz * 0.35) * (1 - 0.45 * this.cho));
     let f = 0, fl = 0, fr = 0; for (const a of g.crowd.all) { const d = Math.hypot(a.x - S.lx, a.z - S.lz); if (d < 9 || d > 75) continue; const q = this.side(S, a.x, a.z), e = 7 / d; f++; fl += e * (1 - q); fr += e * (1 + q); } const m = f > 7 ? smooth(7, 40, f) * 0.05 : 0; S.bed('ri_rao_dong', m * Math.sqrt(fl), m * Math.sqrt(fr), 2600);
     const rn = c.rain || 0, wd = c.wind || 0, roof = this.roof, gust = 0.75 + 0.25 * Math.sin(this.time * 0.31) * Math.sin(this.time * 0.17 + 1), wv = Math.max(0, wd - 0.12) * (0.25 + 0.75 * this.open) * 0.24 * gust; S.bed('gio', wv * (1 + 0.25 * Math.sin(this.time * 0.13)), wv * (1 - 0.25 * Math.sin(this.time * 0.13)), 700 + wd * 1500);
-    const M = rn > 0.02 ? rn ** 0.8 : 0, dry = roof === 1; S.bed('mua_duong', M * (dry ? 0.17 : 0.34), M * (dry ? 0.17 : 0.34), dry ? 3800 : 18000); const ton = hash(Math.round(p.x / 9) * 31 + Math.round(p.z / 9), 5) < 0.55, bike = g.player.mode === 'bike' ? 0.07 : 0; S.bed('mua_ton', dry && ton ? M * 0.36 : 0, dry && ton ? M * 0.36 : 0); S.bed('mua_bat', dry ? (ton ? 0 : M * 0.4) : M * bike, dry ? (ton ? 0 : M * 0.4) : M * bike, dry ? 18000 : 2500);
+    const M = rn > 0.02 ? rn ** 0.8 : 0, dry = roof === 1 || this.cho > 0.4; S.bed('mua_duong', M * (dry ? 0.17 : 0.34), M * (dry ? 0.17 : 0.34), dry ? 3800 : 18000); const ton = this.cho > 0.4 || hash(Math.round(p.x / 9) * 31 + Math.round(p.z / 9), 5) < 0.55, bike = g.player.mode === 'bike' ? 0.07 : 0; S.bed('mua_ton', dry && ton ? M * 0.36 : 0, dry && ton ? M * 0.36 : 0); S.bed('mua_bat', dry ? (ton ? 0 : M * 0.4) : M * bike, dry ? (ton ? 0 : M * 0.4) : M * bike, dry ? 18000 : 2500);
     const tree = roof === 0.55 ? 0.3 : 0.04 * Math.min(4, this.trees.length); S.bed('mua_la', M * tree, M * tree); const w = this.water; if (w && M) { const q = this.side(S, w.x, w.z), e = M * 0.42 * fall(w.d, 7); S.bed('mua_nuoc', e * Math.sqrt(1 - q), e * Math.sqrt(1 + q)); } else S.bed('mua_nuoc', 0, 0);
   }
 
@@ -152,6 +153,7 @@ export class Sound {
     // cây, nước, côn trùng
     const heat = c.month > 4.1 && c.month < 7.9 && c.h > 5.5 && c.h < 18.4 && c.rain < 0.05, warm = c.month > 2.6 && c.month < 11 ? 1 : 0.15; for (let i = 0; i < this.trees.length; i++) { const q = this.trees[i], wv = Math.max(0, c.wind - 0.15); if (i < 3 && wv > 0) this.add(q.la, 'la', q.x, 6, q.z, 0.2 * wv * (0.8 + 0.4 * Math.sin(this.time * 0.4 + q.s * 9)), 4, 'nen'); if (heat && q.s < 0.75) { const w = this.add(q.ve, 've', q.x, 6.5, q.z, 0.19 * clamp(0.55 + Math.sin(this.time * 0.13 + q.s * 20), 0, 1.2), 4.5, 'nen'); if (w) w.rate = 0.94 + q.s * 0.14; } if (c.night > 0.5 && c.rain < 0.2 && (q.s > 0.35 || i < 2)) /* hai gốc cây gần nhất lúc nào cũng có dế */  { const w = this.add(q.de, 'de', q.x + 2 * (q.s - 0.5), 0.2, q.z, 0.05 * warm * c.night, 2.4, 'nen'); if (w) w.rate = 0.95 + q.s * 0.1; } }
     if (this.water) this.add(this.k.song, 'song', this.water.x, 0, this.water.z, 0.11 + 0.16 * c.wind, 4, 'nen');
+    if (c.rain > 0.08 && this.cho > 0.3) for (const [u] of MAT_BANG.cua) { const [x, z] = choRa(u, -0.4); this.add(`cho${u}`, 'mua_bat', x, 2.7, z, 0.24 * c.rain, 1.5, 'nen'); } // nước nhỏ ở mép ba cửa vòm
     if (c.rain > 0.08 && this.roof !== 1) for (let i = 0; i < 2 && i < this.eaves.length; i++) { const e = this.eaves[i]; this.add(this.eaveKey(i, e), hash(e.k | 0, 5) < 0.55 ? 'mua_ton' : 'mua_bat', e.x, 2.7, e.z, 0.24 * c.rain, 1.5, 'nen'); }
     const tr = g.train; if (tr && tr.active && tr.near < 300) this.add(this.k.tau, 'tau', tr.nx, 1, tr.nz, 0.85, 11, 'tau'); void p; void day;
 

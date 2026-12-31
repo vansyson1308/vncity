@@ -77,8 +77,9 @@ export class Player {
   teleport(x, z, yaw = this.yaw, onDeck = true) {
     // onDeck: đặt lên mặt cầu nếu điểm đó có cầu (đi nhanh tới một điểm trên cầu); mặc định đặt xuống đất
     if (this.mode === 'sit') { this.back = [x, z]; this.stand(); }
+    { const q = this.raKhoi && this.raKhoi(x, z); if (q) [x, z] = q; } // rơi đúng vào lòng quầy, cột trong chợ: ra chỗ trống gần nhất
     this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.vx = this.vz = 0; this.phi = 0; this.curv = 0; this.lean = 0; this.ride.reset(); this.y = this.nav.groundY(x, z, onDeck ? Infinity : 0);
-    if (this.mode === 'walk') { const b = choDe(this.nav, x, z, yaw, this.y, this.noRide) || { x, z, yaw, y: undefined }; this.bikePos.x = b.x; this.bikePos.z = b.z; this.bikePos.yaw = b.yaw; this.bikePos.y = b.y; this.xeXa = Math.hypot(b.x - x, b.z - z) > 4; }
+    if (this.mode === 'walk') { const ng = this.ngoaiCua && this.ngoaiCua(x, z), b = (ng ? choDe(this.nav, ng[0], ng[1], ng[2], 0, this.noRide) : choDe(this.nav, x, z, yaw, this.y, this.noRide)) || { x, z, yaw, y: undefined }; this.bikePos.x = b.x; this.bikePos.z = b.z; this.bikePos.yaw = b.yaw; this.bikePos.y = b.y; this.xeXa = Math.hypot(b.x - x, b.z - z) > 4; }
     this.sync(0);
   }
 
@@ -120,6 +121,7 @@ export class Player {
   // Đi bộ: vận tốc là một mũi tên có quán tính. Muốn đổi hướng phải bẻ nó đi, chạy nhanh thì vòng rộng hơn, quay ngoắt lại thì phải hãm trước đã;
   // gạch ướt thì chân bám kém, dừng dài hơn nửa bước. Đi sát người ta thì nghiêng vai lách qua.
   updateWalk(dt, input, camYaw) {
+    if (this.giuMat) return this.updateGiu(dt, input, camYaw);
     const mx = input.move.x, my = input.move.y, m = Math.min(1, Math.hypot(mx, my)), wet = this.groundWet(), grip = 1 - 0.38 * wet;
     if (Math.abs(Math.hypot(this.vx, this.vz) - this.speed) > 0.02) { this.vx = Math.sin(this.yaw) * this.speed; this.vz = Math.cos(this.yaw) * this.speed; } // hệ khác vừa đặt lại tốc độ
     let target = m * (input.run ? WALK.run : WALK.speed), lat = 0;
@@ -143,6 +145,14 @@ export class Player {
     this.pitch = 0; this.accel = damp(this.accel || 0, (va - Math.max(0, along)) / Math.max(dt, 1e-4), 8, dt);
     // nhịp bước chân cho âm thanh
     if (this.speed > 0.4) { this.stepPhase += dt * (this.speed < 2 ? this.speed / 1.01 / 0.6 : this.speed / 2.4 / 0.385); if (this.stepPhase >= 1) { this.stepPhase -= 1; this.stepSide = !this.stepSide; this.onStep && this.onStep(this.speed); } }
+  }
+  // Hai tay đang giữ một đầu tấm vải (sim/cho.js): mặt luôn quay về người ở đầu kia, bước lùi, bước ngang chầm chậm. giuMat: { x, z, v: tốc độ tối đa }
+  updateGiu(dt, input, camYaw) {
+    const M = this.giuMat, mx = input.move.x, my = input.move.y, m = Math.min(1, Math.hypot(mx, my)), c = Math.cos(camYaw), s = Math.sin(camYaw), k = 1 - Math.exp(-dt * 7), n = m > 0.05 ? (M.v * m) / Math.hypot(mx, my) : 0;
+    this.vx += ((c * mx - s * my) * n - this.vx) * k; this.vz += ((-s * mx - c * my) * n - this.vz) * k; this.yaw = dampAngle(this.yaw, Math.atan2(M.x - this.pos.x, M.z - this.pos.z), 6, dt);
+    const p = this._col, ox = this.pos.x, oz = this.pos.z; p.x = ox + this.vx * dt; p.z = oz + this.vz * dt; this.slipBy(dt, p, Math.sin(this.yaw), Math.cos(this.yaw)); this.nav.collide(p, 0.3, false, this.y); this.pos.x = p.x; this.pos.z = p.z;
+    this.speed = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 1e-4); if (this.speed > M.v) this.speed = M.v; this.lui = this.vx * Math.sin(this.yaw) + this.vz * Math.cos(this.yaw) < -0.05; this.yaw0 = this.yaw; this.lean = damp(this.lean, 0, 8, dt); this.pitch = 0; this.accel = 0;
+    const gy = this.nav.groundY(p.x, p.z, this.y); this.gy = gy; this.y = damp(this.y, gy, 14, dt); if (this.speed > 0.3) { this.stepPhase += dt * this.speed / 0.6; if (this.stepPhase >= 1) { this.stepPhase -= 1; this.stepSide = !this.stepSide; this.onStep && this.onStep(this.speed); } }
   }
   groundWet() { const w = this.ride.water; if (!w) return this.wet ? 1 : 0; const s = w(this.pos.x, this.pos.z); return Math.min(1, Math.max(s.wet, s.puddle)); }
   // Lách qua người: tới gần ai thì xoay vai về phía hở, còn quá sát thì bị cản lại chứ không xuyên qua. Người đứng yên cũng tính.
@@ -210,7 +220,7 @@ export class Player {
     w.idle += (ti - w.idle) * k; w.walk += (tw - w.walk) * k; w.jog += (tj - w.jog) * k; w.run += (tr - w.run) * k;
     const A = this.act;
     A.idle.setEffectiveWeight(w.idle); A.walk.setEffectiveWeight(w.walk); A.jog.setEffectiveWeight(w.jog); A.run.setEffectiveWeight(w.run);
-    A.walk.timeScale = clamp(s / CLIP_SPEED.walk, 0.7, 1.7); A.jog.timeScale = clamp(s / CLIP_SPEED.jog, 0.8, 1.6); A.run.timeScale = clamp(s / CLIP_SPEED.run, 0.9, 1.9);
+    A.walk.timeScale = clamp(s / CLIP_SPEED.walk, 0.7, 1.7) * (this.giuMat && this.lui ? -1 : 1); A.jog.timeScale = clamp(s / CLIP_SPEED.jog, 0.8, 1.6); A.run.timeScale = clamp(s / CLIP_SPEED.run, 0.9, 1.9);
     this.mixer.update(dt || 1e-4); // dt = 0 (vừa dịch chỗ) thì khung xương không được ghi lại, các góc bẻ thêm bên dưới sẽ cộng dồn: tay vung lên trời một khung
     { const h = this.bones.Bip01_Head; if (h) h.scale.setScalar(this.headless ? 0.001 : 1); } // nhìn bằng mắt mình: giấu đầu, vẫn thấy tay lái, chân bước, bóng mình
     if (riding) {

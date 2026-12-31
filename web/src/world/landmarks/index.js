@@ -17,7 +17,8 @@ const nap = async (load) => { try { return await load(); } catch { await new Pro
 export function khoiTam(g, s) {
   const c = Math.cos(s.yaw), k = Math.sin(s.yaw), P = []; for (let i = 0; i < (s.ring || []).length; i += 2) { const x = s.ring[i] - s.x, z = s.ring[i + 1] - s.z; P.push([x * c - z * k, x * k + z * c]); }
   const S = s.solid || [], big = S.some((q) => (q[2] - q[0]) * (q[3] - q[1]) > 4);
-  g.mat(MAT.plaster).color(0xd8cfb9); for (const [x0, z0, x1, z1] of S) g.box(x0, 0, z0, x1, 3.4, z1, 'xXzZ');
+  g.mat(MAT.plaster).color(0xd8cfb9); for (const [x0, z0, x1, z1, h] of S) { const y = !h ? 3.4 : h < 8 ? h : s.tam || h; g.box(x0, 0, z0, x1, y, z1, h ? 'xXzZY' : 'xXzZ'); }
+  for (const [x0, z0, x1, z1, y] of s.nap || []) g.mat(MAT.concrete).color(0x9a958a).box(x0, y, z0, x1, y + 0.3, z1).mat(MAT.plaster).color(0xd8cfb9);
   for (const [x0, z0, x1, z1, y] of s.floor || []) g.mat(MAT.stone).color(0x8c887e).box(x0, 0, z0, x1, y, z1, 'xXYzZ');
   if (s.poly) { const H = s.tam || 6; for (const R of s.poly) { g.mat(MAT.plaster).color(0xd8cfb9).prism(R, 0, H, false); g.mat(MAT.concrete).color(0x9a958a).prism(R, H, H + 0.5, true, true); } } else if (P.length) { if (!S.length) g.mat(MAT.plaster).color(0xd8cfb9).prism(P, 0, 3.4, false); g.mat(MAT.tile).color(0x5e3b2c).prism(P, 3.4, big || !S.length ? 4.6 : 3.8, true, true); }
   g.mat();
