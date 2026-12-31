@@ -104,7 +104,7 @@ export class Cho {
   }
   giuVai(dt, P) {
     const G = this.gd, V = this.n.ban, K = this.n.khach, [u, d] = choTrong(P.pos.x, P.pos.z), [cu, cd] = CUON[G.l - 1], X = this.sim.g; G.t += dt; G.k = Math.min(1, G.k + dt / 0.35);
-    if (P.mode !== 'walk' || X.story.busy || !V || !K || !trongSanh(P.pos.x, P.pos.z, 1) || Math.hypot(u - cu, d - cd) > DAI + 1.2) { this.buong('roi', Math.hypot(u - cu, d - cd) > DAI + 2.5 || !V); return; }
+    if (P.mode !== 'walk' || X.story.busy || X.G.photo || !V || !K || !trongSanh(P.pos.x, P.pos.z, 1) || Math.hypot(u - cu, d - cd) > DAI + 1.2) { this.buong('roi', Math.hypot(u - cu, d - cd) > DAI + 2.5 || !V); return; }
     const f = Math.hypot(u - cu, d - cd) - 0.44, move = Math.hypot(P.vx, P.vz), qua = f - DAI * 0.985; if (qua > 0) { const x = cu + ((u - cu) / (f + 0.44)) * (DAI * 0.985 + 0.44), y = cd + ((d - cd) / (f + 0.44)) * (DAI * 0.985 + 0.44); [P.pos.x, P.pos.z] = choRa(x, y); G.keo = move > 0.5 ? G.keo + dt : Math.max(0, G.keo - dt); if (G.keo > 1.6) { this.buong('keo'); return; } } else G.keo = Math.max(0, G.keo - dt); // hết cây vải mà cứ lùi: vải tuột khỏi tay
     const cang = this.tv.cang, sang = this.den > 0.5 ? 'den' : d < 5 ? 'ro' : null, tot = cang > 0.83 && sang && f > 0; chatVai().userData.uni.uCang.value += ((cang > 0.8 ? 1 : 0) - chatVai().userData.uni.uCang.value) * (1 - Math.exp(-dt * 3));
     if (G.st === 'giu') { if (tot) { G.ok += dt; G.chung = 0; } else { G.ok = Math.max(0, G.ok - dt * 0.7); G.chung += dt; if (G.chung > 5 && G.t > 6) { G.chung = -7; this.noiCau(V, 'chung', 0, 2.8); } } if (G.t > 0.7 && !G.noi) { G.noi = 1; this.noiCau(V, this.den > 0.5 ? 'mua' : 'lui', this.dem.giu, 3); }

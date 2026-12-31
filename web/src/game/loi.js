@@ -28,8 +28,10 @@ export class Loi {
   // chiếu chỗ đang đứng lên lối: [quãng đã đi, lệch bao xa]
   chieu(x, z) { const { P, cum } = this.P; let s = 0, m = 1e9; for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], L = cum[i + 1] - cum[i], dx = (P[i + 1][0] - ax) / L, dz = (P[i + 1][1] - az) / L, u = Math.max(0, Math.min(L, (x - ax) * dx + (z - az) * dz)), d = Math.hypot(ax + dx * u - x, az + dz * u - z); if (d < m - 0.5) { m = d; s = cum[i] + u; } } return [s, m]; }
   tai(s) { const { P, cum } = this.P; let i = 0; while (i < P.length - 2 && cum[i + 1] < s) i++; const t = Math.min(1, Math.max(0, (s - cum[i]) / (cum[i + 1] - cum[i] || 1))); return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t, P[i + 1][2]]; }
+  // đang ở dưới mái chợ thì phải ra một cửa thật đã: mũi tên chỉ vào cửa ấy, chưa báo rẽ. raCua(x, z, tới) do main.js gắn, trả về [x, z] hoặc null
+  hoi(...a) { const o = this.hoi0(...a), c = o && this.raCua && this.raCua(a[0], a[1], o.toi); return c ? { con: o.con, toi: c, re: null } : o; }
   // hỏi lối: { con: còn bao nhiêu mét, toi: [x, z] mũi tên nhìn vào, re: { goc: 'trai' | 'phai' | 'thang', ten, d } hoặc null }. ban: phiên bản mạng đường
-  hoi(x, z, dich, xe, luc, ban = 0) {
+  hoi0(x, z, dich, xe, luc, ban = 0) {
     const thang = Math.hypot(dich.x - x, dich.z - z); if (thang < GAN) return { con: thang, toi: [dich.x, dich.z], re: null };
     const dung = (o) => !!o && o.x1 === dich.x && o.z1 === dich.z && o.xe === !!xe && o.ban === ban, moi = !dung(this.P); let c = moi ? null : this.chieu(x, z); if (moi && dung(this.hong) && luc - this.luc <= 2) return null; // vừa tìm mà không ra: hai giây sau mới thử lại
     if (moi || (c[1] > LAC && luc - this.luc > 2)) { const t = performance.now(), nho = { x1: dich.x, z1: dich.z, xe: !!xe, ban }, P = this.tim(x, z, dich.x, dich.z, xe); this.luc = luc; this.dem++; this.ms = performance.now() - t; this.P = P && Object.assign(P, nho); this.hong = P ? null : nho; if (!P) return null; c = this.chieu(x, z); }

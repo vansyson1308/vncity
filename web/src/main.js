@@ -13,7 +13,7 @@ import { buildMaterials, propGeometry } from './world/materials.js';
 import { Chunks, LightPools } from './world/chunks.js';
 import { buildLandmarks } from './world/landmarks/index.js';
 import { siteDecks, siteFloors } from './world/landmarks/sites.js';
-import { CHO, MAT_BANG, datCho, trongSanh, choTrong, choRa, choHuong } from './world/cho.js';
+import { CHO, MAT_BANG, datCho, trongSanh, choTrong, choRa, choHuong, raCua, raKhoi } from './world/cho.js';
 import { bongHo } from './world/landmarks/guong.js';
 import { signAtlas } from './world/atlas.js';
 import { Player } from './actors/player.js';
@@ -118,6 +118,7 @@ async function boot() {
   const solemn = passport.items.filter((i) => i.solemn).map((i) => ({ x: i.x, z: i.z, r: i.id === 'quang_truong_ba_dinh' ? 150 : 100 }));
   const isSolemnAt = (x, z) => solemn.some((s) => (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
   player.noRide = (x, z) => isSolemnAt(x, z) || hours.walkOnly(x, z) || trongSanh(x, z, 0.6); // trong sảnh chợ: dắt xe, không lên xe, không dựng xe
+  player.raKhoi = raKhoi;
   player.ngoaiCua = (x, z) => { if (!trongSanh(x, z, 0.6)) return null; const u = choTrong(x, z)[0], c = MAT_BANG.cua.reduce((p, q) => (Math.abs(q[0] - u) < Math.abs(p[0] - u) ? q : p))[0]; return [...choRa(c, -2.6), choHuong(Math.PI / 2)]; }; // mở lại bản lưu, hay đi nhanh mà rơi vào trong sảnh: xe để ngoài cửa gần nhất
   const camXe = (x, z) => T(isSolemnAt(x, z) ? 'g_solemn' : trongSanh(x, z, 1) ? 'g_cho' : 'g_walkst');
 
@@ -159,7 +160,7 @@ async function boot() {
   const setView = (first) => { cam.first = first; cam._first = true; cam.pyaw = player.yaw; if (first) cam.pitch = Math.min(cam.pitch, 0.12); keep('hn-first', first); };
   const setPure = (on) => { G.pure = on; $('hud').classList.toggle('pure', on); passport.uni.uShow.value = on ? 0 : 1; keep('hn-pure', on); if (on) hud.toast(T('pure_on'), 4, '', '🍃', true); };
   cam.calm = pref('hn-calm', matchMedia('(prefers-reduced-motion: reduce)').matches); cam.first = params.has('first') || (!params.has('shot') && pref('hn-first', false));
-  const G = { started: false, photo: false, t: 0, saveT: 0, slowT: 0, wasNight: sky.night > 0.5, crossT: 0, fps: 60 };
+  const G = { started: false, photo: false, t: 0, saveT: 0, slowT: -99, wasNight: sky.night > 0.5, crossT: 0, fps: 60 };
   const waitBar = () => { // ngồi quán nào cũng đợi được: sang buổi khác, đợi mưa, đợi tạnh, đợi cuối tuần
     const on = !!G.tea && !story.busy && !hud.modal && G.started, key = on ? `${lang()}${!!G.tea.ba}${story.done}${season.dow}${Math.floor(sky.hours * 2)}${weather.v.rain > 0.2}` : ''; if (key === G.waitKey) return; G.waitKey = key; const box = $('wait'); box.classList.toggle('hidden', !on); $('hud').classList.toggle('sit', on); if (!on) return; box.replaceChildren(); if (document.pointerLockElement) document.exitPointerLock();
     const go = async (f, text) => { if (story.busy) return; story.busy = 'ngoi'; await story.talk.fade(text); f(); if (G.tea) G.tea.t = 6; await story.talk.unfade(); story.busy = null; G.waitKey = null; }, add = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.addEventListener('click', () => go(f, `${T('w_until')} ${text}`)); box.append(b); }, sp = document.createElement('span'); sp.textContent = T('w_until'); box.append(sp);
@@ -263,7 +264,7 @@ async function boot() {
 
   Object.assign(sim.g, { story, moments, G, stoolMesh, warp, jumpTo, pan, counts, natural, photoMode, isSolemnAt, denCho: (l) => { choLamps = l; setLamps(); fields.dirty = true; } }); install(sim); crowd.prewarm(player, camera); // sau khi cắm đủ các hệ, để hệ nào chọn người (nhịp phố, chuyện phố) cũng có phần từ đầu
   const eat = () => { if (!passport.pending) return; if (passport.pending.id === sim.by.quay.mon?.id) { sim.by.quay.mua(); return; } if (!passport.eat(passport.pending)) hud.toast(T('g_poor'), 5); else counts(); };
-  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings })); story.g.shell = shell;
+  const shell = (sim.g.shell = new Shell({ ...sim.g, sim, minimap, teaSpot, drinkTea, eat, settings })); story.g.shell = shell; shell.loi.raCua = raCua;
 
   // ----- màn hình bắt đầu -----
   $('loading').classList.add('hidden');

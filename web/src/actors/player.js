@@ -77,6 +77,7 @@ export class Player {
   teleport(x, z, yaw = this.yaw, onDeck = true) {
     // onDeck: đặt lên mặt cầu nếu điểm đó có cầu (đi nhanh tới một điểm trên cầu); mặc định đặt xuống đất
     if (this.mode === 'sit') { this.back = [x, z]; this.stand(); }
+    { const q = this.raKhoi && this.raKhoi(x, z); if (q) [x, z] = q; } // rơi đúng vào lòng quầy, cột trong chợ: ra chỗ trống gần nhất
     this.pos.x = x; this.pos.z = z; this.yaw = yaw; this.speed = 0; this.vx = this.vz = 0; this.phi = 0; this.curv = 0; this.lean = 0; this.ride.reset(); this.y = this.nav.groundY(x, z, onDeck ? Infinity : 0);
     if (this.mode === 'walk') { const ng = this.ngoaiCua && this.ngoaiCua(x, z), b = (ng ? choDe(this.nav, ng[0], ng[1], ng[2], 0, this.noRide) : choDe(this.nav, x, z, yaw, this.y, this.noRide)) || { x, z, yaw, y: undefined }; this.bikePos.x = b.x; this.bikePos.z = b.z; this.bikePos.yaw = b.yaw; this.bikePos.y = b.y; this.xeXa = Math.hypot(b.x - x, b.z - z) > 4; }
     this.sync(0);

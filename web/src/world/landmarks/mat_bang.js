@@ -70,4 +70,6 @@ export const DONG_XUAN = { truoc: [-26.5, 33.1], zf: 32, zh: 23.5, zb: -52.85, x
   D.cot = [-7.95, 7.95].map((u) => [u - 0.25, 6.7, u + 0.25, 7.2, 8]);
   D.khoi = [...D.tuong, ...Object.values(D.quay), ...D.cot].map(([u0, d0, u1, d1, h]) => [D.tam + u0, D.zf - d1, D.tam + u1, D.zf - d0, h]);
   D.tru = [[-D.nua + 0.55, 12.6], [-20, 10.2], [-7.5, 10.2], [7.5, 10.2], [20, 10.2], [D.nua - 0.55, 12.6]]; // sáu trụ mặt tiền: [x so với giữa mặt tiền, cao]; chân trụ lồi 0,5 m ra hè nên cũng là khối đặc
+  // mọi thứ đặc theo khung (u, d): hai mảng tường, quầy kệ, cột, chân trụ, hai hồi bên và thân nhà sau lưng (world/cho.js raKhoi)
+  D.dac = [...D.tuong, ...Object.values(D.quay), ...D.cot, [-D.nua, 0, -16.25, D.day], [16.25, 0, D.nua, D.day], [-D.nua, D.day, -D.hong, D.sau], [D.hong, D.day, D.nua, D.sau], ...D.tru.map(([x]) => [x - 0.65, -0.5, x + 0.65, 0.1]), [D.x0 - D.tam, D.sau, D.x1 - D.tam, D.zf - D.zb]].map((q) => q.slice(0, 4));
   D.chan = D.tru.map(([x]) => [D.tam + x - 0.65, D.zf - 0.1, D.tam + x + 0.65, D.zf + 0.5]); }

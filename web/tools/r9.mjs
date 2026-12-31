@@ -183,5 +183,5 @@ const BAI = {
   },
 };
 const DU = { bam_loan: 10, o_cham: NHANH ? 1 : 3, am_tinh: 3, la_ban: 15, lich_pho: 14, hai_luot: 6, toc_do_that: 2, ngo_ben: 12, ngay: 22, dem_mua: 8, khung: 12, khung_phim: 8, tay: 12, qc: 9, xe: 6 };
-export { BAI };
+export { BAI, moMoi, tayNguoi, chuanTay, toi, loiSong, xetLoi, chamDup, CUA };
 if (import.meta.url === `file://${process.argv[1]}`) await chayBai(BAI, DU, 'r9', opt.ten ? {} : { ds: args.filter((a) => !a.startsWith('--')).length ? args.filter((a) => !a.startsWith('--')) : Object.keys(BAI).filter((k) => !k.startsWith('hong_')) });
