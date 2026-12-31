@@ -76,9 +76,9 @@ export class Talk {
   }
   // vừa bắt chuyện: người đứng ngay sau lưng mình thì xê ống kính một chút cho thấy mặt, rồi trả lại tay người chơi
   nudged(dt, q) { const { player: p, cam, input } = this.sim.g; if (Math.hypot(input.move.x, input.move.y) > 0.1) return false; p.yaw += wrap(q.face - p.yaw) * Math.min(1, dt * 7); if (q.xoay) { const s = q.xoay * Math.min(1, dt * 5); cam.yaw += s; q.xoay -= s; } return true; }
-  quiet() { const { story, G, fares } = this.sim.g; return !!(this.cur || story.busy || G.photo || G.story || fares.state === 'ride' || story.ride); }
+  quiet() { if (this.sim.by.cho?.gd) return true; const { story, G, fares } = this.sim.g; return !!(this.cur || story.busy || G.photo || G.story || fares.state === 'ride' || story.ride); }
   nghi(a) { this.muted.set(a.pid, this.sim.clock.play); if (this.muted.size > 120) this.muted.delete(this.muted.keys().next().value); }
-  mute(a) { const t = this.muted.get(a.pid); return t !== undefined && this.sim.clock.play - t < MUTE; }
+  mute(a) { if (a.dk) return true; /* người trong chợ Đồng Xuân có lời riêng (sim/cho.js) */ const t = this.muted.get(a.pid); return t !== undefined && this.sim.clock.play - t < MUTE; }
   // một người buông một câu; trả về true nếu có câu hợp cảnh
   bark(a, act, extra, sec = 3.2, gap = GAP) { if (!a.b || a.gone || this.mute(a) || this.quiet()) return false; const l = this.chat.bark(a, act, extra); if (!l) return false; this.nghi(a); this.say(a, l, sec); this.gap = gap; return true; }
   // hai giây xem quanh mình một lần: ai quen thì chào trước, có hai người đang nói thì nghe, hàng thì thỉnh thoảng mời

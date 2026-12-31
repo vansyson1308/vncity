@@ -66,6 +66,7 @@ export const DONG_XUAN = { truoc: [-26.5, 33.1], zf: 32, zh: 23.5, zb: -52.85, x
   // khối rời trong sảnh [u0, d0, u1, d1, cao]: hai mảng tường giữa các cửa, rồi quầy kệ và cột. Khối thấp thì máy quay và tia nhìn đi qua phía trên.
   D.tuong = [[-11.25, 0, -3, D.day, 8], [3, 0, 11.25, D.day, 8]];
   D.quay = { vai: [1.6, 6.2, 6.4, 8.5, 0.92], kien: [-6.6, 6.3, -2.2, 8.5, 1.5], non: [-17.2, 6.4, -10.4, 8.5, 0.8], gom: [10.4, 6.4, 17.2, 8.5, 0.8], keTrai: [-10.6, D.day, -4.2, 1.95, 2], kePhai: [4.2, D.day, 10.6, 1.95, 2] };
+  D.den = [3.1, 2.55, 5.5]; // bóng đèn treo trước quầy vải: [u, cao, d]
   D.cot = [-7.95, 7.95].map((u) => [u - 0.25, 6.7, u + 0.25, 7.2, 8]);
   D.khoi = [...D.tuong, ...Object.values(D.quay), ...D.cot].map(([u0, d0, u1, d1, h]) => [D.tam + u0, D.zf - d1, D.tam + u1, D.zf - d0, h]);
   D.tru = [[-D.nua + 0.55, 12.6], [-20, 10.2], [-7.5, 10.2], [7.5, 10.2], [20, 10.2], [D.nua - 0.55, 12.6]]; // sáu trụ mặt tiền: [x so với giữa mặt tiền, cao]; chân trụ lồi 0,5 m ra hè nên cũng là khối đặc

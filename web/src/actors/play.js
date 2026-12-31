@@ -6,7 +6,7 @@ import { clamp, wrapAngle } from '../core/util.js';
 export const CLIP = Object.fromEntries(CLIPS.map((c) => [c.name, c])), MAXTURN = 1.22; // đầu quay tối đa 70 độ mỗi bên
 const DOWN = 0.95; // giây để ngồi xuống
 // đồ hiện ra trong tay phải theo việc đang diễn
-const TAY = { phone: 'dienthoai', sitphone: 'dienthoai', di_phone: 'dienthoai', tea: 'coc', chupanh: 'dienthoai', quat: 'quatnan', rot: 'am', ngoi_rot: 'am', quet: 'choi', di_quet: 'choi', o: 'o', di_o: 'o', gay: 'gay', di_gay: 'gay', be: 'thung', di_be: 'thung', baba: 'bao', ngoi_baba: 'bao' };
+const TAY = { phone: 'dienthoai', sitphone: 'dienthoai', di_phone: 'dienthoai', tea: 'coc', chupanh: 'dienthoai', quat: 'quatnan', rot: 'am', ngoi_rot: 'am', quet: 'choi', di_quet: 'choi', o: 'o', di_o: 'o', gay: 'gay', di_gay: 'gay', be: 'thung', di_be: 'thung', baba: 'bao', ngoi_baba: 'bao', dovai: 'thuoc', duavai: 'goivai', vac: 'cuondai', di_vac: 'cuondai', di_lui: 'cuondai' };
 export const inHand = (a) => TAY[a.w < 0.5 && a.p ? a.p : a.c] || null;
 
 // đoạn name cho người đang ngồi thì lấy bản ngồi (vay → ngoi_vay); không có bản ngồi thì thôi, khỏi bật dậy

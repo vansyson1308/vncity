@@ -17,6 +17,8 @@ export const skyU = {
   uPuddle: { value: 0 }, uRain: { value: 0 }, uFlash: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0.3, 0.6) }, // gió: hướng x, z và sức gió
   // hai trường nhìn từ trên xuống (engine/fields.js)
   uFld: { value: new THREE.Vector4(0, 0, 0.005, 0.003) }, uOcC: { value: new THREE.Vector2(1e6, 0) }, uLight: { value: null }, uOcc: { value: null }, uHgt: { value: null },
+  uChoHat: { value: 1 }, // nắng ngoài phố hắt qua ba cửa vòm vào sảnh: 1 trời râm, hơn 1 khi nắng to (sim/cho.js)
+  uChoDen: { value: 0 }, // đèn quầy vải trong chợ: 0 tắt, 1 sáng (sim/cho.js)
   uCho: { value: new THREE.Vector4(1e6, 1e6, 1, 0) }, // sảnh chợ Đồng Xuân: tâm x, z, cos và sin của hướng (world/cho.js)
 };
 
