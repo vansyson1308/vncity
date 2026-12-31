@@ -3,10 +3,11 @@
 // gian bên), mỗi gian một cửa vòm lớn, phía trên là mảng ô thoáng tổ ong; gian giữa mang hàng chữ đỏ CHỢ ĐỒNG XUÂN.
 // Hai bên là hai cánh nhà mới ba tầng mái bằng, còn giữ hai trụ ngoài cùng. Phía sau là khối nhà chợ cao 14 m.
 // Gốc toạ độ ở tâm toà nhà trong bản đồ, mặt tiền quay về +z. Mặt bằng lấy ở mat_bang.js (DONG_XUAN), cùng một nguồn với tường va chạm:
-// dãy mặt tiền hẹp hơn nhà chợ và lệch tâm 3,3 m nên dựng trong hệ riêng (gốc giữa mặt tiền).
+// dãy mặt tiền hẹp hơn nhà chợ và lệch tâm 3,3 m nên dựng trong hệ riêng (gốc giữa mặt tiền). Lòng sảnh sau ba cửa vòm: cho_sanh.js.
 import { hash } from '../../core/util.js';
 import { MAT } from '../../core/geo.js';
 import { DONG_XUAN as DX } from './mat_bang.js';
+import { sanh } from './cho_sanh.js';
 
 const lin = (h) => { const f = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)); return [f(((h >> 16) & 255) / 255), f(((h >> 8) & 255) / 255), f((h & 255) / 255)]; };
 const CREAM = 0xeadba6, TRIM = 0xf4eedc, HOLE = 0x211d19, METAL = 0x868c92, HALLC = 0xd9cfb0, RED = 0xb3261e, BASE = 0xa9a08a;
@@ -106,9 +107,6 @@ function bay(g, B, i) {
   // gờ ngang trắng dưới mảng ô thoáng
   g.color(TRIM); g.box(x0, yc - 0.25, z, x1, yc, z + 0.3, 'YZy');
   g.mat();
-  // trong cửa: bóng tối nhà chợ, vài sạp hàng sáng đèn
-  g.color(0x1d1915); fanZ(g, archPts(cx, 0, aw, ah, n / 2), z - 1.2);
-  for (let k = 0; k < 3; k++) { g.color([0xb9773a, 0x8f3b2c, 0x3e6f8a, 0xc9a23c][(i + k) % 4]).shade(0.5).glow(0.35); rect(g, cx - r + 0.4 + k * (aw - 0.8) / 3, 0.2, cx - r + 0.2 + (k + 1) * (aw - 0.8) / 3, 1.6 + 0.5 * hash(i, k), z - 1.15); } g.glow(0);
   // hàng chữ đỏ nổi (gian giữa) hoặc ô tường lõm (gian bên)
   if (mid) text(g, 'CHỢ ĐỒNG XUÂN', cx, top + 0.58, z + 0.16, 0.98, 0.13, RED);
   else { g.mat(MAT.plaster).color(CREAM).shade(0.88); rect(g, cx - 3.8, top + 0.35, cx + 3.8, yc - 0.6, z + 0.05); g.mat(); }
@@ -158,16 +156,16 @@ function wing(g, sx) {
       g.mat(MAT.concrete).color(HALLC).shade(0.92); for (let k = 0; k < 4; k++) g.box(c - bw / 2 + 0.6, y + 0.2 + k * 0.56, z, c + bw / 2 - 0.6, y + 0.4 + k * 0.56, z + 0.16, 'YZy'); g.mat();
     }
   }
-  // mái bằng, má trong nhô trên mái gian bên
+  // mái bằng, má trong: vách hồi của sảnh đi vào được, chạy từ nền lên quá mái gian bên
   g.mat(MAT.concrete).color(0x8f8c82); g.quad([xa, Y_WING + 0.05, z], [xb, Y_WING + 0.05, z], [xb, Y_WING + 0.05, ZH], [xa, Y_WING + 0.05, ZH]);
   g.mat(MAT.plaster).color(HALLC).shade(0.85); const xi = sx * 20;
-  if (sx > 0) g.quad([xi, 10.2, ZH], [xi, 10.2, z], [xi, Y_WING + 0.05, z], [xi, Y_WING + 0.05, ZH]); else g.quad([xi, 10.2, z], [xi, 10.2, ZH], [xi, Y_WING + 0.05, ZH], [xi, Y_WING + 0.05, z]);
+  if (sx > 0) g.quad([xi, 0, ZH], [xi, 0, z], [xi, Y_WING + 0.05, z], [xi, Y_WING + 0.05, ZH]); else g.quad([xi, 0, z], [xi, 0, ZH], [xi, Y_WING + 0.05, ZH], [xi, Y_WING + 0.05, z]);
   g.mat();
 }
 
 export function build(g) {
   g.gloss(0).glow(0).sway(0).mat();
-  g.push().move(DX.tam, 0, 0); matTien(g); g.pop();
+  g.push().move(DX.tam, 0, 0); matTien(g); sanh(g, BAYS); g.pop();
   g.push().move(CX, 0, 0); nhaCho(g); g.pop();
   g.mat().color(0xffffff).gloss(0).glow(0).sway(0);
 }

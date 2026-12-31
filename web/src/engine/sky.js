@@ -17,6 +17,7 @@ export const skyU = {
   uPuddle: { value: 0 }, uRain: { value: 0 }, uFlash: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0.3, 0.6) }, // gió: hướng x, z và sức gió
   // hai trường nhìn từ trên xuống (engine/fields.js)
   uFld: { value: new THREE.Vector4(0, 0, 0.005, 0.003) }, uOcC: { value: new THREE.Vector2(1e6, 0) }, uLight: { value: null }, uOcc: { value: null }, uHgt: { value: null },
+  uCho: { value: new THREE.Vector4(1e6, 1e6, 1, 0) }, // sảnh chợ Đồng Xuân: tâm x, z, cos và sin của hướng (world/cho.js)
 };
 
 // Màu trời theo hướng nhìn, bản rút gọn (không mây, không sao) cho phản chiếu.
